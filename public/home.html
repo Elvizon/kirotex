@@ -670,6 +670,13 @@ function countUp(el, end, suffix, duration = 1400) {
 /* ---- 省钱计算器 ---- */
 const YUAN_PER_QUOTA = 0.01; // 演示口径：1 额度 = 0.01 元
 const REF_PRICES = { // 官方参考价（元/百万 Token，演示估算，非实时行情）
+  'hunyuan-turbos-latest': { in: 3, out: 11 },
+  'hunyuan-t1-latest': { in: 6, out: 22 },
+  'hunyuan-turbo': { in: 3, out: 11 },
+  'hunyuan-pro': { in: 9, out: 27 },
+  'hunyuan-lite': { in: 0.5, out: 1.5 },
+  'hunyuan-standard': { in: 1.5, out: 6 },
+  'hunyuan-vision': { in: 6, out: 22 },
   'deepseek-chat': { in: 2, out: 8 },
   'deepseek-reasoner': { in: 4, out: 16 },
   'qwen-turbo': { in: 0.3, out: 0.6 },
