@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>洞察 · AI 聚合中转站</title>
+<link rel="stylesheet" href="/theme.css" />
+<style>
+  .list-hero { padding: 56px 0 36px; }
+  .list-hero .type-lead { margin-top: 14px; max-width: 640px; }
+  .post-grid { display: grid; grid-template-columns: 1fr; gap: 16px; padding-bottom: 88px; }
+  @media (min-width: 720px) { .post-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 1080px) { .post-grid { grid-template-columns: repeat(3, 1fr); } }
+  .post-card { display: flex; flex-direction: column; overflow: hidden; }
+  .post-card .cover { height: 168px; background: var(--gray-15) center/cover no-repeat; border-bottom: 1px solid var(--gray-15); }
+  .post-card .body { padding: 20px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  .post-card .meta { display: flex; gap: 10px; align-items: center; font-size: 12.5px; color: var(--gray-50); }
+  .post-card h3 { font-size: 17px; line-height: 1.5; }
+  .post-card p { font-size: 13.5px; color: var(--gray-60); line-height: 1.7; }
+  .post-card .more { margin-top: auto; padding-top: 8px; color: var(--brand-ink); font-size: 13.5px; display: inline-flex; align-items: center; gap: 6px; }
+  .empty { padding: 64px 0; text-align: center; color: var(--gray-50); }
+</style>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="site-brand" href="/">
+      <span class="site-brand-mark"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></span>
+      <span id="brand-name">AI 聚合中转站</span>
+    </a>
+    <nav class="site-nav">
+      <a href="/">首页</a>
+      <a href="/models">模型目录</a>
+      <a href="/#savings">省钱计算器</a>
+      <a href="/#pricing">价格</a>
+      <a href="/insights" class="active">洞察</a>
+    </nav>
+    <div class="site-head-cta">
+      <a class="btn ghost" href="/console">登录</a>
+      <a class="btn primary" href="/console">进入控制台</a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="list-hero">
+    <div class="wrap">
+      <p class="eyebrow">洞察</p>
+      <h1 class="type-h1" style="font-size:clamp(30px,3.4vw,44px)">洞察与指南</h1>
+      <p class="type-lead">接入教程、产品更新与使用技巧。</p>
+    </div>
+  </section>
+  <div class="wrap">
+    <div class="post-grid" id="post-grid"><p class="empty">加载中…</p></div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="foot-bottom" style="margin-top:0;border-top:none;padding-top:0">
+      <span>© 2026 <span id="brand-name-foot">AI 聚合中转站</span> · 仅供学习与自用</span>
+      <a href="/" style="color:rgb(255 255 255 / .55)">返回首页</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+(async () => {
+  try {
+    const [site, listRes] = await Promise.all([fetch('/api/public/site').then((r) => r.json()).catch(() => null), fetch('/api/public/insights')]);
+    if (site) { document.title = '洞察 · ' + site.siteName; $('brand-name').textContent = site.siteName; $('brand-name-foot').textContent = site.siteName; }
+    const data = await listRes.json();
+    const posts = data.insights || [];
+    $('post-grid').innerHTML = posts.length ? posts.map((p) => `
+      <a class="tile post-card" href="/insights/${esc(p.slug)}">
+        ${p.cover ? `<div class="cover" style="background-image:url('${esc(p.cover)}')"></div>` : ''}
+        <div class="body">
+          <div class="meta"><span class="badge info">${esc(p.category || '文章')}</span><span>${esc(p.date || '')}</span></div>
+          <h3>${esc(p.title)}</h3>
+          <p>${esc(p.summary || '')}</p>
+          <span class="more">阅读全文
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </span>
+        </div>
+      </a>`).join('') : '<p class="empty">还没有文章。管理员可在控制台「内容管理」中发布。</p>';
+  } catch (err) {
+    $('post-grid').innerHTML = '<p class="empty">加载失败：' + esc(err.message) + '</p>';
+  }
+})();
+</script>
+</body>
+</html>
