@@ -22,7 +22,6 @@ import { JsonStore, verifyPassword, hashPassword } from './lib/store.js';
 import { PROVIDER_PRESETS, DEFAULT_PRICING } from './lib/providers.js';
 import { buildHeaders, transformRequestBody, joinUpstreamUrl, extractUsage, extractFinishReason } from './lib/adapters.js';
 import { maskPii } from './lib/mask.js';
-import { renderMarkdown, makeExcerpt } from './lib/markdown.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const MAX_ATTEMPTS = 3; // 同一请求最多尝试几个渠道
@@ -130,76 +129,6 @@ export function createGateway(options = {}) {
     if (!t.userId) t.userId = 'u_admin';
   });
   if (typeof data.counters.quotaUsed !== 'number') data.counters.quotaUsed = 0;
-  data.channels.forEach((c) => {
-    if (c.provider === undefined) c.provider = ''; // 渠道所属平台（预设 id），用于分组展示
-  });
-
-  // ---- CMS（内容管理）数据：全局设置 / 首页文案 / 文章 / FAQ ----
-  if (!data.cms || typeof data.cms !== 'object') data.cms = {};
-  const cms = data.cms;
-  cms.settings ||= {
-    siteName: data.meta.siteName || 'AI 聚合中转站',
-    siteDescription: '统一的 AI 模型聚合网关：一个入口调用所有模型',
-    announcement: { text: '', linkLabel: '', href: '' },
-    contact: { email: '', phone: '', wechat: '' },
-    footer: { icp: '' },
-  };
-  cms.settings.siteName = data.meta.siteName || cms.settings.siteName;
-  cms.home ||= {
-    eyebrow: 'AI 应用基础设施 · 统一模型网关',
-    title: '统一 API 网关，接入海量 AI 模型',
-    subtitle: '通过标准、统一的 API 协议访问全品类大模型。一个令牌调用所有模型，内置渠道管理、倍率计费与用量监控。',
-    primaryCta: { label: '进入控制台', href: '/console' },
-    secondaryCta: { label: '浏览模型目录', href: '/models' },
-  };
-  cms.insights ||= [];
-  cms.faqs ||= [
-    { id: 'faq_1', question: '什么是 AI 聚合中转站？', answer: '把多家大模型平台的 API Key 统一接入一个网关，对外提供统一的 OpenAI 兼容接口，并支持多用户、额度计费与限流。' },
-    { id: 'faq_2', question: '接入需要改代码吗？', answer: '不需要。把客户端或 SDK 的 Base URL 指向本网关、API Key 换成令牌即可，其余用法与 OpenAI 完全一致。' },
-    { id: 'faq_3', question: '怎么充值额度？', answer: '管理员生成兑换码（卡密）后，用户在控制台「兑换码」页输入即可到账；管理员也可以在「充值管理」直接给用户加额度。' },
-  ];
-  if (!Array.isArray(cms.insights) || !cms.insights.length) {
-    cms.insights = [{
-      id: JsonStore.genId('in'),
-      slug: 'getting-started',
-      title: '新手指南：用 OpenAI 兼容接口接入本网关',
-      date: new Date().toISOString().slice(0, 10),
-      category: '指南',
-      cover: '',
-      summary: '三步完成接入：获取令牌 → 配置 Base URL → 发送第一个请求。',
-      draft: false,
-      body: '# 三步完成接入\n\n1. 登录控制台，在「令牌」页创建一个令牌并保存 `sk-...`\n2. 把客户端的 Base URL 设为 `http://你的地址:3000/v1`\n3. 发送请求：\n\n```bash\ncurl http://127.0.0.1:3000/v1/chat/completions \\\n  -H "Authorization: Bearer sk-你的令牌Key" \\\n  -H "Content-Type: application/json" \\\n  -d \'{"model":"deepseek-chat","messages":[{"role":"user","content":"你好"}]}\'\n```\n\n> 提示：没有真实 Key 时，可运行 mock-upstream.js 启动本地假上游做全链路练习。',
-      createdAt: new Date().toISOString(),
-    }];
-  }
-
-  // ---- 页面与静态文件按需读取（后台改完即生效，无需重启）----
-  function sendHtml(res, fileName) {
-    try {
-      const html = fs.readFileSync(path.join(__dirname, 'public', fileName), 'utf8');
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-      res.end(html);
-    } catch {
-      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-      res.end('Not Found');
-    }
-  }
-  const STATIC_TYPES = {
-    '.css': 'text/css; charset=utf-8', '.js': 'application/javascript; charset=utf-8',
-    '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
-    '.webp': 'image/webp', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.ico': 'image/x-icon',
-  };
-  function sendStatic(res, filePath) {
-    try {
-      const ext = path.extname(filePath).toLowerCase();
-      const buf = fs.readFileSync(filePath);
-      res.writeHead(200, { 'Content-Type': STATIC_TYPES[ext] || 'application/octet-stream' });
-      res.end(buf);
-    } catch {
-      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-      res.end('Not Found');
-    }
-  }
 
   const indexHtml = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
   const homeHtml = fs.readFileSync(path.join(__dirname, 'public', 'home.html'), 'utf8');
@@ -602,36 +531,6 @@ export function createGateway(options = {}) {
     json(res, 502, openaiError(502, `路由策略「${plan.name}」所有步骤均失败`, 'api_error'));
   }
 
-  // 渠道连通性测试（单渠道 / 批量共用）
-  function testChannel(channel) {
-    return new Promise((resolve) => {
-      const testUrl = joinUpstreamUrl(channel.baseUrl, '/models');
-      const started = Date.now();
-      try {
-        const req = http.get(testUrl, { headers: buildHeaders(channel, {}) }, (up) => {
-          let raw = '';
-          up.on('data', (c) => {
-            raw += c;
-            if (raw.length > 512 * 1024) up.destroy();
-          });
-          up.on('end', () => {
-            let models = [];
-            try {
-              const parsed = JSON.parse(raw);
-              models = (parsed.data || []).map((m) => m.id);
-            } catch { /* 忽略 */ }
-            const ok = up.statusCode >= 200 && up.statusCode < 300;
-            resolve({ ok, status: up.statusCode, latencyMs: Date.now() - started, models });
-          });
-        });
-        req.setTimeout(15000, () => req.destroy(new Error('timeout')));
-        req.on('error', (err) => resolve({ ok: false, status: 0, latencyMs: Date.now() - started, models: [], error: String(err.message) }));
-      } catch (err) {
-        resolve({ ok: false, status: 0, latencyMs: Date.now() - started, models: [], error: String(err.message) });
-      }
-    });
-  }
-
   // -------------------------------------------------------------------------
   // HTTP 路由
   // -------------------------------------------------------------------------
@@ -647,31 +546,20 @@ export function createGateway(options = {}) {
 
     // --- 健康检查 / 主页 / 静态 ---
     if (req.method === 'GET' && p === '/healthz') return json(res, 200, { ok: true });
-    // 公开落地首页（按需读取文件，后台改完即生效，无需重启）
+    // 公开落地首页（参照 New-API 默认首页设计）
     if (req.method === 'GET' && (p === '/' || p === '/index.html' || p === '/home')) {
-      return sendHtml(res, 'home.html');
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      return res.end(homeHtml);
     }
-    // 管理控制台
+    // 管理控制台（原单页应用）
     if (req.method === 'GET' && p === '/console') {
-      return sendHtml(res, 'index.html');
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      return res.end(indexHtml);
     }
     // 公开模型目录页
     if (req.method === 'GET' && p === '/models') {
-      return sendHtml(res, 'models.html');
-    }
-    // 公共样式与脚本、CMS 文章页、上传的图片
-    if (req.method === 'GET' && p === '/theme.css') return sendStatic(res, path.join(__dirname, 'public', 'theme.css'));
-    if (req.method === 'GET' && p === '/console.css') return sendStatic(res, path.join(__dirname, 'public', 'console.css'));
-    if (req.method === 'GET' && p === '/site.js') return sendStatic(res, path.join(__dirname, 'public', 'site.js'));
-    if (req.method === 'GET' && p === '/insights') return sendHtml(res, 'insights.html');
-    if (req.method === 'GET' && /^\/insights\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(p)) return sendHtml(res, 'insight.html');
-    if (req.method === 'GET' && p.startsWith('/uploads/')) {
-      const name = decodeURIComponent(p.slice('/uploads/'.length));
-      if (!/^[a-zA-Z0-9._-]+$/.test(name) || name.includes('..')) {
-        res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-        return res.end('Not Found');
-      }
-      return sendStatic(res, path.join(__dirname, 'public', 'uploads', name));
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      return res.end(modelsHtml);
     }
     if (req.method === 'GET' && p === '/favicon.ico') {
       res.writeHead(204);
@@ -702,10 +590,6 @@ export function createGateway(options = {}) {
       models.sort((a, b) => a.model.localeCompare(b.model));
       const totalLogs = data.logs.length;
       const okLogs = data.logs.filter((l) => l.ok).length;
-      const publishedInsights = data.cms.insights
-        .filter((x) => !x.draft)
-        .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')))
-        .map((x) => ({ id: x.id, slug: x.slug, title: x.title, date: x.date, category: x.category, summary: x.summary, cover: x.cover || '' }));
       return json(res, 200, {
         siteName: data.meta.siteName,
         baseUrl: `http://${req.headers.host}`,
@@ -718,28 +602,7 @@ export function createGateway(options = {}) {
           successRate: totalLogs ? Math.round((okLogs / totalLogs) * 1000) / 10 : 100,
         },
         models,
-        cms: {
-          settings: data.cms.settings,
-          home: data.cms.home,
-          faqs: data.cms.faqs,
-          insights: publishedInsights.slice(0, 6),
-        },
       });
-    }
-
-    // --- 公开文章接口 ---
-    if (req.method === 'GET' && p === '/api/public/insights') {
-      const list = data.cms.insights
-        .filter((x) => !x.draft)
-        .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')))
-        .map((x) => ({ slug: x.slug, title: x.title, date: x.date, category: x.category, summary: x.summary, cover: x.cover || '' }));
-      return json(res, 200, { insights: list });
-    }
-    if (req.method === 'GET' && p.startsWith('/api/public/insights/')) {
-      const slug = decodeURIComponent(p.slice('/api/public/insights/'.length));
-      const item = data.cms.insights.find((x) => x.slug === slug && !x.draft);
-      if (!item) return json(res, 404, { error: '文章不存在' });
-      return json(res, 200, { ...item, html: renderMarkdown(item.body), excerpt: makeExcerpt(item.body) });
     }
 
     // --- 公开认证接口（邀请码注册 / 站点配置）---
@@ -942,31 +805,12 @@ export function createGateway(options = {}) {
       for (const l of logs) {
         if (l.time.slice(0, 10) === todayKey) userQuotaUsedToday += l.cost || 0;
       }
-      // 汇总指标（渠道总览/概览统计条用）
-      const totals = (() => {
-        let inputTokens = 0, outputTokens = 0, errors = 0, latencyTotal = 0, cost = 0;
-        for (const l of logs) {
-          inputTokens += l.promptTokens || 0;
-          outputTokens += l.completionTokens || 0;
-          if (!l.ok) errors += 1;
-          latencyTotal += l.latencyMs || 0;
-          cost += l.cost || 0;
-        }
-        return {
-          inputTokens, outputTokens, totalTokens: inputTokens + outputTokens,
-          requests: logs.length, errors,
-          successRate: logs.length ? Math.round(((logs.length - errors) / logs.length) * 1000) / 10 : 100,
-          avgLatencyMs: logs.length ? Math.round(latencyTotal / logs.length) : 0,
-          cost,
-        };
-      })();
       return json(res, 200, {
         me: { id: user.id, username: user.username, role: user.role, quota: user.quota, disabled: user.disabled, createdAt: user.createdAt },
         channels: data.channels.map((c) => ({ ...c, apiKey: JsonStore.maskSecret(c.apiKey) })),
         tokens: tokens.map((t) => ({ ...t, key: JsonStore.maskSecret(t.key) })),
         logs: logs.slice(0, 200),
         counters: isAdminUser ? data.counters : null,
-        totals,
         presets: PROVIDER_PRESETS,
         siteName: data.meta.siteName,
         quota: user.quota,
@@ -981,7 +825,6 @@ export function createGateway(options = {}) {
         users: isAdminUser ? data.users.map((u) => ({ id: u.id, username: u.username, role: u.role, quota: u.quota, disabled: u.disabled, createdAt: u.createdAt, tokenCount: data.tokens.filter((t) => t.userId === u.id).length })) : null,
         invites: isAdminUser ? data.invites : null,
         settings: isAdminUser ? data.settings : null,
-        cms: isAdminUser ? data.cms : null,
       });
     }
 
@@ -1003,7 +846,6 @@ export function createGateway(options = {}) {
         }
         const item = {
           id, name: body.name, type: body.type || 'openai',
-          provider: body.provider !== undefined ? String(body.provider || '') : (existing ? existing.provider || '' : ''),
           baseUrl: body.baseUrl.replace(/\/+$/, ''),
           apiKey: keepKey ? existing.apiKey : body.apiKey || '', models, enabled: body.enabled !== false,
           createdAt: existing ? existing.createdAt : Date.now(), note: body.note || '',
@@ -1128,137 +970,31 @@ export function createGateway(options = {}) {
       let channel = body.channelId ? data.channels.find((c) => c.id === body.channelId) : null;
       if (!channel) channel = { baseUrl: body.baseUrl || '', type: body.type || 'openai', apiKey: body.apiKey || '' };
       if (!channel.baseUrl) return json(res, 400, { error: '缺少 baseUrl' });
-      return json(res, 200, await testChannel(channel));
-    }
-
-    if (p === '/admin/api/test-channels' && req.method === 'POST') {
-      if (!needAdmin()) return;
-      const body = await readJson();
-      const ids = Array.isArray(body && body.ids) ? body.ids : null;
-      const list = data.channels.filter((c) => !ids || ids.includes(c.id));
-      const results = [];
-      for (const ch of list) {
-        const r = await testChannel(ch);
-        results.push({ id: ch.id, name: ch.name, ...r });
-      }
-      return json(res, 200, { ok: true, results });
-    }
-
-    if (p === '/admin/api/cms' && req.method === 'POST') {
-      if (!needAdmin()) return;
-      const body = await readJson();
-      if (!body) return json(res, 400, { error: '非法 JSON' });
-      const str = (v, max = 2000) => String(v === undefined || v === null ? '' : v).slice(0, max);
-      if (body.action === 'save-settings') {
-        const s = body.settings || {};
-        store.mutate((d) => {
-          d.cms.settings = {
-            siteName: str(s.siteName, 60) || d.cms.settings.siteName,
-            siteDescription: str(s.siteDescription, 200),
-            announcement: {
-              text: str(s.announcement && s.announcement.text, 200),
-              linkLabel: str(s.announcement && s.announcement.linkLabel, 40),
-              href: str(s.announcement && s.announcement.href, 300),
-            },
-            contact: {
-              email: str(s.contact && s.contact.email, 100),
-              phone: str(s.contact && s.contact.phone, 60),
-              wechat: str(s.contact && s.contact.wechat, 100),
-            },
-            footer: { icp: str(s.footer && s.footer.icp, 100) },
-          };
-          d.meta.siteName = d.cms.settings.siteName;
-        });
-        return json(res, 200, { ok: true });
-      }
-      if (body.action === 'save-home') {
-        const h = body.home || {};
-        store.mutate((d) => {
-          d.cms.home = {
-            eyebrow: str(h.eyebrow, 80),
-            title: str(h.title, 120),
-            subtitle: str(h.subtitle, 400),
-            primaryCta: { label: str(h.primaryCta && h.primaryCta.label, 30), href: str(h.primaryCta && h.primaryCta.href, 200) },
-            secondaryCta: { label: str(h.secondaryCta && h.secondaryCta.label, 30), href: str(h.secondaryCta && h.secondaryCta.href, 200) },
-          };
-        });
-        return json(res, 200, { ok: true });
-      }
-      if (body.action === 'save-faqs') {
-        const list = Array.isArray(body.faqs) ? body.faqs : [];
-        const faqs = list.slice(0, 50).map((f) => ({
-          id: f.id || JsonStore.genId('faq'),
-          question: str(f.question, 200),
-          answer: str(f.answer, 2000),
-        })).filter((f) => f.question);
-        store.mutate((d) => { d.cms.faqs = faqs; });
-        return json(res, 200, { ok: true, faqs });
-      }
-      if (body.action === 'save-insight') {
-        const it = body.insight || {};
-        const slug = str(it.slug, 80).trim().toLowerCase();
-        if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return json(res, 400, { error: 'slug 只能用英文小写字母、数字和连字符' });
-        if (!str(it.title, 120).trim()) return json(res, 400, { error: '标题不能为空' });
-        const id = it.id || JsonStore.genId('in');
-        store.mutate((d) => {
-          const existing = d.cms.insights.find((x) => x.id === id);
-          if (d.cms.insights.some((x) => x.slug === slug && x.id !== id)) return;
-          const item = {
-            id, slug,
-            title: str(it.title, 120).trim(),
-            date: str(it.date, 20).slice(0, 10),
-            category: str(it.category, 40) || '指南',
-            cover: str(it.cover, 200),
-            summary: str(it.summary, 300),
-            draft: Boolean(it.draft),
-            body: str(it.body, 60000),
-            createdAt: existing ? existing.createdAt : new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-          };
-          if (existing) Object.assign(existing, item);
-          else d.cms.insights.push(item);
-        });
-        return json(res, 200, { ok: true, id });
-      }
-      if (body.action === 'delete-insight') {
-        store.mutate((d) => { d.cms.insights = d.cms.insights.filter((x) => x.id !== body.id); });
-        return json(res, 200, { ok: true });
-      }
-      return json(res, 400, { error: '未知 action' });
-    }
-
-    if (p === '/admin/api/cms/upload' && req.method === 'POST') {
-      if (!needAdmin()) return;
-      const body = await readJson();
-      if (!body) return json(res, 400, { error: '非法 JSON' });
-      const m = String(body.dataUrl || '').match(/^data:image\/(png|jpe?g|webp|gif);base64,([A-Za-z0-9+/=]+)$/);
-      if (!m) return json(res, 400, { error: '仅支持 png/jpg/webp/gif 图片的 base64 上传' });
-      const buf = Buffer.from(m[2], 'base64');
-      if (buf.length > 3 * 1024 * 1024) return json(res, 400, { error: '图片不能超过 3MB' });
-      const ext = m[1] === 'jpeg' ? 'jpg' : m[1];
-      const base = String(body.filename || 'image').replace(/\.[a-zA-Z0-9]+$/, '').replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 40) || 'image';
-      const name = `${base}-${Date.now().toString(36)}.${ext}`;
+      const testUrl = joinUpstreamUrl(channel.baseUrl, '/models');
+      const started = Date.now();
       try {
-        const dir = path.join(__dirname, 'public', 'uploads');
-        fs.mkdirSync(dir, { recursive: true });
-        fs.writeFileSync(path.join(dir, name), buf);
+        const result = await new Promise((resolve, reject) => {
+          const r = http.get(testUrl, { headers: buildHeaders(channel, {}) }, (up) => {
+            let raw = '';
+            up.on('data', (c) => {
+              raw += c;
+              if (raw.length > 512 * 1024) up.destroy();
+            });
+            up.on('end', () => resolve({ status: up.statusCode, raw }));
+          });
+          r.setTimeout(15000, () => r.destroy(new Error('timeout')));
+          r.on('error', reject);
+        });
+        let models = [];
+        try {
+          const parsed = JSON.parse(result.raw);
+          models = (parsed.data || []).map((m) => m.id);
+        } catch { /* 忽略 */ }
+        const ok = result.status >= 200 && result.status < 300;
+        return json(res, 200, { ok, status: result.status, latencyMs: Date.now() - started, models });
       } catch (err) {
-        return json(res, 500, { error: '保存失败: ' + err.message });
+        return json(res, 200, { ok: false, status: 0, latencyMs: Date.now() - started, models: [], error: String(err.message) });
       }
-      return json(res, 200, { ok: true, url: '/uploads/' + name });
-    }
-
-    if (p === '/admin/api/uploads' && req.method === 'GET') {
-      if (!needAdmin()) return;
-      let files = [];
-      try {
-        const dir = path.join(__dirname, 'public', 'uploads');
-        files = fs.readdirSync(dir)
-          .filter((f) => /\.(png|jpe?g|webp|gif)$/i.test(f))
-          .map((f) => ({ name: f, url: '/uploads/' + f, size: fs.statSync(path.join(dir, f)).size }))
-          .sort((a, b) => b.name.localeCompare(a.name));
-      } catch { /* 目录不存在 */ }
-      return json(res, 200, { files });
     }
 
     if (p === '/admin/api/clear-logs' && req.method === 'POST') {

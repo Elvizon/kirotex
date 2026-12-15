@@ -336,41 +336,7 @@ async function main() {
   check('首页含省钱计算器区块', homeText.includes('省钱计算器') && homeText.includes('calc-official'));
   const consoleText = await (await fetch(`${GW}/console`)).text();
   check('控制台含 Playground 页面', consoleText.includes('page-playground') && consoleText.includes('多模型并排对比'));
-  check('控制台含接入指南与 Cmd+K', consoleText.includes('第三方接入指南') && consoleText.includes('id="cmdk"'));
-  const consoleCss = await (await fetch(`${GW}/console.css`)).text();
-  check('控制台外链样式可用（含骨架屏/渠道总览）', consoleCss.includes('骨架屏') && consoleCss.includes('.ck-tabs') && consoleCss.includes('.ck-card'));
-  const themeCss = await (await fetch(`${GW}/theme.css`)).text();
-  check('公共主题（Elvizon 风格 token）可用', themeCss.includes('--brand: #00a2e8') && themeCss.includes('.btn-pill') && themeCss.includes('.tile'));
-  check('控制台含账号管理（截图1风格）与内容管理页', consoleText.includes('账号管理') && consoleText.includes('page-cms') && consoleText.includes('内容管理'));
-
-  // 30d. CMS 内容管理：公开接口 / 保存设置 / 文章 / FAQ / 上传 / 批量检测
-  const pubSite = await get(`${GW}/api/public/site`);
-  check('公开站点接口含 CMS（公告/FAQ/文章）', pubSite.status === 200 && pubSite.data.cms && Array.isArray(pubSite.data.cms.faqs) && Array.isArray(pubSite.data.cms.insights));
-  const insList = await get(`${GW}/api/public/insights`);
-  check('公开文章列表可用并含种子文章', insList.status === 200 && insList.data.insights.some((x) => x.slug === 'getting-started'));
-  const insDetail = await get(`${GW}/api/public/insights/getting-started`);
-  check('公开文章详情返回 Markdown 渲染 HTML', insDetail.status === 200 && insDetail.data.html.includes('<h1>') && insDetail.data.html.includes('<code'));
-  r = await post(`${GW}/admin/api/cms`, admin, { action: 'save-faqs', faqs: [{ question: '测试问题？', answer: '测试回答' }] });
-  check('CMS 保存常见问题', r.status === 200 && r.data.faqs.length === 1);
-  const savedIns = await post(`${GW}/admin/api/cms`, admin, { action: 'save-insight', insight: { slug: 'test-post', title: '测试文章', date: '2026-12-15', category: '指南', summary: '摘要', body: '正文 **加粗**', draft: false } });
-  check('CMS 保存文章', savedIns.status === 200 && savedIns.data.ok);
-  const savedInsId = savedIns.data.id;
-  const insDetail2 = await get(`${GW}/api/public/insights/test-post`);
-  check('新文章前台可见且 Markdown 生效', insDetail2.status === 200 && insDetail2.data.html.includes('<strong>加粗</strong>'));
-  r = await post(`${GW}/admin/api/cms`, admin, { action: 'save-settings', settings: { siteName: 'AI 聚合中转站', siteDescription: '测试描述', announcement: { text: '公告测试', linkLabel: '了解', href: '/console' }, contact: { email: 'a@b.c', phone: '', wechat: '' }, footer: { icp: 'ICP-000' } } });
-  check('CMS 保存站点设置', r.status === 200);
-  const pubSite2 = await get(`${GW}/api/public/site`);
-  check('公开接口反映公告与站点设置', pubSite2.data.cms.settings.announcement.text === '公告测试' && pubSite2.data.cms.settings.siteDescription === '测试描述');
-  r = await post(`${GW}/admin/api/test-channels`, admin, {});
-  check('批量检测渠道接口可用', r.status === 200 && Array.isArray(r.data.results) && r.data.results.some((x) => x.id === channelId && x.ok));
-  const onePxPng = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
-  r = await post(`${GW}/admin/api/cms/upload`, admin, { filename: 'pixel.png', dataUrl: onePxPng });
-  const uploadUrl = r.data && r.data.url;
-  check('CMS 图片上传返回 URL', r.status === 200 && r.data.ok && uploadUrl && uploadUrl.startsWith('/uploads/'));
-  const upRes = await fetch(`${GW}${uploadUrl}`);
-  check('上传图片可通过 /uploads 访问', upRes.status === 200);
-  const ups = await get(`${GW}/admin/api/uploads`, admin);
-  check('媒体库列表含新上传图片', ups.status === 200 && ups.data.files.some((f) => f.url === uploadUrl));
+  check('控制台含接入指南与 Cmd+K', consoleText.includes('第三方接入指南') && consoleText.includes('id="cmdk"') && consoleText.includes('骨架屏'));
 
   // 30c. 全新数据文件 + 未设密码 → 随机初始密码可登录（跨机部署场景）
   const freshTmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-gateway-fresh-'));
@@ -447,10 +413,6 @@ async function main() {
   check('停用用户的令牌失效（401）', r.status === 401);
   // 恢复，避免影响清理
   await post(`${GW}/admin/api/users`, admin, { action: 'toggle', id: aliceId });
-
-  // 清理 CMS 测试数据（文章 + 上传图片）
-  try { await post(`${GW}/admin/api/cms`, admin, { action: 'delete-insight', id: savedInsId }); } catch { /* 忽略 */ }
-  try { if (uploadUrl) fs.rmSync(path.join(process.cwd(), 'public', 'uploads', uploadUrl.split('/').pop()), { force: true }); } catch { /* 忽略 */ }
 
   // 清理（先断开 keep-alive 连接，避免进程退出时 libuv 断言）
   if (typeof mockServer.closeAllConnections === 'function') mockServer.closeAllConnections();

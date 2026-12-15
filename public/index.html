@@ -4,9 +4,247 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>AI 聚合中转站 · 控制台</title>
-<link rel="stylesheet" href="/theme.css" />
-<link rel="stylesheet" href="/console.css" />
-<style>/* 控制台页面级微调（保留少量组件局部覆盖） */
+<style>
+  :root {
+    --primary: #4f6ef7; --primary-2: #7b5cf0; --primary-soft: #eef1fe;
+    --bg: #f5f6fa; --panel: #ffffff; --line: #e8eaf0;
+    --text: #1f2330; --muted: #8a91a5; --green: #16a34a; --green-soft: #e9f9ef;
+    --red: #dc2626; --red-soft: #fdecec; --amber: #b45309; --amber-soft: #fdf3e3;
+    --radius: 12px; --shadow: 0 1px 3px rgba(20,24,40,.05), 0 8px 24px rgba(20,24,40,.05);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--bg); color: var(--text);
+    font-family: "Segoe UI", "Microsoft YaHei", system-ui, -apple-system, sans-serif; font-size: 14px; }
+  .hidden { display: none !important; }
+  .muted { color: var(--muted); }
+  .mono { font-family: Consolas, "Courier New", ui-monospace, monospace; font-size: 12.5px; }
+  a { color: var(--primary); cursor: pointer; text-decoration: none; }
+  svg { flex: none; }
+  button { font-family: inherit; }
+
+  /* ---------- 登录页 ---------- */
+  #login-screen { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #4f6ef7 0%, #7b5cf0 45%, #a855f7 100%); }
+  #login-screen::before { content: ""; position: absolute; inset: 0;
+    background: radial-gradient(600px 300px at 20% 20%, rgba(255,255,255,.18), transparent),
+                radial-gradient(500px 260px at 80% 75%, rgba(255,255,255,.14), transparent); }
+  .login-card { position: relative; width: 380px; background: #fff; border-radius: 16px;
+    padding: 40px 36px 30px; box-shadow: 0 24px 64px rgba(10,12,40,.35); text-align: center; }
+  .login-logo { width: 56px; height: 56px; margin: 0 auto 14px; border-radius: 14px;
+    background: linear-gradient(135deg, var(--primary), var(--primary-2));
+    display: flex; align-items: center; justify-content: center; color: #fff; }
+  .login-card h1 { font-size: 22px; margin: 0 0 4px; }
+  .login-card .sub { color: var(--muted); font-size: 13px; margin: 0 0 26px; }
+  .login-card input { width: 100%; padding: 11px 14px; border: 1px solid var(--line);
+    border-radius: 10px; font-size: 14px; text-align: center; outline: none; }
+  .login-card input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+  .login-card .btn { width: 100%; margin-top: 14px; padding: 11px; font-size: 15px; }
+  .login-err { color: var(--red); font-size: 12.5px; margin-top: 10px; min-height: 18px; }
+  .login-hint { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.6; }
+
+  /* ---------- 布局 ---------- */
+  #app { display: flex; height: 100vh; overflow: hidden; }
+  aside { width: 216px; flex: none; background: #fff; border-right: 1px solid var(--line);
+    display: flex; flex-direction: column; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 18px 16px 14px; }
+  .brand-logo { width: 36px; height: 36px; border-radius: 10px; flex: none;
+    background: linear-gradient(135deg, var(--primary), var(--primary-2));
+    display: flex; align-items: center; justify-content: center; color: #fff; }
+  .brand-name { font-weight: 700; font-size: 15px; }
+  .brand-sub { color: var(--muted); font-size: 11px; margin-top: 1px; }
+  nav { flex: 1; padding: 6px 10px; overflow-y: auto; }
+  nav a { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 9px;
+    color: #4a5064; font-size: 13.5px; margin-bottom: 2px; user-select: none; }
+  nav a:hover { background: #f3f4f9; color: var(--text); }
+  nav a.active { background: var(--primary-soft); color: var(--primary); font-weight: 600; }
+  .side-foot { padding: 14px 18px; color: var(--muted); font-size: 11.5px; border-top: 1px solid var(--line); }
+
+  .wrap { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  header { height: 58px; flex: none; background: #fff; border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; padding: 0 24px; gap: 12px; }
+  header h1 { font-size: 17px; margin: 0; font-weight: 650; }
+  .head-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  .quota-badge { display: flex; align-items: center; gap: 7px; background: var(--green-soft);
+    color: var(--green); border: 1px solid #cdeeda; border-radius: 999px; padding: 6px 14px;
+    font-size: 13px; cursor: pointer; }
+  .quota-badge b { font-weight: 700; }
+  .icon-btn { width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--line);
+    background: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #4a5064; }
+  .icon-btn:hover { border-color: var(--primary); color: var(--primary); }
+  .user { position: relative; }
+  .avatar { width: 34px; height: 34px; border-radius: 50%; cursor: pointer;
+    background: linear-gradient(135deg, var(--primary), var(--primary-2)); color: #fff;
+    display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; }
+  .user-menu { position: absolute; right: 0; top: 42px; width: 140px; background: #fff;
+    border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); padding: 6px; z-index: 50; }
+  .user-menu a { display: block; padding: 8px 10px; border-radius: 7px; color: var(--text); font-size: 13px; }
+  .user-menu a:hover { background: #f3f4f9; }
+
+  main { flex: 1; overflow-y: auto; padding: 22px 24px 40px; }
+  .page-title-row { display: flex; align-items: center; gap: 10px; margin: 2px 0 16px; }
+  .page-title-row h2 { margin: 0; font-size: 16px; font-weight: 650; }
+  .page-title-row .desc { color: var(--muted); font-size: 12.5px; }
+
+  /* ---------- 通用组件 ---------- */
+  .btn { display: inline-flex; align-items: center; gap: 6px; background: #fff; color: var(--text);
+    border: 1px solid var(--line); padding: 8px 14px; border-radius: 9px; cursor: pointer; font-size: 13px; }
+  .btn:hover { border-color: var(--primary); color: var(--primary); }
+  .btn.primary { background: linear-gradient(135deg, var(--primary), var(--primary-2));
+    border: none; color: #fff; }
+  .btn.primary:hover { filter: brightness(1.06); color: #fff; }
+  .btn.danger { color: var(--red); }
+  .btn.danger:hover { border-color: var(--red); color: var(--red); background: var(--red-soft); }
+  .btn.small { padding: 5px 10px; font-size: 12px; border-radius: 7px; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  input, select, textarea { background: #fff; color: var(--text); border: 1px solid var(--line);
+    border-radius: 9px; padding: 9px 11px; font-size: 13px; width: 100%; outline: none; font-family: inherit; }
+  input:focus, select:focus, textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+  textarea { font-family: Consolas, "Courier New", monospace; resize: vertical; }
+  label { display: block; font-size: 12.5px; color: #565d72; margin: 12px 0 5px; font-weight: 550; }
+
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 20px; margin-bottom: 18px; }
+  .panel-head { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+  .panel-head h3 { margin: 0; font-size: 15px; font-weight: 650; flex: 1; }
+  .panel > h3 { margin: 0 0 8px; font-size: 15px; font-weight: 650; }
+  .panel > h3 .more { font-size: 12.5px; font-weight: 400; float: right; }
+  .panel .hint { color: var(--muted); font-size: 12.5px; margin: 0 0 14px; line-height: 1.7; }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin-bottom: 18px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 18px; display: flex; gap: 14px; align-items: center; }
+  .card-ico { width: 44px; height: 44px; border-radius: 12px; flex: none;
+    display: flex; align-items: center; justify-content: center; }
+  .card-lab { color: var(--muted); font-size: 12.5px; }
+  .card-num { font-size: 22px; font-weight: 700; margin: 2px 0; line-height: 1.2; }
+  .card-sub { color: var(--muted); font-size: 11.5px; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); font-size: 13px; vertical-align: middle; }
+  th { color: var(--muted); font-size: 12px; font-weight: 550; background: #fafbfd; white-space: nowrap; }
+  tbody tr:hover { background: #fafbfe; }
+  .chip { display: inline-block; background: var(--primary-soft); color: var(--primary);
+    border-radius: 6px; padding: 1px 8px; margin: 1px 4px 1px 0; font-size: 12px; }
+  .chip.gray { background: #f0f1f6; color: #565d72; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; border-radius: 999px;
+    padding: 2px 10px; font-size: 12px; font-weight: 550; }
+  .badge.ok { background: var(--green-soft); color: var(--green); }
+  .badge.err { background: var(--red-soft); color: var(--red); }
+  .badge.warn { background: var(--amber-soft); color: var(--amber); }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
+  .copy-btn { cursor: pointer; color: var(--muted); padding: 2px 4px; border: none; background: none; }
+  .copy-btn:hover { color: var(--primary); }
+  .empty { color: var(--muted); text-align: center; padding: 26px 0; font-size: 13px; }
+
+  /* 图表 */
+  .charts { display: grid; grid-template-columns: 1.6fr 1fr; gap: 18px; margin-bottom: 18px; }
+  @media (max-width: 900px) { .charts { grid-template-columns: 1fr; } }
+  .donut-wrap { display: flex; align-items: center; gap: 16px; }
+  .legend-item { display: flex; align-items: center; gap: 7px; font-size: 12.5px; margin-bottom: 7px; color: #4a5064; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+
+  /* 价格页 */
+  .ptabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .ptab { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 5px 14px;
+    font-size: 12.5px; cursor: pointer; color: #4a5064; }
+  .ptab.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .ratio-input { width: 90px; display: inline-block; padding: 5px 8px; }
+
+  /* 充值 */
+  .pkgs { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .pkg { border: 1.5px solid var(--line); border-radius: 12px; padding: 16px; text-align: center;
+    cursor: pointer; background: #fff; transition: all .15s; }
+  .pkg:hover { border-color: var(--primary); box-shadow: 0 4px 14px rgba(79,110,247,.15); }
+  .pkg .amt { font-size: 19px; font-weight: 700; color: var(--primary); }
+  .pkg .lab { color: var(--muted); font-size: 12px; margin-top: 2px; }
+
+  .redeem-row { display: flex; gap: 10px; max-width: 560px; }
+  .redeem-row input { flex: 1; }
+
+  .filters { display: flex; gap: 12px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
+  .filters input, .filters select { width: 220px; }
+  .pager { display: flex; gap: 10px; align-items: center; justify-content: flex-end; margin-top: 12px; font-size: 13px; }
+
+  code.block { display: block; background: #0e1420; color: #dbe3f4; border-radius: 10px;
+    padding: 14px 16px; white-space: pre-wrap; word-break: break-all;
+    font-family: Consolas, "Courier New", monospace; font-size: 12.5px; line-height: 1.6; margin: 8px 0; }
+  #chat-out { background: #f8f9fd; border: 1px solid var(--line); border-radius: 10px; padding: 14px;
+    min-height: 110px; white-space: pre-wrap; font-family: Consolas, monospace; font-size: 13px; margin-top: 12px; }
+
+  /* ---------- 弹窗 ---------- */
+  .modal-mask { position: fixed; inset: 0; background: rgba(15,18,32,.45); z-index: 90;
+    display: flex; align-items: center; justify-content: center; }
+  .modal { background: #fff; border-radius: 14px; width: 480px; max-width: 92vw; max-height: 88vh;
+    overflow-y: auto; box-shadow: 0 24px 64px rgba(10,12,40,.3); }
+  .modal-head { display: flex; align-items: center; padding: 18px 22px 0; }
+  .modal-head h3 { margin: 0; flex: 1; font-size: 15.5px; font-weight: 650; }
+  .modal-x { border: none; background: none; cursor: pointer; color: var(--muted); font-size: 18px; padding: 4px; }
+  .modal-body { padding: 14px 22px 22px; }
+  .modal-foot { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; }
+  .key-box { display: flex; gap: 8px; align-items: center; background: var(--primary-soft);
+    border: 1px dashed var(--primary); border-radius: 10px; padding: 10px 14px; margin: 10px 0; }
+  .key-box code { flex: 1; word-break: break-all; color: var(--primary); font-weight: 600; }
+  .warn { background: var(--amber-soft); border: 1px solid #f3ddb2; color: var(--amber);
+    border-radius: 9px; padding: 9px 12px; font-size: 12.5px; line-height: 1.6; margin-top: 12px; }
+  .test-result { font-size: 12.5px; margin-top: 8px; min-height: 18px; }
+
+  .toast { position: fixed; right: 22px; bottom: 22px; background: #1f2330; color: #fff;
+    padding: 11px 18px; border-radius: 10px; display: none; z-index: 200; font-size: 13px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+  .toast.ok { background: #15803d; } .toast.err { background: #b91c1c; }
+
+  /* ---------- P1 质感层 ---------- */
+  .badge.info { background: rgba(37,99,235,.1); color: #2563eb; }
+  .badge.neutral { background: var(--line); color: var(--muted); }
+  .skeleton { position: relative; overflow: hidden; background: var(--line); border-radius: 8px; height: 16px; margin: 8px 0; }
+  .skeleton::after { content: ""; position: absolute; inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent);
+    animation: shimmer 1.4s infinite; }
+  @keyframes shimmer { 100% { transform: translateX(100%); } }
+  button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+    outline: 2px solid var(--ring, var(--primary)); outline-offset: 2px; }
+  .burn-bar { height: 6px; background: var(--line); border-radius: 4px; margin-top: 8px; overflow: hidden; }
+  .burn-bar > div { height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--primary), var(--primary-2)); transition: width .3s; }
+
+  /* ---------- Playground ---------- */
+  .pg-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+  .pg-grid.cols2 { grid-template-columns: repeat(2, 1fr); }
+  .pg-grid.cols3, .pg-grid.cols4 { grid-template-columns: repeat(2, 1fr); }
+  @media (min-width: 1100px) { .pg-grid.cols3 { grid-template-columns: repeat(3, 1fr); } .pg-grid.cols4 { grid-template-columns: repeat(4, 1fr); } }
+  .pg-pane { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: var(--shadow); display: flex; flex-direction: column; min-height: 300px; overflow: hidden; }
+  .pg-head { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .pg-head b { font-size: 13px; font-family: Consolas, monospace; word-break: break-all; flex: 1; }
+  .pg-body { flex: 1; padding: 14px; white-space: pre-wrap; word-break: break-word;
+    font-family: Consolas, "Courier New", monospace; font-size: 13px; overflow-y: auto; max-height: 380px; }
+  .pg-body.pending { color: var(--muted); }
+  .pg-foot { padding: 9px 14px; border-top: 1px solid var(--line); font-size: 11.5px; color: var(--muted);
+    display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+
+  /* ---------- Cmd+K ---------- */
+  .cmdk-mask { position: fixed; inset: 0; background: rgba(15,18,32,.4); z-index: 300;
+    display: flex; justify-content: center; padding-top: 12vh; }
+  .cmdk-box { width: 560px; max-width: 92vw; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 14px; box-shadow: 0 24px 64px rgba(10,12,40,.35); overflow: hidden; }
+  .cmdk-box input { width: 100%; border: none; border-bottom: 1px solid var(--line); background: none;
+    padding: 15px 18px; font-size: 15px; outline: none; }
+  .cmdk-list { max-height: 320px; overflow-y: auto; padding: 6px; }
+  .cmdk-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 9px; cursor: pointer; font-size: 13.5px; }
+  .cmdk-item.sel { background: var(--primary-soft); color: var(--primary); }
+  .cmdk-item .type { margin-left: auto; font-size: 11px; color: var(--muted); border: 1px solid var(--line);
+    border-radius: 6px; padding: 0 6px; }
+  .cmdk-empty { padding: 24px; text-align: center; color: var(--muted); font-size: 13px; }
+  .cmdk-foot { padding: 8px 16px; border-top: 1px solid var(--line); font-size: 11.5px; color: var(--muted); display: flex; gap: 14px; }
+
+  /* ---------- 接入指南 ---------- */
+  .guide-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .guide-tab { border: 1px solid var(--line); background: var(--panel); border-radius: 999px;
+    padding: 5px 14px; font-size: 12.5px; cursor: pointer; color: #4a5064; }
+  .guide-tab.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .guide-steps { font-size: 13.5px; line-height: 2; color: var(--text); }
+  .guide-steps b.step { display: inline-flex; width: 20px; height: 20px; align-items: center; justify-content: center;
+    background: var(--primary-soft); color: var(--primary); border-radius: 50%; font-size: 11.5px; margin-right: 6px; }
 </style>
 </head>
 <body>
@@ -212,78 +450,11 @@
 
       <!-- 渠道管理 -->
       <section class="page hidden" id="page-channels">
-        <div class="ck-head">
-          <div>
-            <h2>账号管理</h2>
-            <p>管理上游渠道账号：分组浏览、用量统计、模型清单与连通检测。同一模型可配置多个渠道，网关自动轮询并在失败时故障转移。</p>
-          </div>
-          <div class="ck-head-side">
-            <select id="ck-provider" class="ck-select" title="按平台分组">
-              <option value="all">全部平台</option>
-            </select>
-          </div>
+        <div class="panel">
+          <div class="panel-head"><h3>渠道管理</h3><button class="btn primary" id="btn-add-channel">＋ 添加渠道</button></div>
+          <p class="hint">渠道 = 一个上游平台账号（BaseURL + API Key + 模型列表）。同一模型可配置多个渠道，网关自动轮询并在失败时故障转移。</p>
+          <div id="channel-table"></div>
         </div>
-        <div class="ck-tabs" id="ck-tabs">
-          <button class="ck-tab on" data-ctab="overview">渠道总览</button>
-          <button class="ck-tab" data-ctab="usage">用量统计</button>
-          <button class="ck-tab" data-ctab="models">模型列表</button>
-          <button class="ck-tab" data-ctab="check">连通检测</button>
-        </div>
-        <div class="ck-stats" id="ck-stats"></div>
-        <div class="ck-banner" id="ck-banner">
-          <span class="badge info">推荐</span>
-          <span class="grow">为下游令牌配置 RPM/TPM 限流与额度上限，避免额度失控；为多渠道模型配置路由策略可实现自动故障转移。</span>
-          <button class="btn small outline" onclick="goPage('tokens')">去配置令牌</button>
-          <button class="btn small outline" onclick="goPage('policies')">路由策略</button>
-          <button class="ck-iconbtn" onclick="dismissCkTip()" title="不再提示">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
-          </button>
-        </div>
-        <div class="ck-toolbar">
-          <div class="ck-search">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-            <input id="ck-q" placeholder="搜索渠道 / 地址 / 模型…" />
-          </div>
-          <div class="ck-viewtog" id="ck-viewtog">
-            <button data-v="cards" title="卡片视图"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg></button>
-            <button data-v="list" title="列表视图"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></button>
-          </div>
-          <div class="ck-chips" id="ck-filter">
-            <button class="ck-chip on" data-f="all">全部</button>
-            <button class="ck-chip" data-f="on">启用</button>
-            <button class="ck-chip" data-f="off">停用</button>
-          </div>
-          <select id="ck-sort" class="ck-select" title="排序">
-            <option value="name">按名称排序</option>
-            <option value="requests">按请求数</option>
-            <option value="tokens">按 Token 用量</option>
-            <option value="cost">按费用</option>
-            <option value="models">按模型数</option>
-          </select>
-          <button class="ck-iconbtn" id="ck-refresh" title="刷新数据">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
-          </button>
-          <button class="ck-iconbtn accent" id="btn-add-channel" title="添加渠道">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-          </button>
-          <button class="btn primary" id="btn-test-all">检测全部</button>
-        </div>
-        <div class="ck-prefs" id="ck-prefs">
-          <div class="ck-pref">
-            <label>默认视图</label>
-            <select id="ck-pref-view"><option value="cards">卡片</option><option value="list">列表</option></select>
-          </div>
-          <div class="ck-pref">
-            <label>默认筛选</label>
-            <select id="ck-pref-filter"><option value="all">全部</option><option value="on">仅启用</option><option value="off">仅停用</option></select>
-          </div>
-          <div class="ck-pref">
-            <label>默认排序</label>
-            <select id="ck-pref-sort"><option value="name">名称</option><option value="requests">请求数</option><option value="tokens">Token</option><option value="cost">费用</option><option value="models">模型数</option></select>
-          </div>
-          <span class="muted" style="font-size:12px;margin-left:auto;padding-bottom:8px">偏好保存在本机浏览器</span>
-        </div>
-        <div id="channel-table"></div>
       </section>
 
       <!-- 路由策略 -->
@@ -382,88 +553,6 @@
         <div class="panel">
           <h3>没有真实 Key 也想玩？</h3>
           <p class="hint" style="margin:0">在项目目录运行 <code class="mono">node mock-upstream.js</code> 启动本地假服务，然后在「渠道管理」添加：Base URL 填 <code class="mono">http://127.0.0.1:11434/v1</code>、类型 openai、Key 随意、模型填 <code class="mono">mock-gpt-4o</code>，全链路即可跑通。</p>
-        </div>
-      </section>
-
-      <!-- 内容管理（CMS） -->
-      <section class="page hidden" id="page-cms">
-        <div class="ck-head">
-          <div>
-            <h2>内容管理</h2>
-            <p>管理前台站点文案、常见问题、文章与图片资源，保存后前台即时生效。</p>
-          </div>
-          <div class="ck-head-side">
-            <a class="btn outline" href="/" target="_blank" rel="noopener">查看前台 ↗</a>
-            <a class="btn outline" href="/insights" target="_blank" rel="noopener">查看文章页 ↗</a>
-          </div>
-        </div>
-        <div class="ck-tabs" id="cms-tabs">
-          <button class="ck-tab on" data-cmtab="settings">站点设置</button>
-          <button class="ck-tab" data-cmtab="home">首页文案</button>
-          <button class="ck-tab" data-cmtab="faqs">常见问题</button>
-          <button class="ck-tab" data-cmtab="insights">文章</button>
-          <button class="ck-tab" data-cmtab="media">媒体</button>
-        </div>
-
-        <div class="panel" id="cms-settings-panel">
-          <h3>站点设置</h3>
-          <p class="cms-form-note">站点名称会同步到所有页面与登录页；公告条留空则不显示。</p>
-          <div class="row2">
-            <div><label>站点名称</label><input id="cms-site-name" maxlength="60" /></div>
-            <div><label>站点描述（页脚展示）</label><input id="cms-site-desc" maxlength="200" /></div>
-          </div>
-          <div class="row2">
-            <div><label>公告文本（留空 = 不显示公告条）</label><input id="cms-an-text" maxlength="200" /></div>
-            <div><label>公告链接文字（可选）</label><input id="cms-an-label" maxlength="40" /></div>
-          </div>
-          <label>公告链接地址（可选，如 /console）</label><input id="cms-an-href" maxlength="300" />
-          <div class="grid3">
-            <div><label>联系邮箱</label><input id="cms-email" maxlength="100" /></div>
-            <div><label>联系电话</label><input id="cms-phone" maxlength="60" /></div>
-            <div><label>微信号</label><input id="cms-wechat" maxlength="100" /></div>
-          </div>
-          <label>ICP 备案号（页脚展示，可留空）</label><input id="cms-icp" maxlength="100" />
-          <div style="margin-top:16px"><button class="btn primary" id="btn-save-cms-settings">保存站点设置</button></div>
-        </div>
-
-        <div class="panel hidden" id="cms-home-panel">
-          <h3>首页文案</h3>
-          <p class="cms-form-note">控制首页 Hero 区域的小标签、大标题、副标题与两个按钮。</p>
-          <label>小标签（eyebrow）</label><input id="cms-hero-eyebrow" maxlength="80" />
-          <label>大标题</label><input id="cms-hero-title" maxlength="120" />
-          <label>副标题</label><textarea id="cms-hero-subtitle" rows="2" maxlength="400"></textarea>
-          <div class="row2">
-            <div><label>主按钮文字</label><input id="cms-cta1-label" maxlength="30" /></div>
-            <div><label>主按钮链接</label><input id="cms-cta1-href" maxlength="200" /></div>
-          </div>
-          <div class="row2">
-            <div><label>次按钮文字</label><input id="cms-cta2-label" maxlength="30" /></div>
-            <div><label>次按钮链接</label><input id="cms-cta2-href" maxlength="200" /></div>
-          </div>
-          <div style="margin-top:16px"><button class="btn primary" id="btn-save-cms-home">保存首页文案</button></div>
-        </div>
-
-        <div class="panel hidden" id="cms-faqs-panel">
-          <div class="panel-head"><h3>常见问题</h3><button class="btn outline" id="btn-add-faq">＋ 添加问题</button></div>
-          <p class="cms-form-note">显示在首页「常见问题」区块。</p>
-          <div id="cms-faq-list"></div>
-          <div style="margin-top:14px"><button class="btn primary" id="btn-save-cms-faqs">保存常见问题</button></div>
-        </div>
-
-        <div class="panel hidden" id="cms-insights-panel">
-          <div class="panel-head"><h3>文章</h3><button class="btn primary" id="btn-new-insight">＋ 新建文章</button></div>
-          <p class="cms-form-note">文章支持 Markdown 正文；草稿不会出现在前台。</p>
-          <div id="cms-insight-table"></div>
-        </div>
-
-        <div class="panel hidden" id="cms-media-panel">
-          <h3>媒体库</h3>
-          <p class="cms-form-note">上传图片（png/jpg/webp/gif，≤3MB），复制 URL 可用于文章封面。</p>
-          <div class="cms-upload-row">
-            <input type="file" id="cms-upload" accept="image/png,image/jpeg,image/webp,image/gif" />
-            <span class="muted" id="cms-upload-tip" style="font-size:12.5px"></span>
-          </div>
-          <div class="cms-thumb-grid" id="cms-thumb-grid"></div>
         </div>
       </section>
 
@@ -569,26 +658,6 @@
   </div>
 </div></div>
 
-<div class="modal-mask hidden" id="modal-cms-insight"><div class="modal" style="width:720px">
-  <div class="modal-head"><h3 id="cms-in-modal-title">编辑文章</h3><button class="modal-x" onclick="closeModal('modal-cms-insight')">✕</button></div>
-  <div class="modal-body">
-    <input type="hidden" id="cms-in-id" />
-    <div class="row2">
-      <div><label>标题</label><input id="cms-in-title" maxlength="120" /></div>
-      <div><label>Slug（英文小写字母、数字、连字符）</label><input id="cms-in-slug" class="mono" maxlength="80" placeholder="getting-started" /></div>
-    </div>
-    <div class="grid3">
-      <div><label>日期</label><input id="cms-in-date" type="date" /></div>
-      <div><label>分类</label><input id="cms-in-category" list="cms-in-cat-list" maxlength="40" /><datalist id="cms-in-cat-list"><option value="指南"></option><option value="洞察"></option><option value="更新"></option></datalist></div>
-      <div><label>封面 URL（可选）</label><input id="cms-in-cover" maxlength="200" placeholder="/uploads/xxx.png" /></div>
-    </div>
-    <label>摘要（列表与搜索展示）</label><textarea id="cms-in-summary" rows="2" maxlength="300"></textarea>
-    <label>正文（Markdown：支持 # 标题 / 列表 / 代码块 / 链接 / 引用）</label><textarea id="cms-in-body" rows="10"></textarea>
-    <div class="cms-check"><input type="checkbox" id="cms-in-draft" /> <label for="cms-in-draft" style="margin:0">草稿（不在前台显示）</label></div>
-    <div class="modal-foot"><button class="btn" onclick="closeModal('modal-cms-insight')">取消</button><button class="btn primary" id="btn-save-insight">保存文章</button></div>
-  </div>
-</div></div>
-
 <div class="modal-mask hidden" id="modal-pricing"><div class="modal">
   <div class="modal-head"><h3>调整模型倍率</h3><button class="modal-x" onclick="closeModal('modal-pricing')">✕</button></div>
   <div class="modal-body">
@@ -615,9 +684,7 @@
 <script>
 'use strict';
 const $ = (id) => document.getElementById(id);
-const S = { data: null, page: 'overview', pricingTab: 'all', logPage: 0, logFilter: { model: '', status: '' }, editChannelId: null, editModel: null, editTokenId: null, usageDim: 'model',
-  ck: { tab: 'overview', q: '', provider: 'all', view: 'cards', filter: 'all', sort: 'name', results: null, testing: false },
-  cms: { tab: 'settings', files: [], uploadsLoaded: false } };
+const S = { data: null, page: 'overview', pricingTab: 'all', logPage: 0, logFilter: { model: '', status: '' }, editChannelId: null, editModel: null, editTokenId: null, usageDim: 'model' };
 const PAGE_SIZE = 20;
 
 /* ---------------- 工具 ---------------- */
@@ -650,7 +717,7 @@ async function api(path, body) {
   });
   let data = null;
   try { data = await res.json(); } catch { /* 空响应 */ }
-  if (res.status === 401 && path !== '/admin/api/login') { setLogged(false); }
+  if (res.status === 401 && path !== '/admin/api/login') { setLogged(false); throw new Error('会话已过期'); }
   return { status: res.status, data };
 }
 
@@ -712,42 +779,33 @@ $('btn-register').onclick = async () => {
 /* ---------------- 导航 ---------------- */
 const NAV = [
   { id: 'overview', label: '概览', admin: false, svg: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>' },
-  { id: 'channels', label: '渠道总览', admin: true, svg: '<rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/>' },
-  { id: 'users', label: '用户管理', admin: true, svg: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>' },
-  { id: 'invites', label: '邀请码', admin: true, svg: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 12h6"/>' },
   { id: 'pricing', label: '模型价格', admin: false, svg: '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5"/>' },
   { id: 'tokens', label: '令牌', admin: false, svg: '<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/>' },
+  { id: 'playground', label: 'Playground', admin: false, svg: '<path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/>' },
   { id: 'redeem', label: '兑换码', admin: false, svg: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/>' },
   { id: 'recharge', label: '充值管理', admin: true, svg: '<path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/>' },
-  { id: 'playground', label: 'Playground', admin: false, svg: '<path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/>' },
   { id: 'logs', label: '使用明细', admin: false, svg: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/>' },
+  { id: 'channels', label: '渠道管理', admin: true, svg: '<rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/>' },
   { id: 'policies', label: '路由策略', admin: true, svg: '<path d="M16 3h1a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-1"/><path d="M8 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h1"/><path d="M12 8v8"/><path d="m9 11 3-3 3 3"/>' },
-  { id: 'cms', label: '内容管理', admin: true, svg: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 9h6M9 13h6"/>' },
+  { id: 'users', label: '用户管理', admin: true, svg: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>' },
+  { id: 'invites', label: '邀请码', admin: true, svg: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 12h6"/>' },
   { id: 'docs', label: '使用文档', admin: false, svg: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>' },
   { id: 'settings', label: '设置', admin: false, svg: '<line x1="21" y1="4" x2="14" y2="4"/><line x1="10" y1="4" x2="3" y2="4"/><line x1="21" y1="12" x2="12" y2="12"/><line x1="8" y1="12" x2="3" y2="12"/><line x1="21" y1="20" x2="16" y2="20"/><line x1="12" y1="20" x2="3" y2="20"/><line x1="14" y1="2" x2="14" y2="6"/><line x1="8" y1="10" x2="8" y2="14"/><line x1="16" y1="18" x2="16" y2="22"/>' },
 ];
-const NAV_GROUP = { overview: '运营', channels: '运营', users: '运营', invites: '运营', pricing: '计费', tokens: '计费', redeem: '计费', recharge: '计费', playground: '工具', logs: '工具', policies: '工具', cms: '内容', docs: '内容', settings: '系统' };
-const TITLES = { overview: '概览', pricing: '模型价格', tokens: '令牌', playground: 'Playground', redeem: '兑换码', recharge: '充值管理', logs: '使用明细', channels: '账号管理', policies: '路由策略', users: '用户管理', invites: '邀请码', cms: '内容管理', docs: '使用文档', settings: '设置' };
+const TITLES = { overview: '概览', pricing: '模型价格', tokens: '令牌', playground: 'Playground', redeem: '兑换码', recharge: '充值管理', logs: '使用明细', channels: '渠道管理', policies: '路由策略', users: '用户管理', invites: '邀请码', docs: '使用文档', settings: '设置' };
 
 function buildNav() {
   const isAdmin = S.data && S.data.me && S.data.me.role === 'admin';
-  let lastGroup = '';
-  $('nav').innerHTML = NAV.filter((n) => !n.admin || isAdmin).map((n) => {
-    const g = NAV_GROUP[n.id] || '';
-    const pre = g !== lastGroup ? `<div class="nav-group">${g}</div>` : '';
-    lastGroup = g;
-    return `${pre}<a data-page="${n.id}">
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${n.svg}</svg><span>${n.label}</span></a>`;
-  }).join('');
+  $('nav').innerHTML = NAV.filter((n) => !n.admin || isAdmin).map((n) => `<a data-page="${n.id}">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${n.svg}</svg>${n.label}</a>`).join('');
   document.querySelectorAll('nav a').forEach((a) => {
     a.onclick = () => goPage(a.dataset.page);
   });
 }
 
-const ADMIN_PAGES = ['recharge', 'channels', 'policies', 'users', 'invites', 'cms'];
 function goPage(id) {
   const isAdmin = S.data && S.data.me && S.data.me.role === 'admin';
-  if (!isAdmin && ADMIN_PAGES.includes(id)) id = 'overview';
+  if (!isAdmin && ['recharge', 'channels', 'policies', 'users', 'invites'].includes(id)) id = 'overview';
   S.page = id;
   document.querySelectorAll('nav a').forEach((a) => a.classList.toggle('active', a.dataset.page === id));
   document.querySelectorAll('section.page').forEach((s) => s.classList.toggle('hidden', s.id !== 'page-' + id));
@@ -772,13 +830,12 @@ async function load() {
   buildNav();
   // 非管理员回到概览（防止停留在无权页面）
   const isAdmin = data.me && data.me.role === 'admin';
-  if (!isAdmin && ADMIN_PAGES.includes(S.page)) S.page = 'overview';
+  if (!isAdmin && ['recharge', 'channels', 'policies', 'users', 'invites'].includes(S.page)) S.page = 'overview';
   $('settings-site-panel').style.display = isAdmin ? '' : 'none';
   $('settings-data-panel').style.display = isAdmin ? '' : 'none';
   renderOverview(); renderPricing(); renderTokens(); renderRedeem(); renderRecharge(); renderLogs(); renderChannels(); renderPolicies(); renderDocs();
   renderPlayground();
   renderUsers(); renderInvites();
-  renderCms();
   renderUsageAnalysis();
 }
 
@@ -1200,208 +1257,30 @@ function applyPreset() {
   $('ch-apikey').placeholder = p.needKey ? 'sk-...' : '无需 Key';
 }
 
-/* ---------------- 渠道总览（参考截图 1 的账号管理布局） ---------------- */
-const CK_TIP_KEY = 'ck-tip-dismissed';
-function ckPrefsLoad() {
-  try {
-    const p = JSON.parse(localStorage.getItem('ck-prefs') || '{}');
-    if (p.view) S.ck.view = p.view;
-    if (p.filter) S.ck.filter = p.filter;
-    if (p.sort) S.ck.sort = p.sort;
-  } catch { /* 忽略 */ }
-}
-function ckPrefsSave() {
-  localStorage.setItem('ck-prefs', JSON.stringify({ view: S.ck.view, filter: S.ck.filter, sort: S.ck.sort }));
-}
-function ckProviderName(id) {
-  if (!id) return '自定义';
-  const p = (S.data.presets || []).find((x) => x.id === id);
-  return p ? p.name : id;
-}
-function channelUsageMap() {
-  const map = {};
-  for (const l of S.data.logs) {
-    const k = l.channelId || 'unknown';
-    const e = map[k] || (map[k] = { requests: 0, tokens: 0, cost: 0, errors: 0, latency: 0 });
-    e.requests += 1;
-    e.tokens += (l.promptTokens || 0) + (l.completionTokens || 0);
-    e.cost += l.cost || 0;
-    if (!l.ok) e.errors += 1;
-    e.latency += l.latencyMs || 0;
-  }
-  return map;
-}
-function ckFilteredChannels(usageMap) {
-  const kw = S.ck.q.trim().toLowerCase();
-  let list = S.data.channels.slice();
-  if (S.ck.provider !== 'all') list = list.filter((c) => (c.provider || '') === S.ck.provider);
-  if (S.ck.filter === 'on') list = list.filter((c) => c.enabled);
-  if (S.ck.filter === 'off') list = list.filter((c) => !c.enabled);
-  if (kw) list = list.filter((c) => (c.name + ' ' + c.baseUrl + ' ' + (c.note || '') + ' ' + c.models.join(' ')).toLowerCase().includes(kw));
-  const u = (c) => usageMap[c.id] || { requests: 0, tokens: 0, cost: 0, errors: 0, latency: 0 };
-  const sorters = {
-    name: (a, b) => a.name.localeCompare(b.name),
-    requests: (a, b) => u(b).requests - u(a).requests,
-    tokens: (a, b) => u(b).tokens - u(a).tokens,
-    cost: (a, b) => u(b).cost - u(a).cost,
-    models: (a, b) => b.models.length - a.models.length,
-  };
-  list.sort(sorters[S.ck.sort] || sorters.name);
-  return list;
-}
-function renderCkStats() {
-  const t = S.data.totals || { inputTokens: 0, outputTokens: 0, totalTokens: 0, requests: 0, errors: 0, successRate: 100, avgLatencyMs: 0, cost: 0 };
-  const on = S.data.channels.filter((c) => c.enabled).length;
-  $('ck-stats').innerHTML = `
-    <div class="ck-stat"><div class="l">渠道（启用）</div><div class="v">${on}<span style="font-size:13px;color:var(--gray-50)"> / ${S.data.channels.length}</span></div></div>
-    <div class="ck-stat"><div class="l">输入 Token</div><div class="v">${tk(t.inputTokens)}</div></div>
-    <div class="ck-stat"><div class="l">输出 Token</div><div class="v">${tk(t.outputTokens)}</div></div>
-    <div class="ck-stat"><div class="l">合计 Token</div><div class="v">${tk(t.totalTokens)}</div></div>
-    <div class="ck-stat"><div class="l">请求数</div><div class="v">${nf(t.requests)}</div></div>
-    <div class="ck-stat"><div class="l">成功率</div><div class="v">${t.successRate}%</div></div>
-    <div class="ck-stat"><div class="l">平均耗时</div><div class="v">${t.avgLatencyMs}ms</div></div>
-    <div class="ck-stat"><div class="l">累计费用</div><div class="v">${nf(t.cost)}<span style="font-size:12px;color:var(--gray-50);margin-left:2px">额度</span></div></div>`;
-}
-window.dismissCkTip = function () { localStorage.setItem(CK_TIP_KEY, '1'); $('ck-banner').style.display = 'none'; };
-function ckChannelActions(c) {
-  const bus = S.ck.testing ? 'disabled' : '';
-  return `<button class="btn small outline" onclick="ckTest('${c.id}')" ${bus}>测试</button>
-    <button class="btn small outline" onclick="editChannel('${c.id}')">编辑</button>
-    <button class="btn small outline" onclick="toggleChannel('${c.id}')">${c.enabled ? '停用' : '启用'}</button>
-    <button class="btn small danger" onclick="delChannel('${c.id}')">删除</button>`;
-}
-function renderCkOverview(list, usageMap) {
-  if (!S.data.channels.length) {
-    $('channel-table').innerHTML = `<div class="ck-empty"><div class="ico"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg></div>
-      <h3>暂无渠道</h3><p>点击「添加渠道」开始使用：选择平台预设，填入 API Key，即可接入。</p>
-      <button class="btn primary" onclick="document.getElementById('btn-add-channel').click()">＋ 添加渠道</button></div>`;
-    return;
-  }
-  if (!list.length) { $('channel-table').innerHTML = '<div class="ck-empty"><h3>没有匹配的渠道</h3><p>调整搜索条件或筛选。</p></div>'; return; }
-  if (S.ck.view === 'cards') {
-    $('channel-table').innerHTML = `<div class="ck-grid">` + list.map((c) => {
-      const u = usageMap[c.id] || { requests: 0, tokens: 0, cost: 0 };
-      const res = S.ck.results && S.ck.results[c.id];
-      return `<div class="ck-card">
-        <div class="ck-card-head">
-          <span class="ck-avatar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg></span>
-          <h3 title="${esc(c.name)}">${esc(c.name)}</h3>
-          ${c.enabled ? '<span class="badge ok">启用</span>' : '<span class="badge err">停用</span>'}
-        </div>
-        <div class="url">${esc(c.baseUrl)}</div>
-        <div class="caps">
-          <span class="badge neutral">${esc(ckProviderName(c.provider))}</span>
-          <span class="capsule">模型 <b>${c.models.length}</b></span>
-          <span class="capsule">请求 <b>${nf(u.requests)}</b></span>
-          <span class="capsule">Token <b>${tk(u.tokens)}</b></span>
-          <span class="capsule">费用 <b>${nf(u.cost)}</b> 额度</span>
-          ${res ? `<span class="badge ${res.ok ? 'ok' : 'err'}">${res.ok ? `连通 ${res.latencyMs}ms` : '测试失败'}</span>` : ''}
-        </div>
-        <div class="models">${c.models.slice(0, 6).map((m) => `<span class="chip">${esc(m)}</span>`).join('')}${c.models.length > 6 ? `<span class="chip gray">+${c.models.length - 6}</span>` : ''}</div>
-        <div class="foot">${ckChannelActions(c)}</div>
-      </div>`;
-    }).join('') + '</div>';
-  } else {
-    const rows = list.map((c) => { const u = usageMap[c.id] || { requests: 0, tokens: 0, cost: 0 }; return `<tr>
-      <td><b>${esc(c.name)}</b>${c.note ? '<br><span class="muted" style="font-size:11.5px">' + esc(c.note) + '</span>' : ''}</td>
-      <td><span class="badge neutral">${esc(ckProviderName(c.provider))}</span></td>
-      <td class="mono" style="font-size:11.5px">${esc(c.baseUrl)}</td>
-      <td>${c.models.length} 个模型</td>
-      <td class="mono">${nf(u.requests)}</td>
-      <td class="mono">${tk(u.tokens)}</td>
-      <td class="mono">${nf(u.cost)}</td>
-      <td>${c.enabled ? '<span class="badge ok">启用</span>' : '<span class="badge err">停用</span>'}</td>
-      <td style="white-space:nowrap">${ckChannelActions(c)}</td>
-    </tr>`; }).join('');
-    $('channel-table').innerHTML = `<div class="panel" style="padding:0;overflow:hidden"><table><thead><tr><th>渠道</th><th>平台</th><th>Base URL</th><th>模型</th><th>请求</th><th>Token</th><th>费用</th><th>状态</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table></div>`;
-  }
-}
-function renderCkUsage(list, usageMap) {
-  const rows = list.map((c) => { const u = usageMap[c.id] || { requests: 0, tokens: 0, cost: 0, errors: 0, latency: 0 }; const avg = u.requests ? Math.round(u.latency / u.requests) : 0; return `<tr>
-    <td><b>${esc(c.name)}</b></td><td><span class="badge neutral">${esc(ckProviderName(c.provider))}</span></td>
-    <td class="mono">${nf(u.requests)}</td><td class="mono">${tk(u.tokens)}</td><td class="mono">${nf(u.cost)} 额度</td>
-    <td>${u.errors ? `<span class="badge err">${u.errors}</span>` : '<span class="muted">0</span>'}</td><td class="mono">${avg}ms</td>
-    <td>${c.enabled ? '<span class="badge ok">启用</span>' : '<span class="badge err">停用</span>'}</td></tr>`; }).join('');
-  $('channel-table').innerHTML = rows ? `<div class="panel" style="padding:0;overflow:hidden"><table><thead><tr><th>渠道</th><th>平台</th><th>请求数</th><th>Token 用量</th><th>费用</th><th>失败</th><th>平均耗时</th><th>状态</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="empty">暂无数据</div>';
-}
-function renderCkModels(list) {
-  const map = new Map();
-  for (const c of list) for (const m of c.models) { if (!map.has(m)) map.set(m, []); map.get(m).push(c.name); }
-  const rows = [...map.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([m, chs]) => {
-    const pr = S.data.pricing && S.data.pricing[m];
-    const def = (S.data.defaultPricing || {})[m] || { input: 1, output: 1 };
-    const ir = pr ? pr.inputRatio : def.input, or = pr ? pr.outputRatio : def.output;
-    return `<tr><td class="mono"><b>${esc(m)}</b></td><td>${chs.map((n) => `<span class="chip">${esc(n)}</span>`).join('')}</td>
-      <td class="mono">× ${ir}</td><td class="mono">× ${or}</td><td>${pr ? '<span class="badge warn">自定义</span>' : '<span class="badge neutral">默认</span>'}</td></tr>`;
-  }).join('');
-  $('channel-table').innerHTML = rows ? `<div class="panel" style="padding:0;overflow:hidden"><table><thead><tr><th>模型</th><th>提供渠道</th><th>输入倍率</th><th>输出倍率</th><th>定价</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="empty">暂无模型</div>';
-}
-function renderCkCheck(list) {
-  if (S.ck.testing) { $('channel-table').innerHTML = '<div class="panel"><div class="skeleton"></div><div class="skeleton" style="width:70%"></div><div class="skeleton" style="width:85%"></div><p class="type-small" style="text-align:center;color:var(--gray-50)">正在逐个检测渠道连通性…</p></div>'; return; }
-  if (!S.ck.results || !Object.keys(S.ck.results).length) {
-    $('channel-table').innerHTML = `<div class="ck-empty"><h3>尚未检测</h3><p>点击「检测全部」，逐个请求上游 /models 接口检查连通性与模型清单。</p><button class="btn primary" id="ck-check-now">立即检测全部</button></div>`;
-    const b = $('ck-check-now'); if (b) b.onclick = () => ckTestAll();
-    return;
-  }
-  const rows = list.map((c) => { const r = S.ck.results && S.ck.results[c.id]; if (!r) return ''; return `<tr>
-    <td><b>${esc(c.name)}</b></td>
-    <td>${r.ok ? '<span class="badge ok">连通</span>' : '<span class="badge err">失败</span>'}</td>
-    <td class="mono">${r.status || '-'}</td><td class="mono">${r.latencyMs}ms</td>
-    <td class="mono">${r.ok ? (r.models ? r.models.length : 0) + ' 个上游模型' : esc(r.error || '')}</td>
-    <td style="white-space:nowrap"><button class="btn small outline" onclick="ckTest('${c.id}')">重测</button></td></tr>`; }).join('');
-  $('channel-table').innerHTML = `<div class="panel" style="padding:0;overflow:hidden"><table><thead><tr><th>渠道</th><th>结果</th><th>HTTP</th><th>延迟</th><th>上游模型</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table></div>`;
-}
 function renderChannels() {
   fillPresets();
-  if (!S.ck._prefsLoaded) { ckPrefsLoad(); S.ck._prefsLoaded = true; }
-  const providers = [...new Set(S.data.channels.map((c) => c.provider || ''))];
-  $('ck-provider').innerHTML = '<option value="all">全部平台</option>' + providers.map((p) => `<option value="${esc(p)}">${esc(ckProviderName(p))}</option>`).join('');
-  if (!['all', ...providers].includes(S.ck.provider)) S.ck.provider = 'all';
-  $('ck-provider').value = S.ck.provider;
-  if ($('ck-pref-view')) {
-    $('ck-pref-view').value = S.ck.view;
-    $('ck-pref-filter').value = S.ck.filter;
-    $('ck-pref-sort').value = S.ck.sort;
-  }
-  $('ck-sort').value = S.ck.sort;
-  document.querySelectorAll('#ck-tabs .ck-tab').forEach((b) => b.classList.toggle('on', b.dataset.ctab === S.ck.tab));
-  document.querySelectorAll('#ck-viewtog button').forEach((b) => b.classList.toggle('on', b.dataset.v === S.ck.view));
-  document.querySelectorAll('#ck-filter .ck-chip').forEach((b) => b.classList.toggle('on', b.dataset.f === S.ck.filter));
-  $('btn-test-all').disabled = S.ck.testing;
-  $('ck-banner').style.display = localStorage.getItem(CK_TIP_KEY) ? 'none' : '';
-  renderCkStats();
-  const usageMap = channelUsageMap();
-  const list = ckFilteredChannels(usageMap);
-  if (S.ck.tab === 'overview') renderCkOverview(list, usageMap);
-  else if (S.ck.tab === 'usage') renderCkUsage(list, usageMap);
-  else if (S.ck.tab === 'models') renderCkModels(list);
-  else renderCkCheck(list);
-}
-window.ckTest = async function (id) {
-  const { data } = await api('/admin/api/test-channel', { channelId: id });
-  S.ck.results = S.ck.results || {};
-  S.ck.results[id] = data;
-  toast(data.ok ? `连通正常（${data.latencyMs}ms）` : '连通失败：' + (data.error || data.status), data.ok);
-  renderChannels();
-};
-async function ckTestAll() {
-  if (S.ck.testing) return;
-  S.ck.testing = true; S.ck.tab = 'check'; S.ck.results = S.ck.results || {};
-  renderChannels();
-  const { status, data } = await api('/admin/api/test-channels', {});
-  S.ck.testing = false;
-  if (status === 200 && data && data.results) {
-    for (const it of data.results) S.ck.results[it.id] = it;
-    toast('检测完成：' + data.results.filter((r) => r.ok).length + '/' + data.results.length + ' 个渠道连通');
-  } else toast('批量检测失败', false);
-  renderChannels();
+  const rows = S.data.channels.map((c) => `<tr>
+    <td><b>${esc(c.name)}</b>${c.note ? '<br><span class="muted">' + esc(c.note) + '</span>' : ''}<br><span class="muted mono">${esc(c.baseUrl)}</span></td>
+    <td class="mono">${esc(c.type)}</td>
+    <td class="mono">${esc(c.apiKey || '（无）')}</td>
+    <td>${c.models.map((m) => `<span class="chip">${esc(m)}</span>`).join('')}</td>
+    <td>${c.enabled ? '<span class="badge ok">启用</span>' : '<span class="badge err">停用</span>'}</td>
+    <td style="white-space:nowrap">
+      <button class="btn small" onclick="testChannel('${c.id}')">测试</button>
+      <button class="btn small" onclick="editChannel('${c.id}')">编辑</button>
+      <button class="btn small" onclick="toggleChannel('${c.id}')">${c.enabled ? '停用' : '启用'}</button>
+      <button class="btn small danger" onclick="delChannel('${c.id}')">删除</button>
+    </td>
+  </tr>`).join('');
+  $('channel-table').innerHTML = rows
+    ? `<table><thead><tr><th>渠道</th><th>类型</th><th>Key</th><th>模型</th><th>状态</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table>`
+    : '<div class="empty">还没有渠道。点击右上角「添加渠道」，可用「自定义 OpenAI 兼容接口」接任何兼容平台</div>';
 }
 
 function collectChannelForm() {
   return {
     name: $('ch-name').value.trim(),
     type: $('ch-type').value,
-    provider: $('ch-preset').value || '',
     baseUrl: $('ch-baseurl').value.trim(),
     apiKey: $('ch-apikey').value.trim(),
     models: $('ch-models').value.split(/[\n,，]/).map((s) => s.trim()).filter(Boolean),
@@ -1445,8 +1324,6 @@ window.editChannel = function (id) {
   S.editChannelId = id;
   $('channel-modal-title').textContent = '编辑渠道：' + c.name;
   $('ch-name').value = c.name; $('ch-type').value = c.type; $('ch-baseurl').value = c.baseUrl;
-  const presetIds = S.data.presets.map((p) => p.id);
-  $('ch-preset').value = c.provider && presetIds.includes(c.provider) ? c.provider : 'custom';
   $('ch-apikey').value = ''; $('ch-apikey').placeholder = '留空则保持原 Key 不变';
   $('ch-models').value = c.models.join('\n');
   $('ch-enabled').value = c.enabled ? '1' : '0';
@@ -1461,19 +1338,6 @@ window.delChannel = async function (id) {
 };
 
 $('ch-preset').onchange = applyPreset;
-/* ---- 渠道总览交互（静态元素，绑定一次） ---- */
-document.querySelectorAll('#ck-tabs .ck-tab').forEach((b) => { b.onclick = () => { S.ck.tab = b.dataset.ctab; renderChannels(); }; });
-document.querySelectorAll('#ck-viewtog button').forEach((b) => { b.onclick = () => { S.ck.view = b.dataset.v; ckPrefsSave(); renderChannels(); }; });
-document.querySelectorAll('#ck-filter .ck-chip').forEach((b) => { b.onclick = () => { S.ck.filter = b.dataset.f; ckPrefsSave(); renderChannels(); }; });
-$('ck-sort').onchange = () => { S.ck.sort = $('ck-sort').value; ckPrefsSave(); renderChannels(); };
-$('ck-pref-view').onchange = () => { S.ck.view = $('ck-pref-view').value; ckPrefsSave(); renderChannels(); };
-$('ck-pref-filter').onchange = () => { S.ck.filter = $('ck-pref-filter').value; ckPrefsSave(); renderChannels(); };
-$('ck-pref-sort').onchange = () => { S.ck.sort = $('ck-pref-sort').value; ckPrefsSave(); renderChannels(); };
-$('ck-provider').onchange = () => { S.ck.provider = $('ck-provider').value; renderChannels(); };
-let ckQTimer = null;
-$('ck-q').addEventListener('input', () => { clearTimeout(ckQTimer); ckQTimer = setTimeout(() => { S.ck.q = $('ck-q').value; renderChannels(); }, 250); });
-$('ck-refresh').onclick = () => load();
-$('btn-test-all').onclick = () => ckTestAll();
 $('btn-test-channel').onclick = () => testChannel(null);
 $('btn-save-channel').onclick = async () => {
   const f = collectChannelForm();
@@ -1702,188 +1566,6 @@ window.delInvite = async function (id) {
   await api('/admin/api/invites', { action: 'delete', id });
   await load();
 };
-
-/* ---------------- 内容管理（CMS） ---------------- */
-function renderCms() {
-  const cms = S.data.cms;
-  if (!cms) return;
-  const s = cms.settings || {}, h = cms.home || {};
-  $('cms-site-name').value = s.siteName || '';
-  $('cms-site-desc').value = s.siteDescription || '';
-  const an = s.announcement || {};
-  $('cms-an-text').value = an.text || '';
-  $('cms-an-label').value = an.linkLabel || '';
-  $('cms-an-href').value = an.href || '';
-  const ct = s.contact || {};
-  $('cms-email').value = ct.email || '';
-  $('cms-phone').value = ct.phone || '';
-  $('cms-wechat').value = ct.wechat || '';
-  $('cms-icp').value = (s.footer && s.footer.icp) || '';
-  $('cms-hero-eyebrow').value = h.eyebrow || '';
-  $('cms-hero-title').value = h.title || '';
-  $('cms-hero-subtitle').value = h.subtitle || '';
-  $('cms-cta1-label').value = (h.primaryCta && h.primaryCta.label) || '';
-  $('cms-cta1-href').value = (h.primaryCta && h.primaryCta.href) || '';
-  $('cms-cta2-label').value = (h.secondaryCta && h.secondaryCta.label) || '';
-  $('cms-cta2-href').value = (h.secondaryCta && h.secondaryCta.href) || '';
-  document.querySelectorAll('#cms-tabs .ck-tab').forEach((b) => b.classList.toggle('on', b.dataset.cmtab === S.cms.tab));
-  ['settings', 'home', 'faqs', 'insights', 'media'].forEach((t) => {
-    const el = $('cms-' + t + '-panel');
-    if (el) el.classList.toggle('hidden', t !== S.cms.tab);
-  });
-  renderCmsFaqs();
-  renderCmsInsights();
-  if (S.cms.tab === 'media') loadUploads();
-}
-function renderCmsFaqs() {
-  const faqs = (S.data.cms && S.data.cms.faqs) || [];
-  $('cms-faq-list').innerHTML = faqs.length ? faqs.map((f) => `<div class="cms-faq-row" data-id="${esc(f.id || '')}">
-    <div class="top"><input class="cms-faq-q" placeholder="问题" value="${esc(f.question || '')}" /><button class="btn small danger" onclick="cmsRemoveFaq(this)">删除</button></div>
-    <textarea class="cms-faq-a" rows="2" placeholder="回答">${esc(f.answer || '')}</textarea>
-  </div>`).join('') : '<p class="type-small" style="color:var(--gray-50)">还没有问题，点击「添加问题」。</p>';
-}
-function cmsReadFaqs() {
-  return [...document.querySelectorAll('#cms-faq-list .cms-faq-row')].map((row) => ({
-    id: row.dataset.id || undefined,
-    question: row.querySelector('.cms-faq-q').value.trim(),
-    answer: row.querySelector('.cms-faq-a').value.trim(),
-  })).filter((f) => f.question);
-}
-window.cmsRemoveFaq = (btn) => { const row = btn.closest('.cms-faq-row'); if (row) row.remove(); };
-function renderCmsInsights() {
-  const list = (S.data.cms && S.data.cms.insights) || [];
-  const rows = list.slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || ''))).map((it) => `<tr>
-    <td><b>${esc(it.title)}</b><br><span class="mono muted" style="font-size:11.5px">/insights/${esc(it.slug)}</span></td>
-    <td>${esc(it.category || '')}</td><td class="mono">${esc(it.date || '')}</td>
-    <td>${it.draft ? '<span class="badge warn">草稿</span>' : '<span class="badge ok">已发布</span>'}</td>
-    <td style="white-space:nowrap"><button class="btn small outline" onclick="cmsEditInsight('${it.id}')">编辑</button>
-      <button class="btn small danger" onclick="cmsDeleteInsight('${it.id}')">删除</button></td></tr>`).join('');
-  $('cms-insight-table').innerHTML = rows
-    ? `<div class="panel" style="padding:0;overflow:hidden;margin:0"><table><thead><tr><th>文章</th><th>分类</th><th>日期</th><th>状态</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table></div>`
-    : '<div class="empty">还没有文章，点击右上角「新建文章」。</div>';
-}
-window.cmsEditInsight = function (id) {
-  const it = ((S.data.cms && S.data.cms.insights) || []).find((x) => x.id === id);
-  if (!it) return;
-  $('cms-in-modal-title').textContent = '编辑文章';
-  $('cms-in-id').value = it.id;
-  $('cms-in-title').value = it.title || '';
-  $('cms-in-slug').value = it.slug || '';
-  $('cms-in-date').value = it.date || '';
-  $('cms-in-category').value = it.category || '';
-  $('cms-in-cover').value = it.cover || '';
-  $('cms-in-summary').value = it.summary || '';
-  $('cms-in-body').value = it.body || '';
-  $('cms-in-draft').checked = Boolean(it.draft);
-  openModal('modal-cms-insight');
-};
-window.cmsDeleteInsight = async function (id) {
-  if (!confirm('确定删除这篇文章？')) return;
-  await api('/admin/api/cms', { action: 'delete-insight', id });
-  await load();
-};
-$('btn-new-insight').onclick = () => {
-  $('cms-in-modal-title').textContent = '新建文章';
-  $('cms-in-id').value = '';
-  $('cms-in-title').value = '';
-  $('cms-in-slug').value = '';
-  $('cms-in-date').value = new Date().toISOString().slice(0, 10);
-  $('cms-in-category').value = '指南';
-  $('cms-in-cover').value = '';
-  $('cms-in-summary').value = '';
-  $('cms-in-body').value = '';
-  $('cms-in-draft').checked = false;
-  openModal('modal-cms-insight');
-};
-$('btn-save-insight').onclick = async () => {
-  const title = $('cms-in-title').value.trim();
-  const slug = $('cms-in-slug').value.trim().toLowerCase();
-  if (!title) return toast('请填写标题', false);
-  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return toast('slug 只能用英文小写字母、数字和连字符', false);
-  const { status, data } = await api('/admin/api/cms', {
-    action: 'save-insight',
-    insight: {
-      id: $('cms-in-id').value || undefined,
-      title, slug, date: $('cms-in-date').value,
-      category: $('cms-in-category').value.trim(),
-      cover: $('cms-in-cover').value.trim(),
-      summary: $('cms-in-summary').value.trim(),
-      draft: $('cms-in-draft').checked,
-      body: $('cms-in-body').value,
-    },
-  });
-  if (status === 200) { toast('文章已保存'); closeModal('modal-cms-insight'); await load(); }
-  else toast(data.error || '保存失败', false);
-};
-$('btn-add-faq').onclick = () => {
-  const ph = $('cms-faq-list').querySelector('p');
-  if (ph) ph.remove();
-  const wrap = document.createElement('div');
-  wrap.className = 'cms-faq-row';
-  wrap.innerHTML = `<div class="top"><input class="cms-faq-q" placeholder="问题" /><button class="btn small danger" onclick="cmsRemoveFaq(this)">删除</button></div>
-    <textarea class="cms-faq-a" rows="2" placeholder="回答"></textarea>`;
-  $('cms-faq-list').appendChild(wrap);
-};
-$('btn-save-cms-faqs').onclick = async () => {
-  const faqs = cmsReadFaqs();
-  const { status, data } = await api('/admin/api/cms', { action: 'save-faqs', faqs });
-  if (status === 200) { toast('常见问题已保存'); await load(); }
-  else toast(data.error || '保存失败', false);
-};
-$('btn-save-cms-settings').onclick = async () => {
-  const settings = {
-    siteName: $('cms-site-name').value.trim(),
-    siteDescription: $('cms-site-desc').value.trim(),
-    announcement: { text: $('cms-an-text').value.trim(), linkLabel: $('cms-an-label').value.trim(), href: $('cms-an-href').value.trim() },
-    contact: { email: $('cms-email').value.trim(), phone: $('cms-phone').value.trim(), wechat: $('cms-wechat').value.trim() },
-    footer: { icp: $('cms-icp').value.trim() },
-  };
-  const { status, data } = await api('/admin/api/cms', { action: 'save-settings', settings });
-  if (status === 200) { toast('站点设置已保存'); await load(); }
-  else toast(data.error || '保存失败', false);
-};
-$('btn-save-cms-home').onclick = async () => {
-  const home = {
-    eyebrow: $('cms-hero-eyebrow').value.trim(),
-    title: $('cms-hero-title').value.trim(),
-    subtitle: $('cms-hero-subtitle').value.trim(),
-    primaryCta: { label: $('cms-cta1-label').value.trim(), href: $('cms-cta1-href').value.trim() },
-    secondaryCta: { label: $('cms-cta2-label').value.trim(), href: $('cms-cta2-href').value.trim() },
-  };
-  const { status, data } = await api('/admin/api/cms', { action: 'save-home', home });
-  if (status === 200) { toast('首页文案已保存'); await load(); }
-  else toast(data.error || '保存失败', false);
-};
-document.querySelectorAll('#cms-tabs .ck-tab').forEach((b) => {
-  b.onclick = () => { S.cms.tab = b.dataset.cmtab; renderCms(); };
-});
-$('cms-upload').addEventListener('change', (e) => {
-  const file = e.target.files && e.target.files[0];
-  if (!file) return;
-  if (file.size > 3 * 1024 * 1024) { toast('图片不能超过 3MB', false); e.target.value = ''; return; }
-  $('cms-upload-tip').textContent = '上传中…';
-  const reader = new FileReader();
-  reader.onload = async () => {
-    const { status, data } = await api('/admin/api/cms/upload', { filename: file.name, dataUrl: reader.result });
-    $('cms-upload-tip').textContent = '';
-    e.target.value = '';
-    if (status === 200) { toast('上传成功：' + data.url); S.cms.uploadsLoaded = false; await loadUploads(); }
-    else toast(data.error || '上传失败', false);
-  };
-  reader.readAsDataURL(file);
-});
-async function loadUploads() {
-  if (!S.data || !S.data.me || S.data.me.role !== 'admin') return;
-  const { status, data } = await api('/admin/api/uploads');
-  if (status !== 200) return;
-  S.cms.uploadsLoaded = true;
-  const files = data.files || [];
-  $('cms-thumb-grid').innerHTML = files.length ? files.map((f) => `
-    <div class="cms-thumb"><img src="${esc(f.url)}" alt="${esc(f.name)}" loading="lazy" />
-      <div class="meta"><span class="mono">${esc(f.name)}</span><span>${Math.round(f.size / 1024)} KB</span><button onclick="copyCmsUrl('${esc(f.url)}')">复制 URL</button></div></div>`).join('')
-    : '<p class="type-small" style="color:var(--gray-50)">还没有上传图片。</p>';
-}
-window.copyCmsUrl = async (url) => { if (await copyText(url)) toast('已复制：' + url); };
 
 /* ---------------- 使用文档 ---------------- */
 function renderDocs() {

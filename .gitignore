@@ -7,6 +7,4 @@ screenshots/
 .chrome-profile/
 .playwright-py/
 .ssh-known-hosts
-public/uploads/
-*.tmp
 *known-hosts*
