@@ -1,0 +1,421 @@
+// 端到端冒烟测试：同一进程内启动 Mock 上游 + 网关，走完整链路验证。
+// 运行：node test/smoke-test.mjs   （无需任何外部依赖、无需真实 API Key）
+import http from 'node:http';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { createMockUpstream } from '../mock-upstream.js';
+import { createGateway } from '../server.js';
+
+let passed = 0;
+let failed = 0;
+function check(name, cond, extra) {
+  if (cond) {
+    passed++;
+    console.log(`  ✓ ${name}`);
+  } else {
+    failed++;
+    console.error(`  ✗ ${name}${extra ? ' — ' + extra : ''}`);
+  }
+}
+
+function listen(server) {
+  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server.address().port)));
+}
+
+// 找一个确定没有服务监听的端口（供故障转移测试）
+function deadPort() {
+  return new Promise((resolve) => {
+    const s = http.createServer();
+    s.listen(0, '127.0.0.1', () => {
+      const p = s.address().port;
+      s.close(() => resolve(p));
+    });
+  });
+}
+
+async function post(url, headers, body) {
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...(headers || {}) },
+    body: JSON.stringify(body),
+  });
+  let data = null;
+  try { data = await res.json(); } catch { /* 流式等场景 */ }
+  return { status: res.status, headers: res.headers, data };
+}
+
+async function get(url, headers) {
+  const res = await fetch(url, { headers: headers || {} });
+  let data = null;
+  try { data = await res.json(); } catch { /* ignore */ }
+  return { status: res.status, data };
+}
+
+async function main() {
+  console.log('== AI 聚合中转站 冒烟测试 ==');
+
+  // 1. 启动 Mock 上游
+  const mockServer = createMockUpstream();
+  const mockPort = await listen(mockServer);
+  console.log(`Mock 上游: http://127.0.0.1:${mockPort}/v1`);
+
+  // 2. 启动网关（独立临时数据目录）
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-gateway-test-'));
+  const { server: gwServer, initialPassword } = createGateway({
+    storePath: path.join(tmpDir, 'store.json'),
+    adminPassword: 'test-admin-123',
+  });
+  const gwPort = await listen(gwServer);
+  const GW = `http://127.0.0.1:${gwPort}`;
+  console.log(`网关: ${GW}（初始密码: ${initialPassword}）`);
+
+  // 3. 管理 API：未登录应 401
+  let r = await get(`${GW}/admin/api/overview`);
+  check('管理 API 未登录返回 401', r.status === 401);
+
+  // 4. 登录拿 Cookie
+  const login = await fetch(`${GW}/admin/api/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: 'admin', password: 'test-admin-123' }),
+  });
+  const cookie = login.headers.get('set-cookie').split(';')[0];
+  check('管理员登录成功并下发 Cookie', login.status === 200 && cookie.startsWith('gwsess='));
+  const admin = { Cookie: cookie };
+
+  // 5. 添加渠道（连到 Mock 上游）
+  r = await post(`${GW}/admin/api/channels`, admin, {
+    action: 'add', name: '本地Mock', type: 'openai',
+    baseUrl: `http://127.0.0.1:${mockPort}/v1`, apiKey: 'sk-mock-upstream',
+    models: ['mock-gpt-4o', 'mock-gpt-4o-mini', 'mock-fail'],
+  });
+  check('添加渠道成功', r.status === 200 && r.data.ok);
+  const channelId = r.data.channel.id;
+
+  // 6. 渠道连通性测试
+  r = await post(`${GW}/admin/api/test-channel`, admin, { channelId });
+  check('渠道连通性测试返回上游模型列表',
+    r.status === 200 && r.data.ok && r.data.models.includes('mock-gpt-4o'));
+
+  // 7. 创建令牌
+  r = await post(`${GW}/admin/api/tokens`, admin, { action: 'add', name: '测试令牌', channelIds: [] });
+  check('创建令牌成功且 Key 以 sk- 开头', r.status === 200 && r.data.token.key.startsWith('sk-'));
+  const tokenKey = r.data.token.key;
+  const auth = { Authorization: 'Bearer ' + tokenKey };
+
+  // 8. /v1/models 聚合
+  r = await get(`${GW}/v1/models`, auth);
+  const ids = (r.data.data || []).map((m) => m.id);
+  check('/v1/models 返回聚合模型列表',
+    r.status === 200 && ids.includes('mock-gpt-4o') && ids.includes('mock-gpt-4o-mini'));
+
+  // 9. 无效 Key → 401
+  r = await get(`${GW}/v1/models`, { Authorization: 'Bearer sk-wrong' });
+  check('无效 API Key 返回 401', r.status === 401);
+
+  // 10. 未知模型 → 404
+  r = await post(`${GW}/v1/chat/completions`, auth, {
+    model: 'not-exist-model', messages: [{ role: 'user', content: 'hi' }],
+  });
+  check('未接入模型返回 404', r.status === 404);
+
+  // 11. 非流式对话（走 Mock 上游）
+  r = await post(`${GW}/v1/chat/completions`, auth, {
+    model: 'mock-gpt-4o', messages: [{ role: 'user', content: '你好，网关' }],
+  });
+  check('非流式对话成功且携带 usage',
+    r.status === 200 && r.data.choices[0].message.content.includes('mock 回复') &&
+    r.data.usage && r.data.usage.total_tokens === 12);
+
+  // 12. 流式对话（SSE 透传）
+  const streamRes = await fetch(`${GW}/v1/chat/completions`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...auth },
+    body: JSON.stringify({
+      model: 'mock-gpt-4o', stream: true,
+      messages: [{ role: 'user', content: '流式测试' }],
+    }),
+  });
+  const sseText = await streamRes.text();
+  // 按 SSE 协议解析：重组 delta.content，检查结尾 [DONE]
+  const lines = sseText.split('\n').filter((l) => l.startsWith('data: '));
+  let content = '';
+  for (const l of lines) {
+    const payload = l.slice(6).trim();
+    if (payload === '[DONE]') continue;
+    try {
+      const obj = JSON.parse(payload);
+      content += (obj.choices?.[0]?.delta?.content) || '';
+    } catch { /* 跳过非 JSON 行 */ }
+  }
+  check('流式对话返回 SSE 数据且内容完整',
+    streamRes.status === 200 &&
+    lines[lines.length - 1].trim() === 'data: [DONE]' &&
+    content === 'mock 回复：收到你的消息「流式测试」');
+  check('流式响应末尾附带 usage', /"usage"\s*:\s*\{[^}]*"total_tokens"\s*:\s*12/.test(sseText));
+
+  // 13. 故障转移：添加一个「坏渠道」（指向死端口），与好渠道共用同一模型
+  const dead = await deadPort();
+  r = await post(`${GW}/admin/api/channels`, admin, {
+    action: 'add', name: '坏渠道(死端口)', type: 'openai',
+    baseUrl: `http://127.0.0.1:${dead}/v1`, apiKey: 'sk-dead',
+    models: ['mock-gpt-4o-mini'],
+  });
+  check('添加坏渠道成功', r.status === 200);
+  let worked = false;
+  for (let i = 0; i < 4; i++) { // 轮询可能先命中好渠道或坏渠道，多试几次覆盖两种路径
+    r = await post(`${GW}/v1/chat/completions`, auth, {
+      model: 'mock-gpt-4o-mini', messages: [{ role: 'user', content: 'failover' }],
+    });
+    if (r.status === 200) worked = true;
+  }
+  check('坏渠道 + 好渠道共存时请求仍成功（故障转移）', worked);
+
+  // 14. 停用好渠道后，同一模型只剩坏渠道 → 请求失败
+  r = await post(`${GW}/admin/api/channels`, admin, { action: 'toggle', id: channelId });
+  check('停用好渠道成功', r.status === 200 && r.data.enabled === false);
+  r = await post(`${GW}/v1/chat/completions`, auth, {
+    model: 'mock-gpt-4o-mini', messages: [{ role: 'user', content: 'failover' }],
+  });
+  check('全部渠道不可用时返回 502', r.status === 502);
+
+  // 15. 日志与统计
+  r = await get(`${GW}/admin/api/overview`, admin);
+  const hasFailLog = r.data.logs.some((l) => !l.ok);
+  const hasOkLog = r.data.logs.some((l) => l.ok && l.model === 'mock-gpt-4o');
+  check('请求日志记录成功/失败', hasOkLog && hasFailLog);
+  check('今日统计已累计', r.data.counters.requests > 0 && r.data.counters.promptTokens > 0);
+
+  // 16. 令牌可停用
+  const tkId = r.data.tokens.find((t) => t.name === '测试令牌').id;
+  await post(`${GW}/admin/api/tokens`, admin, { action: 'toggle', id: tkId });
+  const r2 = await get(`${GW}/v1/models`, auth);
+  check('停用令牌后 API 返回 401', r2.status === 401);
+
+  // 17. embeddings 透传（先恢复好渠道）
+  await post(`${GW}/admin/api/channels`, admin, { action: 'toggle', id: channelId }); // 重新启用
+  await post(`${GW}/admin/api/tokens`, admin, { action: 'toggle', id: tkId }); // 恢复令牌
+  r = await post(`${GW}/v1/embeddings`, auth, { model: 'mock-gpt-4o', input: 'hello' });
+  check('embeddings 接口透传成功', r.status === 200 && r.data.data && r.data.data[0].embedding);
+
+  // 18. 主页可访问（公开落地页）+ 控制台入口 + 公开站点接口
+  const home = await fetch(`${GW}/`);
+  check('公开首页可访问', home.status === 200 && (await home.text()).includes('AI 聚合中转站'));
+  const consolePage = await fetch(`${GW}/console`);
+  check('控制台入口 /console 可访问', consolePage.status === 200 && (await consolePage.text()).includes('控制台'));
+  const pub = await get(`${GW}/api/public/site`);
+  check('公开站点接口返回实时数据（模型/统计）',
+    pub.status === 200 && pub.data.siteName && pub.data.stats.models >= 1 &&
+    pub.data.models.some((m) => m.model === 'mock-gpt-4o') && !pub.data.models[0].apiKey);
+
+  // ===== 新功能：额度 / 倍率计费 / 兑换码 / 站点设置 =====
+
+  // 19. 额度清零 → 请求返回 402
+  r = await post(`${GW}/admin/api/quota`, admin, { action: 'set', amount: 0 });
+  check('额度设置为 0 成功', r.status === 200 && r.data.userQuota === 0);
+  r = await post(`${GW}/v1/chat/completions`, auth, {
+    model: 'mock-gpt-4o', messages: [{ role: 'user', content: 'quota test' }],
+  });
+  check('额度不足返回 402 insufficient_quota', r.status === 402 && r.data.error.code === 'insufficient_quota');
+
+  // 20. 恢复额度，设置倍率并验证扣费
+  await post(`${GW}/admin/api/quota`, admin, { action: 'set', amount: 10000 });
+  r = await post(`${GW}/admin/api/pricing`, admin, { action: 'set', model: 'mock-gpt-4o', inputRatio: 2, outputRatio: 2 });
+  check('设置模型倍率成功', r.status === 200);
+  const ov1 = await get(`${GW}/admin/api/overview`, admin);
+  const quotaBefore = ov1.data.quota;
+  r = await post(`${GW}/v1/chat/completions`, auth, {
+    model: 'mock-gpt-4o', messages: [{ role: 'user', content: '计费测试' }],
+  });
+  check('计费请求成功', r.status === 200);
+  const ov2 = await get(`${GW}/admin/api/overview`, admin);
+  // 7 prompt + 5 completion，倍率 2/2 → ceil((14+10)/100) = 1 额度
+  check('按倍率扣除额度且统计累计',
+    ov2.data.quota === quotaBefore - 1 && ov2.data.quotaUsedToday === ov1.data.quotaUsedToday + 1);
+
+  // 21. 兑换码：生成 → 兑换 → 防重复使用
+  r = await post(`${GW}/admin/api/redemptions`, admin, { action: 'generate', amount: 500, count: 2 });
+  check('生成兑换码成功', r.status === 200 && r.data.items.length === 2);
+  const code = r.data.items[0].code;
+  const q1 = (await get(`${GW}/admin/api/overview`, admin)).data.quota;
+  r = await post(`${GW}/admin/api/redeem`, admin, { code });
+  check('兑换码充值成功', r.status === 200 && r.data.amount === 500);
+  const q2 = (await get(`${GW}/admin/api/overview`, admin)).data.quota;
+  check('额度增加 500', q2 === q1 + 500);
+  r = await post(`${GW}/admin/api/redeem`, admin, { code: code.toLowerCase().replace(/-/g, '') });
+  check('兑换码不可重复使用', r.status === 404);
+
+  // 22. 站点名称与令牌 Key 查看
+  r = await post(`${GW}/admin/api/settings`, admin, { action: 'setSiteName', siteName: '测试中转站' });
+  check('修改站点名称成功', r.status === 200);
+  const ov3 = await get(`${GW}/admin/api/overview`, admin);
+  check('站点名称已生效', ov3.data.siteName === '测试中转站');
+  const tkRow = ov3.data.tokens.find((t) => t.name === '测试令牌');
+  r = await get(`${GW}/admin/api/token-key?id=${tkRow.id}`, admin);
+  check('管理端可查看完整令牌 Key', r.status === 200 && r.data.key === tokenKey);
+
+  // ===== P0 新功能：路由策略 / 令牌限额 / 日志字段 / 多维统计 / CSV / PII / 模型目录 =====
+
+  // 23. 命名路由策略：failover 链（第一步 mock-fail 返回 500，回退第二步成功）
+  r = await post(`${GW}/admin/api/policies`, admin, {
+    action: 'add', name: 'test-chain', type: 'failover',
+    steps: [{ model: 'mock-fail', weight: 1 }, { model: 'mock-gpt-4o', weight: 1 }],
+  });
+  check('创建路由策略成功', r.status === 200 && r.data.policy.steps.length === 2);
+  const stRes = await fetch(`${GW}/v1/chat/completions`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', ...auth },
+    body: JSON.stringify({ model: 'policy/test-chain', messages: [{ role: 'user', content: 'policy' }] }),
+  });
+  const stData = await stRes.json();
+  check('policy/xxx 请求成功且透出服务头（含回退尝试次数）',
+    stRes.status === 200 && stRes.headers.get('x-provider-served') &&
+    stRes.headers.get('x-gateway-attempts') === '2' && stRes.headers.get('x-gateway-policy') === 'test-chain');
+  check('策略出现在 /v1/models', (await get(`${GW}/v1/models`, auth)).data.data.some((m) => m.id === 'policy/test-chain'));
+
+  // 24. 加权策略与全失败策略
+  await post(`${GW}/admin/api/policies`, admin, {
+    action: 'add', name: 'wchain', type: 'weighted',
+    steps: [{ model: 'mock-gpt-4o', weight: 1 }, { model: 'mock-gpt-4o-mini', weight: 1 }],
+  });
+  const wRes = await fetch(`${GW}/v1/chat/completions`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', ...auth },
+    body: JSON.stringify({ model: 'policy/wchain', messages: [{ role: 'user', content: 'w' }] }),
+  });
+  check('weighted 策略请求成功', wRes.status === 200);
+  await post(`${GW}/admin/api/policies`, admin, {
+    action: 'add', name: 'allfail', type: 'failover', steps: [{ model: 'mock-fail', weight: 1 }],
+  });
+  r = await post(`${GW}/v1/chat/completions`, auth, { model: 'policy/allfail', messages: [{ role: 'user', content: 'x' }] });
+  check('策略全部失败返回 502', r.status === 502);
+
+  // 25. 令牌限额：首次成功、第二次 429 结构化错误
+  r = await post(`${GW}/admin/api/tokens`, admin, { action: 'add', name: '限额令牌', channelIds: [], quotaLimit: 1, resetPeriod: 'daily' });
+  const limitedKey = r.data.token.key;
+  const authL = { Authorization: 'Bearer ' + limitedKey };
+  const rl1 = await post(`${GW}/v1/chat/completions`, authL, { model: 'mock-gpt-4o', messages: [{ role: 'user', content: '1' }] });
+  const rl2 = await post(`${GW}/v1/chat/completions`, authL, { model: 'mock-gpt-4o', messages: [{ role: 'user', content: '2' }] });
+  check('令牌限额：首次成功、第二次 429 结构化错误',
+    rl1.status === 200 && rl2.status === 429 &&
+    rl2.data.error.code === 'token_quota_exceeded' && rl2.data.error.metadata.limit_source === 'token_quota');
+
+  // 26. 令牌过期
+  r = await post(`${GW}/admin/api/tokens`, admin, { action: 'add', name: '过期令牌', channelIds: [], expiresAt: '2000-01-01T00:00:00' });
+  const rm = await get(`${GW}/v1/models`, { Authorization: 'Bearer ' + r.data.token.key });
+  check('过期令牌返回 401', rm.status === 401);
+
+  // 27. 多维统计与 CSV 导出
+  r = await get(`${GW}/admin/api/stats`, admin);
+  check('多维统计：按模型/渠道聚合',
+    r.status === 200 && r.data.byModel.some((x) => x.key === 'mock-gpt-4o' && x.requests >= 1) && r.data.byChannel.length >= 1 && r.data.byToken.length >= 1);
+  const csvRes = await fetch(`${GW}/admin/api/export-logs`, { headers: admin });
+  const csvText = await csvRes.text();
+  // 注意：fetch text() 按规范剥掉 BOM，BOM 校验改用表头
+  check('CSV 导出可用（表头 + 数据）',
+    csvRes.status === 200 && csvText.includes('mock-gpt-4o') && csvText.includes('TTFTms') && csvText.startsWith('时间'));
+
+  // 28. 日志新字段
+  const ovNew = await get(`${GW}/admin/api/overview`, admin);
+  const lastOk = ovNew.data.logs.find((l) => l.ok && l.model === 'mock-gpt-4o');
+  check('日志含 TTFT/finish_reason/attempts 字段',
+    lastOk && lastOk.ttftMs !== null && lastOk.ttftMs >= 0 && lastOk.finishReason === 'stop' && lastOk.attempts >= 1 && typeof lastOk.reqPreview === 'string');
+
+  // 29. PII 脱敏落盘
+  await post(`${GW}/v1/chat/completions`, auth, { model: 'mock-gpt-4o', messages: [{ role: 'user', content: '联系 test@example.com 或 13800138000' }] });
+  await new Promise((res) => setTimeout(res, 300)); // 等防抖落盘
+  const storeRaw = fs.readFileSync(path.join(tmpDir, 'store.json'), 'utf8');
+  check('日志预览已脱敏（EMAIL/PHONE 占位符）',
+    storeRaw.includes('[EMAIL]') && storeRaw.includes('[PHONE]') && !storeRaw.includes('test@example.com'));
+
+  // 30. 模型目录页
+  const cat = await fetch(`${GW}/models`);
+  check('模型目录页可访问', cat.status === 200 && (await cat.text()).includes('模型目录'));
+
+  // 30b. P1 前端标记：省钱计算器 / Playground / 接入指南 / Cmd+K
+  const homeText = await (await fetch(`${GW}/`)).text();
+  check('首页含省钱计算器区块', homeText.includes('省钱计算器') && homeText.includes('calc-official'));
+  const consoleText = await (await fetch(`${GW}/console`)).text();
+  check('控制台含 Playground 页面', consoleText.includes('page-playground') && consoleText.includes('多模型并排对比'));
+  check('控制台含接入指南与 Cmd+K', consoleText.includes('第三方接入指南') && consoleText.includes('id="cmdk"') && consoleText.includes('骨架屏'));
+
+  // ===== 多用户 + 计费：邀请码注册 / 角色隔离 / 独立额度 / RPM 限流 =====
+
+  // 31. 管理员生成邀请码 → 公开注册接口注册新用户（自动登录）
+  r = await post(`${GW}/admin/api/invites`, admin, { action: 'generate', count: 1 });
+  check('生成邀请码成功', r.status === 200 && r.data.items.length === 1);
+  const inviteCode = r.data.items[0].code;
+  const regRes = await fetch(`${GW}/api/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: 'alice', password: 'alice-pass-1', inviteCode }),
+  });
+  const regData = await regRes.json();
+  const userCookie = (regRes.headers.get('set-cookie') || '').split(';')[0];
+  check('邀请码注册成功且自动登录', regRes.status === 200 && regData.username === 'alice' && userCookie.startsWith('gwsess='));
+  const uadmin = { Cookie: userCookie };
+  const reg2 = await fetch(`${GW}/api/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: 'bob', password: 'bob-pass-123', inviteCode }),
+  });
+  check('邀请码不可重复使用', reg2.status === 400);
+
+  // 32. 普通用户无权访问管理接口
+  r = await post(`${GW}/admin/api/channels`, uadmin, { action: 'toggle', id: channelId });
+  check('普通用户访问渠道管理被拒（403）', r.status === 403);
+  r = await get(`${GW}/admin/api/overview`, uadmin);
+  check('普通用户 overview 返回本人信息', r.status === 200 && r.data.me.username === 'alice' && r.data.quota === 1000 && r.data.users === null);
+
+  // 33. 用户创建自己的令牌并消耗独立额度
+  r = await post(`${GW}/admin/api/tokens`, uadmin, { action: 'add', name: 'alice-令牌', channelIds: [], rpmLimit: 1 });
+  check('用户创建令牌成功（含 RPM 限流）', r.status === 200 && r.data.token.rpmLimit === 1);
+  const aliceKey = r.data.token.key;
+  const authAlice = { Authorization: 'Bearer ' + aliceKey };
+  const ovA1 = await get(`${GW}/admin/api/overview`, uadmin);
+  r = await post(`${GW}/v1/chat/completions`, authAlice, { model: 'mock-gpt-4o', messages: [{ role: 'user', content: 'hi' }] });
+  check('用户令牌请求成功', r.status === 200);
+  const ovA2 = await get(`${GW}/admin/api/overview`, uadmin);
+  check('扣费来自用户自己的额度池', ovA2.data.quota === ovA1.data.quota - 1);
+
+  // 34. RPM 限流：第二次请求触发 429
+  r = await post(`${GW}/v1/chat/completions`, authAlice, { model: 'mock-gpt-4o', messages: [{ role: 'user', content: 'hi2' }] });
+  check('RPM 限流返回 429 结构化错误', r.status === 429 && r.data.error.code === 'rate_limit_exceeded' && r.data.error.metadata.limit_source === 'rpm');
+
+  // 35. 用户不能查看他人令牌
+  const adminTk = (await get(`${GW}/admin/api/overview`, admin)).data.tokens.find((t) => t.name === '测试令牌');
+  r = await get(`${GW}/admin/api/token-key?id=${adminTk.id}`, uadmin);
+  check('普通用户无法查看他人令牌 Key（404）', r.status === 404);
+
+  // 36. 兑换码绑定用户：alice 兑换后只有 alice 额度增加
+  r = await post(`${GW}/admin/api/redemptions`, admin, { action: 'generate', amount: 500, count: 1 });
+  const code2 = r.data.items[0].code;
+  const ovA3 = await get(`${GW}/admin/api/overview`, uadmin);
+  r = await post(`${GW}/admin/api/redeem`, uadmin, { code: code2 });
+  check('用户兑换码充值成功', r.status === 200 && r.data.amount === 500);
+  const ovA4 = await get(`${GW}/admin/api/overview`, uadmin);
+  check('兑换只增加兑换者额度', ovA4.data.quota === ovA3.data.quota + 500);
+
+  // 37. 管理员停用用户 → 其令牌立即失效
+  const aliceId = ovA4.data.me.id;
+  r = await post(`${GW}/admin/api/users`, admin, { action: 'toggle', id: aliceId });
+  check('管理员停用用户成功', r.status === 200 && r.data.disabled === true);
+  r = await post(`${GW}/v1/chat/completions`, authAlice, { model: 'mock-gpt-4o', messages: [{ role: 'user', content: 'hi3' }] });
+  check('停用用户的令牌失效（401）', r.status === 401);
+  // 恢复，避免影响清理
+  await post(`${GW}/admin/api/users`, admin, { action: 'toggle', id: aliceId });
+
+  // 清理（先断开 keep-alive 连接，避免进程退出时 libuv 断言）
+  if (typeof mockServer.closeAllConnections === 'function') mockServer.closeAllConnections();
+  if (typeof gwServer.closeAllConnections === 'function') gwServer.closeAllConnections();
+  mockServer.close();
+  gwServer.close();
+  try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch { /* ignore */ }
+
+  console.log(`\n结果: ${passed} 通过, ${failed} 失败`);
+  process.exit(failed ? 1 : 0);
+}
+
+main().catch((err) => {
+  console.error('测试异常:', err);
+  process.exit(1);
+});

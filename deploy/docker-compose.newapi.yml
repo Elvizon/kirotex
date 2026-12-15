@@ -1,0 +1,21 @@
+# 生产部署参考：原版 New-API（文章《告别各大AI平台APIKey！星哥教你用一键搭建AI模型聚合中心》的方案）
+#
+# 用法（需要在装有 Docker 的 Linux 服务器 / NAS 上执行）：
+#   mkdir new-api && cd new-api
+#   把本文件保存为 docker-compose.yml
+#   docker compose up -d
+#   浏览器访问 http://服务器IP:3000 （默认账号 root / 密码 123456，首次登录务必修改）
+#
+# 本项目（ai-gateway）是它的零依赖学习版，架构思想一致：渠道 → 令牌 → 统一 OpenAI 入口。
+services:
+  new-api:
+    image: calciumion/new-api:latest
+    container_name: new-api
+    restart: always
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./data:/data
+    environment:
+      - TZ=Asia/Shanghai
+      # SQLite 单机模式无需额外配置；多用户生产环境建议接 MySQL，参考官方文档

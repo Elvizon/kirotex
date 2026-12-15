@@ -1,0 +1,15 @@
+{
+  "name": "ai-gateway",
+  "version": "1.0.0",
+  "description": "AI 聚合中转站：零依赖 Node.js 实现的 OpenAI 兼容统一网关（学习用迷你 New-API）",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "mock": "node mock-upstream.js",
+    "test": "node test/smoke-test.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

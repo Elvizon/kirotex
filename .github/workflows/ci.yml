@@ -1,0 +1,22 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 语法校验
+        run: |
+          node --check server.js
+          node --check mock-upstream.js
+          for f in lib/*.js test/*.mjs tools/*.mjs; do node --check "$f"; done
+      - name: 冒烟测试（零依赖，10 秒内）
+        run: node test/smoke-test.mjs

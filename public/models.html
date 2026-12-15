@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>模型目录 · AI 聚合中转站</title>
+<meta name="description" content="浏览当前接入的所有 AI 模型：价格倍率、所属渠道、上下文信息，一键复制调用示例。" />
+<style>
+  :root {
+    --background: #ffffff; --foreground: #141414; --muted: #f4f4f5;
+    --muted-foreground: #6b7280; --border: #e5e7eb; --primary: #2563eb;
+    --primary-soft: rgba(37, 99, 235, .08);
+    --font-sans: "Public Sans", "Segoe UI", "PingFang SC", "Microsoft YaHei", -apple-system, system-ui, sans-serif;
+    --font-mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --background: #1e1e1e; --foreground: #f4f4f5; --muted: #2c2c2c;
+      --muted-foreground: #a1a1aa; --border: rgba(255,255,255,.11); --primary: #4f83f1; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--background); color: var(--foreground);
+    font-family: var(--font-sans); font-size: 14.5px; line-height: 1.6; }
+  a { color: inherit; text-decoration: none; }
+  .container { max-width: 1152px; margin: 0 auto; padding: 0 24px; }
+  .mono { font-family: var(--font-mono); }
+
+  .site-header { position: sticky; top: 0; z-index: 50; border-bottom: 1px solid var(--border);
+    background: color-mix(in srgb, var(--background) 82%, transparent); backdrop-filter: blur(12px); }
+  .site-header .container { display: flex; align-items: center; height: 64px; gap: 24px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 17px; }
+  .brand-logo { width: 34px; height: 34px; border-radius: 9px; flex: none;
+    background: linear-gradient(135deg, #3b82f6, #8b5cf6); display: flex; align-items: center;
+    justify-content: center; color: #fff; }
+  .site-nav { display: flex; gap: 4px; }
+  .site-nav a { padding: 7px 13px; border-radius: 9px; color: var(--muted-foreground); font-size: 14px; }
+  .site-nav a:hover { color: var(--foreground); background: var(--muted); }
+  .site-nav a.active { color: var(--primary); background: var(--primary-soft); font-weight: 600; }
+  .hdr-actions { margin-left: auto; display: flex; gap: 10px; }
+  .btn { display: inline-flex; align-items: center; gap: 7px; padding: 9px 18px; border-radius: 10px;
+    font-size: 13.5px; font-weight: 500; cursor: pointer; border: 1px solid transparent; transition: all .15s; }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { filter: brightness(1.08); }
+  .btn-outline { border-color: var(--border); color: var(--foreground); }
+  .btn-outline:hover { border-color: var(--muted-foreground); }
+
+  main { padding: 40px 0 80px; }
+  .page-head { margin-bottom: 26px; }
+  .page-head h1 { margin: 0 0 6px; font-size: 28px; font-weight: 800; letter-spacing: -.02em; }
+  .page-head p { margin: 0; color: var(--muted-foreground); font-size: 13.5px; }
+  .stats-line { display: flex; gap: 20px; margin-bottom: 22px; color: var(--muted-foreground); font-size: 13px; }
+  .stats-line b { color: var(--foreground); font-variant-numeric: tabular-nums; }
+
+  .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 20px; }
+  .search { flex: 1; min-width: 220px; display: flex; align-items: center; gap: 8px;
+    border: 1px solid var(--border); border-radius: 11px; padding: 0 14px; background: var(--background); }
+  .search input { flex: 1; border: none; outline: none; background: none; color: var(--foreground);
+    font-size: 14px; padding: 11px 0; font-family: inherit; }
+  .search svg { color: var(--muted-foreground); flex: none; }
+  select { border: 1px solid var(--border); border-radius: 10px; background: var(--background);
+    color: var(--foreground); font-size: 13.5px; padding: 10px 12px; outline: none; font-family: inherit; }
+  .fav-filter { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; user-select: none;
+    border: 1px solid var(--border); border-radius: 10px; padding: 9px 14px; font-size: 13.5px; color: var(--muted-foreground); }
+  .fav-filter.on { color: #f59e0b; border-color: #f59e0b; }
+
+  .model-table { border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+  .model-row { display: grid; grid-template-columns: 28px 1.4fr 1fr 110px 110px 90px 90px; gap: 14px;
+    align-items: center; padding: 13px 18px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background .15s; }
+  .model-row:last-child { border-bottom: none; }
+  .model-row:hover { background: var(--muted); }
+  .model-row.head { cursor: default; background: var(--muted); font-size: 12px; color: var(--muted-foreground);
+    font-weight: 600; position: sticky; top: 64px; }
+  .model-row.head:hover { background: var(--muted); }
+  @media (max-width: 900px) {
+    .model-row { grid-template-columns: 28px 1.4fr 110px 110px 90px; }
+    .m-hide { display: none !important; }
+  }
+  .star { color: var(--border); font-size: 17px; background: none; border: none; cursor: pointer; padding: 2px; }
+  .star.on { color: #f59e0b; }
+  .m-name { font-family: var(--font-mono); font-size: 13.5px; font-weight: 600; word-break: break-all; }
+  .m-name .copy { color: var(--muted-foreground); cursor: pointer; border: none; background: none; padding: 0 4px; }
+  .m-name .copy:hover { color: var(--primary); }
+  .chip { display: inline-block; background: var(--primary-soft); color: var(--primary); border-radius: 6px;
+    padding: 1px 8px; margin: 1px 4px 1px 0; font-size: 12px; }
+  .tag { display: inline-block; padding: 0 8px; border-radius: 999px; font-size: 11px; }
+  .tag-custom { background: rgba(245,158,11,.12); color: #b45309; }
+  .num { font-variant-numeric: tabular-nums; text-align: right; }
+  .empty { padding: 60px 20px; text-align: center; color: var(--muted-foreground); }
+
+  /* 详情抽屉 */
+  .drawer-mask { position: fixed; inset: 0; background: rgba(15,18,32,.45); z-index: 90; opacity: 0;
+    pointer-events: none; transition: opacity .2s; }
+  .drawer-mask.open { opacity: 1; pointer-events: auto; }
+  .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: 460px; max-width: 94vw; background: var(--background);
+    z-index: 100; transform: translateX(100%); transition: transform .25s ease; overflow-y: auto;
+    border-left: 1px solid var(--border); box-shadow: -16px 0 48px rgba(10,15,40,.18); }
+  .drawer.open { transform: none; }
+  .drawer-head { display: flex; align-items: flex-start; gap: 10px; padding: 22px 22px 14px; border-bottom: 1px solid var(--border); }
+  .drawer-head h2 { margin: 0; font-size: 17px; font-family: var(--font-mono); word-break: break-all; flex: 1; }
+  .drawer-x { border: none; background: none; color: var(--muted-foreground); font-size: 20px; cursor: pointer; padding: 2px 6px; }
+  .drawer-body { padding: 18px 22px 30px; }
+  .kv-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; }
+  .kv-row span:first-child { color: var(--muted-foreground); }
+  .kv-row span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  code.block { display: block; background: #0e1420; color: #dbe3f4; border-radius: 10px; padding: 13px 15px;
+    white-space: pre-wrap; word-break: break-all; font-family: var(--font-mono); font-size: 12px; line-height: 1.7; margin: 10px 0; }
+  .copy-row { display: flex; gap: 8px; }
+  .drawer-foot { display: flex; gap: 10px; margin-top: 18px; }
+</style>
+</head>
+<body>
+<header class="site-header">
+  <div class="container">
+    <a class="brand" href="/">
+      <span class="brand-logo"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></span>
+      <span id="brand-name">AI 聚合中转站</span>
+    </a>
+    <nav class="site-nav">
+      <a href="/">首页</a>
+      <a href="/models" class="active">模型目录</a>
+      <a href="/console">控制台</a>
+    </nav>
+    <div class="hdr-actions">
+      <a class="btn btn-outline" href="/console">登录 / 控制台</a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="container">
+    <div class="page-head">
+      <h1>模型目录</h1>
+      <p>当前网关已接入的全部模型 · 计费口径：每百万 Token = 倍率 × 10,000 额度（1 额度 = 100 tokens）</p>
+    </div>
+    <div class="stats-line">
+      <span><b id="st-models">-</b> 个模型</span>
+      <span><b id="st-channels">-</b> 个渠道</span>
+      <span><b id="st-policies">-</b> 个路由策略</span>
+    </div>
+    <div class="toolbar">
+      <div class="search">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input id="q" placeholder="搜索模型名或渠道…" />
+      </div>
+      <select id="sort">
+        <option value="name">按名称排序</option>
+        <option value="input_asc">输入价格 从低到高</option>
+        <option value="input_desc">输入价格 从高到低</option>
+        <option value="output_asc">输出价格 从低到高</option>
+        <option value="channels_desc">渠道数 从多到少</option>
+      </select>
+      <div class="fav-filter" id="fav-toggle">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        只看收藏
+      </div>
+      <span class="stats-line" style="margin:0" id="result-count"></span>
+    </div>
+    <div class="model-table" id="table"></div>
+  </div>
+</main>
+
+<div class="drawer-mask" id="mask"></div>
+<aside class="drawer" id="drawer">
+  <div class="drawer-head">
+    <h2 id="d-model">-</h2>
+    <button class="drawer-x" onclick="closeDrawer()">✕</button>
+  </div>
+  <div class="drawer-body" id="d-body"></div>
+</aside>
+
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf = (n) => Number(n || 0).toLocaleString('zh-CN');
+
+let SITE = null;
+let q = '', sort = 'name', favOnly = false;
+const FAV_KEY = 'ai-gateway-favs';
+const getFavs = () => { try { return new Set(JSON.parse(localStorage.getItem(FAV_KEY) || '[]')); } catch { return new Set(); } };
+const saveFavs = (s) => localStorage.setItem(FAV_KEY, JSON.stringify([...s]));
+
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true; }
+  catch {
+    const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); return true; } catch { return false; } finally { document.body.removeChild(ta); }
+  }
+}
+
+function applyUrlState() {
+  const u = new URL(location.href);
+  q = u.searchParams.get('q') || '';
+  sort = u.searchParams.get('sort') || 'name';
+  favOnly = u.searchParams.get('fav') === '1';
+  $('q').value = q;
+  $('sort').value = sort;
+  $('fav-toggle').classList.toggle('on', favOnly);
+  render();
+}
+
+function setUrlState() {
+  const u = new URL(location.href);
+  if (q) u.searchParams.set('q', q); else u.searchParams.delete('q');
+  if (sort !== 'name') u.searchParams.set('sort', sort); else u.searchParams.delete('sort');
+  if (favOnly) u.searchParams.set('fav', '1'); else u.searchParams.delete('fav');
+  history.replaceState(null, '', u);
+}
+
+function render() {
+  if (!SITE) return;
+  const favs = getFavs();
+  let list = SITE.models.slice();
+  const kw = q.trim().toLowerCase();
+  if (kw) list = list.filter((m) => m.model.toLowerCase().includes(kw) || m.channels.some((c) => c.toLowerCase().includes(kw)));
+  if (favOnly) list = list.filter((m) => favs.has(m.model));
+  const byIn = (a, b) => a.inputRatio - b.inputRatio;
+  const byOut = (a, b) => a.outputRatio - b.outputRatio;
+  const sorters = {
+    name: (a, b) => a.model.localeCompare(b.model),
+    input_asc: byIn, input_desc: (a, b) => byIn(b, a),
+    output_asc: byOut, output_desc: (a, b) => byOut(b, a),
+    channels_desc: (a, b) => b.channels.length - a.channels.length,
+  };
+  list.sort(sorters[sort] || sorters.name);
+  $('result-count').textContent = `共 ${list.length} 个结果`;
+  $('table').innerHTML = list.length ? headHtml() + list.map(rowHtml).join('') : '<div class="empty">没有匹配的模型。调整搜索词，或到控制台添加渠道。</div>';
+  $('table').querySelectorAll('.star').forEach((s) => {
+    s.addEventListener('click', (e) => { e.stopPropagation(); toggleFav(s.dataset.model); });
+  });
+  $('table').querySelectorAll('.model-row:not(.head)').forEach((r) => {
+    r.addEventListener('click', () => openDrawer(SITE.models.find((m) => m.model === r.dataset.model)));
+  });
+  $('table').querySelectorAll('.m-copy').forEach((b) => {
+    b.addEventListener('click', (e) => { e.stopPropagation(); copyText(b.dataset.model).then((ok) => toast(ok ? '已复制模型名' : '复制失败')); });
+  });
+}
+
+function headHtml() {
+  return `<div class="model-row head">
+    <span></span><span>模型</span><span>所属渠道</span>
+    <span class="num">输入倍率</span><span class="num">输出倍率</span>
+    <span class="num m-hide">输入 额度/1M</span><span class="num m-hide">输出 额度/1M</span>
+  </div>`;
+}
+
+function rowHtml(m) {
+  const favs = getFavs();
+  const on = favs.has(m.model);
+  return `<div class="model-row" data-model="${esc(m.model)}">
+    <button class="star ${on ? 'on' : ''}" data-model="${esc(m.model)}" title="收藏">★</button>
+    <span class="m-name">${esc(m.model)}
+      <button class="m-copy" data-model="${esc(m.model)}" title="复制模型名">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+      </button>
+      ${m.customPricing ? '<span class="tag tag-custom">自定义</span>' : ''}
+    </span>
+    <span>${m.channels.slice(0, 3).map((c) => `<span class="chip">${esc(c)}</span>`).join('')}${m.channels.length > 3 ? `<span class="chip">+${m.channels.length - 3}</span>` : ''}</span>
+    <span class="num">× ${m.inputRatio}</span>
+    <span class="num">× ${m.outputRatio}</span>
+    <span class="num m-hide">${nf(Math.round(m.inputRatio * 10000))}</span>
+    <span class="num m-hide">${nf(Math.round(m.outputRatio * 10000))}</span>
+  </div>`;
+}
+
+function toggleFav(model) {
+  const favs = getFavs();
+  if (favs.has(model)) favs.delete(model); else favs.add(model);
+  saveFavs(favs);
+  render();
+}
+
+function openDrawer(m) {
+  if (!m) return;
+  $('d-model').textContent = m.model;
+  const base = SITE.baseUrl;
+  const curl = `curl ${base}/v1/chat/completions \\
+  -H "Authorization: Bearer sk-你的令牌Key" \\
+  -H "Content-Type: application/json" \\
+  -d '{"model": "${m.model}", "messages": [{"role": "user", "content": "你好"}]}'`;
+  $('d-body').innerHTML = `
+    <h3 style="font-size:13px;color:var(--muted-foreground);margin:0 0 8px">价格（倍率计费）</h3>
+    <div class="kv-row"><span>输入倍率</span><span>× ${m.inputRatio}</span></div>
+    <div class="kv-row"><span>输出倍率</span><span>× ${m.outputRatio}</span></div>
+    <div class="kv-row"><span>输入价格</span><span>${nf(Math.round(m.inputRatio * 10000))} 额度 / 百万 Token</span></div>
+    <div class="kv-row"><span>输出价格</span><span>${nf(Math.round(m.outputRatio * 10000))} 额度 / 百万 Token</span></div>
+    <div class="kv-row"><span>定价来源</span><span>${m.customPricing ? '自定义倍率' : '默认倍率'}</span></div>
+    <h3 style="font-size:13px;color:var(--muted-foreground);margin:18px 0 8px">提供渠道（${m.channels.length}）</h3>
+    ${m.channels.map((c) => `<div class="kv-row"><span>${esc(c)}</span><span>可用</span></div>`).join('')}
+    <h3 style="font-size:13px;color:var(--muted-foreground);margin:18px 0 8px">调用示例</h3>
+    <code class="block">${esc(curl)}</code>
+    <div class="copy-row"><button class="btn btn-outline" id="d-copy" style="flex:1">复制示例</button></div>
+    <div class="drawer-foot">
+      <a class="btn btn-primary" style="flex:1;justify-content:center" href="/console?try=${encodeURIComponent(m.model)}">试试此模型 →</a>
+    </div>`;
+  $('d-copy').onclick = () => copyText(curl).then((ok) => toast(ok ? '已复制' : '复制失败'));
+  $('mask').classList.add('open');
+  $('drawer').classList.add('open');
+}
+
+function closeDrawer() {
+  $('mask').classList.remove('open');
+  $('drawer').classList.remove('open');
+}
+$('mask').onclick = closeDrawer;
+
+let toastTimer = null;
+function toast(msg) {
+  let t = $('toast');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'toast';
+    t.style.cssText = 'position:fixed;right:22px;bottom:22px;background:#1f2330;color:#fff;padding:11px 18px;border-radius:10px;font-size:13px;z-index:200;box-shadow:0 8px 24px rgba(0,0,0,.25)';
+    document.body.appendChild(t);
+  }
+  t.textContent = msg; t.style.display = 'block';
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.style.display = 'none'), 2400);
+}
+
+let debounceTimer = null;
+$('q').addEventListener('input', () => {
+  clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(() => { q = $('q').value; setUrlState(); render(); }, 300);
+});
+$('sort').addEventListener('change', () => { sort = $('sort').value; setUrlState(); render(); });
+$('fav-toggle').addEventListener('click', () => { favOnly = !favOnly; $('fav-toggle').classList.toggle('on', favOnly); setUrlState(); render(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrawer(); });
+
+(async () => {
+  try {
+    const res = await fetch('/api/public/site');
+    if (!res.ok) throw new Error(String(res.status));
+    SITE = await res.json();
+    document.title = '模型目录 · ' + SITE.siteName;
+    $('brand-name').textContent = SITE.siteName;
+    $('st-models').textContent = SITE.stats.models;
+    $('st-channels').textContent = SITE.stats.channels;
+    $('st-policies').textContent = SITE.stats.policies;
+    applyUrlState();
+  } catch (err) {
+    $('table').innerHTML = '<div class="empty">数据加载失败（' + esc(err.message) + '），请确认网关正在运行</div>';
+  }
+})();
+</script>
+</body>
+</html>

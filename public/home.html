@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AI 聚合中转站 · 统一 AI 模型网关</title>
+<meta name="description" content="通过标准统一的 API 协议访问海量大模型：一个 Key 调用所有模型，支持 OpenAI 兼容接口，渠道管理、倍率计费、用量监控。" />
+<style>
+  /* ================= 设计令牌（对齐 New-API 默认主题） ================= */
+  :root {
+    --background: #ffffff;
+    --foreground: #141414;
+    --card: #ffffff;
+    --muted: #f4f4f5;
+    --muted-foreground: #6b7280;
+    --border: #e5e7eb;
+    --primary: #2563eb;
+    --primary-soft: rgba(37, 99, 235, .08);
+    --ring: rgba(37, 99, 235, .35);
+    --radius: 16px;
+    --font-sans: "Public Sans", "Segoe UI", "PingFang SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    --font-mono: ui-monospace, "Cascadia Code", Consolas, "Courier New", monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --background: #1e1e1e;
+      --foreground: #f4f4f5;
+      --card: #262626;
+      --muted: #2c2c2c;
+      --muted-foreground: #a1a1aa;
+      --border: rgba(255, 255, 255, .11);
+      --primary: #4f83f1;
+      --primary-soft: rgba(79, 131, 241, .14);
+      --ring: rgba(79, 131, 241, .45);
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--background); color: var(--foreground);
+    font-family: var(--font-sans); font-size: 15px; line-height: 1.6;
+    -webkit-font-smoothing: antialiased; }
+  a { color: inherit; text-decoration: none; }
+  .container { max-width: 1152px; margin: 0 auto; padding: 0 24px; }
+
+  /* ================= 动效 ================= */
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  .fade-up { opacity: 0; animation: fadeUp .6s cubic-bezier(.2,.65,.3,1) forwards; }
+  .d1 { animation-delay: .00s; } .d2 { animation-delay: .08s; } .d3 { animation-delay: .16s; }
+  .d4 { animation-delay: .24s; } .d5 { animation-delay: .32s; }
+  @media (prefers-reduced-motion: reduce) {
+    .fade-up { opacity: 1; animation: none; }
+  }
+  .reveal { opacity: 0; transform: translateY(22px); transition: opacity .6s ease, transform .6s ease; }
+  .reveal.in { opacity: 1; transform: none; }
+
+  /* ================= 头部 ================= */
+  .site-header { position: sticky; top: 0; z-index: 50;
+    background: color-mix(in srgb, var(--background) 82%, transparent);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border); }
+  .site-header .container { display: flex; align-items: center; height: 64px; gap: 24px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 17px; }
+  .brand-logo { width: 34px; height: 34px; border-radius: 9px; flex: none;
+    background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+    display: flex; align-items: center; justify-content: center; color: #fff; box-shadow: 0 2px 8px rgba(79,110,247,.35); }
+  .brand sub { font-size: 11px; color: var(--muted-foreground); font-weight: 500; margin-left: 2px; }
+  .site-nav { display: flex; gap: 4px; margin-left: 8px; }
+  .site-nav a { padding: 7px 13px; border-radius: 9px; color: var(--muted-foreground); font-size: 14px; transition: all .15s; }
+  .site-nav a:hover { color: var(--foreground); background: var(--muted); }
+  .hdr-actions { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+
+  /* ================= 按钮 ================= */
+  .btn { display: inline-flex; align-items: center; gap: 7px; padding: 10px 20px; border-radius: 10px;
+    font-size: 14px; font-weight: 500; cursor: pointer; border: 1px solid transparent;
+    transition: all .18s ease; white-space: nowrap; }
+  .btn-primary { background: var(--primary); color: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .btn-primary:hover { filter: brightness(1.07); transform: translateY(-1px); }
+  .btn-outline { border-color: var(--border); background: var(--card); color: var(--foreground); }
+  .btn-outline:hover { border-color: var(--muted-foreground); background: var(--muted); }
+  .btn-lg { padding: 12px 22px; font-size: 14.5px; border-radius: 10px; }
+  .btn .arrow { transition: transform .2s; }
+  .btn:hover .arrow { transform: translateX(3px); }
+
+  /* ================= Hero ================= */
+  .hero { position: relative; overflow: hidden; padding: 96px 0 88px; }
+  .hero-glow { position: absolute; inset: 0; pointer-events: none; opacity: .25;
+    background:
+      radial-gradient(ellipse 60% 50% at 20% 20%, rgba(96,140,255,.8) 0%, transparent 70%),
+      radial-gradient(ellipse 50% 40% at 80% 15%, rgba(56,189,248,.6) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 35% at 40% 80%, rgba(168,85,247,.4) 0%, transparent 70%); }
+  @media (prefers-color-scheme: dark) { .hero-glow { opacity: .12; } }
+  .hero-grid-bg { position: absolute; inset: 0; pointer-events: none; opacity: .08;
+    background-image: linear-gradient(to right, var(--border) 1px, transparent 1px),
+                      linear-gradient(to bottom, var(--border) 1px, transparent 1px);
+    background-size: 64px 64px;
+    -webkit-mask-image: radial-gradient(ellipse 60% 50% at 50% 30%, black 20%, transparent 100%);
+    mask-image: radial-gradient(ellipse 60% 50% at 50% 30%, black 20%, transparent 100%); }
+  .hero-grid { position: relative; display: grid; grid-template-columns: 1fr; gap: 48px; align-items: start; }
+  @media (min-width: 1024px) { .hero-grid { grid-template-columns: repeat(12, 1fr); gap: 32px; } }
+  .hero-left { display: flex; flex-direction: column; align-items: flex-start; }
+  @media (min-width: 1024px) { .hero-left { grid-column: span 6; } }
+  .hero-pill { display: inline-flex; align-items: center; gap: 7px; margin-bottom: 22px;
+    border: 1px solid rgba(59,130,246,.22); background: rgba(59,130,246,.06);
+    color: #2563eb; font-size: 11.5px; font-weight: 500; padding: 6px 13px; border-radius: 999px; }
+  @media (prefers-color-scheme: dark) { .hero-pill { color: #7ea8f7; border-color: rgba(96,165,250,.25); } }
+  .pulse-dot { position: relative; display: flex; width: 6px; height: 6px; }
+  .pulse-dot::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: #3b82f6; animation: ping 1.6s cubic-bezier(0,0,.2,1) infinite; }
+  .pulse-dot::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: #3b82f6; }
+  @keyframes ping { 75%, 100% { transform: scale(2.6); opacity: 0; } }
+  .hero h1 { margin: 0; font-size: clamp(36px, 4.6vw, 54px); line-height: 1.15; font-weight: 800; letter-spacing: -.02em; }
+  .grad-text { background: linear-gradient(to right, #60a5fa, #a78bfa, #a855f7);
+    -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hero-desc { margin: 20px 0 0; max-width: 560px; color: var(--muted-foreground); font-size: 15.5px; }
+  .hero-btns { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+  .hero-apps { margin-top: 44px; width: 100%; max-width: 560px; }
+  .hero-apps .lbl { font-size: 10px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--muted-foreground); opacity: .75; }
+  .hero-apps .note { font-size: 12px; color: var(--muted-foreground); opacity: .8; margin: 4px 0 14px; }
+  .app-chips { display: flex; flex-wrap: wrap; gap: 12px; }
+  .app-chip { display: inline-flex; align-items: center; gap: 10px; padding: 9px 18px;
+    border: 1px solid var(--border); border-radius: 999px; background: var(--muted); font-size: 13.5px; font-weight: 500;
+    color: var(--foreground); transition: all .25s ease; }
+  .app-chip:hover { transform: scale(1.02); border-color: var(--muted-foreground); background: var(--background); }
+  .app-chip .dot { width: 22px; height: 22px; border-radius: 7px; display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; color: #fff; flex: none; }
+  .hero-right { display: flex; justify-content: center; width: 100%; }
+  @media (min-width: 1024px) { .hero-right { grid-column: span 6; padding-top: 8px; } }
+
+  /* ================= 终端演示 ================= */
+  .terminal { width: 100%; max-width: 560px; border-radius: 14px; overflow: hidden;
+    background: #0d1117; color: #e6edf3; border: 1px solid rgba(255,255,255,.08);
+    box-shadow: 0 24px 60px -12px rgba(10,15,40,.45), 0 0 0 1px rgba(255,255,255,.03); font-family: var(--font-mono); font-size: 12.5px; }
+  .term-bar { display: flex; align-items: center; gap: 8px; padding: 11px 14px; background: #161b22; border-bottom: 1px solid rgba(255,255,255,.07); }
+  .term-dots { display: flex; gap: 6px; }
+  .term-dots i { width: 11px; height: 11px; border-radius: 50%; display: block; }
+  .term-title { margin-left: 8px; color: #8b949e; font-size: 12px; }
+  .term-tabs { display: flex; gap: 2px; padding: 0 10px; background: #161b22; border-bottom: 1px solid rgba(255,255,255,.07); }
+  .term-tabs span { padding: 8px 13px; font-size: 11.5px; color: #8b949e; cursor: pointer; border-bottom: 2px solid transparent; font-family: var(--font-sans); }
+  .term-tabs span.on { color: #79b8ff; border-bottom-color: #79b8ff; }
+  .term-body { padding: 16px 18px; line-height: 1.75; overflow-x: auto; }
+  .t-prompt { color: #7ee787; }
+  .t-cmd { color: #e6edf3; }
+  .t-arg { color: #ffa657; }
+  .t-str { color: #a5d6ff; }
+  .t-comment { color: #8b949e; }
+  .t-ok { color: #7ee787; }
+  .t-json-key { color: #79c0ff; }
+  .cursor { display: inline-block; width: 8px; height: 15px; background: #79b8ff; vertical-align: text-bottom; animation: blink 1.1s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .term-features { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; padding: 14px 16px;
+    background: #161b22; border-top: 1px solid rgba(255,255,255,.07); }
+  @media (max-width: 640px) { .term-features { grid-template-columns: repeat(3, 1fr); } }
+  .tf-item { display: flex; flex-direction: column; align-items: center; gap: 5px; color: #8b949e; font-size: 10.5px; font-family: var(--font-sans); }
+  .tf-item svg { width: 16px; height: 16px; color: #79b8ff; opacity: .85; }
+
+  /* ================= Stats 带 ================= */
+  .stats-band { border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); background: var(--muted); }
+  .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 28px; padding: 40px 0; }
+  @media (min-width: 768px) { .stats-grid { grid-template-columns: repeat(4, 1fr); gap: 40px; } }
+  .stat { display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .stat b { font-size: 30px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .stat span { margin-top: 6px; font-size: 12px; color: var(--muted-foreground); }
+
+  /* ================= 通用 Section 头 ================= */
+  .section { position: relative; padding: 96px 0; }
+  .section-eyebrow { font-size: 11.5px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: var(--muted-foreground); margin: 0 0 12px; }
+  .section h2 { margin: 0; font-size: clamp(26px, 3vw, 34px); font-weight: 800; letter-spacing: -.02em; line-height: 1.25; }
+  .section-head { max-width: 640px; margin-bottom: 56px; }
+
+  /* ================= Bento 特性 ================= */
+  .bento { display: grid; grid-template-columns: 1fr; gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+  @media (min-width: 768px) { .bento { grid-template-columns: repeat(3, 1fr); } }
+  .bento-card { background: var(--card); padding: 30px; transition: background .3s; }
+  .bento-card:hover { background: var(--muted); }
+  .bento-card.wide { grid-column: span 2; }
+  .b-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .b-num { display: flex; width: 28px; height: 28px; align-items: center; justify-content: center;
+    border: 1px solid var(--border); border-radius: 8px; background: var(--muted); color: var(--muted-foreground);
+    font-size: 10px; font-weight: 700; }
+  .b-head h3 { margin: 0; font-size: 14.5px; font-weight: 600; }
+  .b-desc { margin: 0; font-size: 13.5px; color: var(--muted-foreground); }
+  .b-visual { margin-top: 16px; }
+  .model-chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .model-chip { display: flex; align-items: center; justify-content: center; padding: 8px 10px; font-size: 12px;
+    border: 1px solid var(--border); border-radius: 9px; background: var(--muted); color: var(--muted-foreground); transition: all .3s; }
+  .model-chip:hover { border-color: rgba(59,130,246,.3); background: rgba(59,130,246,.06); }
+  .shield-wrap { position: relative; display: flex; justify-content: center; }
+  .shield { display: flex; width: 64px; height: 64px; align-items: center; justify-content: center;
+    border: 1px solid rgba(16,185,129,.2); background: rgba(16,185,129,.05); border-radius: 18px; }
+  .shield .tick { position: absolute; top: -4px; right: -4px; display: flex; width: 17px; height: 17px;
+    align-items: center; justify-content: center; border-radius: 50%; background: #10b981; color: #fff; }
+  .step-row { display: flex; align-items: center; gap: 10px; }
+  .step-num { display: flex; width: 24px; height: 24px; flex: none; align-items: center; justify-content: center;
+    border-radius: 50%; font-size: 10px; font-weight: 700; border: 1px solid var(--border); color: var(--muted-foreground); background: var(--muted); }
+  .step-num.hot { border-color: rgba(59,130,246,.3); background: rgba(59,130,246,.2); color: #2563eb; }
+  .step-line { flex: 1; height: 1px; background: var(--border); }
+  .step-label { font-size: 12px; color: var(--muted-foreground); }
+  .stack-avatars { display: flex; align-items: center; gap: 12px; }
+  .avatars { display: flex; }
+  .avatars i { display: flex; width: 34px; height: 34px; align-items: center; justify-content: center;
+    margin-left: -8px; border: 2px solid var(--card); border-radius: 50%; font-size: 9px; font-weight: 700;
+    font-style: normal; color: var(--muted-foreground); background: linear-gradient(135deg, var(--muted), var(--border)); }
+  .avatars i:first-child { margin-left: 0; }
+  .proto-note { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted-foreground); }
+  .mini-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; margin-top: 44px; }
+  @media (min-width: 768px) { .mini-cards { grid-template-columns: repeat(4, 1fr); } }
+  .mini-card { display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .mini-ico { display: flex; width: 48px; height: 48px; align-items: center; justify-content: center;
+    border: 1px solid var(--border); border-radius: 13px; background: var(--muted); color: var(--muted-foreground); margin-bottom: 12px; }
+  .mini-card h4 { margin: 0 0 4px; font-size: 13.5px; font-weight: 600; }
+  .mini-card p { margin: 0; max-width: 200px; font-size: 12px; color: var(--muted-foreground); }
+
+  /* ================= 价格表 ================= */
+  .pricing { border-top: 1px solid var(--border); background: var(--card); }
+  .price-box { border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+  .price-scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; min-width: 640px; }
+  th, td { padding: 12px 18px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  th { font-size: 12px; font-weight: 600; color: var(--muted-foreground); background: var(--muted); }
+  tbody tr:hover { background: var(--muted); }
+  tbody tr:last-child td { border-bottom: none; }
+  .price-foot { padding: 13px 18px; font-size: 12px; color: var(--muted-foreground); border-top: 1px solid var(--border); background: var(--muted); }
+  .tag { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 11.5px; }
+  .tag-ok { background: rgba(16,185,129,.1); color: #059669; }
+  .tag-ratio { font-variant-numeric: tabular-nums; }
+  @media (prefers-color-scheme: dark) { .tag-ok { color: #34d399; } }
+
+  /* ================= 三步 ================= */
+  .how-grid { display: grid; grid-template-columns: 1fr; gap: 40px; }
+  @media (min-width: 768px) { .how-grid { grid-template-columns: repeat(3, 1fr); gap: 48px; } }
+  .step { display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .step-ico { position: relative; display: flex; width: 64px; height: 64px; align-items: center; justify-content: center;
+    border: 1px solid var(--border); border-radius: 18px; background: var(--muted); color: var(--muted-foreground); margin-bottom: 22px; }
+  .step-ico b { position: absolute; top: -8px; right: -8px; display: flex; width: 24px; height: 24px;
+    align-items: center; justify-content: center; border-radius: 50%; background: var(--foreground); color: var(--background); font-size: 12px; }
+  .step h3 { margin: 0 0 8px; font-size: 15.5px; font-weight: 600; }
+  .step p { margin: 0; max-width: 240px; font-size: 13.5px; color: var(--muted-foreground); }
+
+  /* ================= CTA ================= */
+  .cta { position: relative; overflow: hidden; text-align: center; padding: 110px 0; }
+  .cta-glow { position: absolute; inset: 0; pointer-events: none; opacity: .2;
+    background:
+      radial-gradient(ellipse 50% 50% at 30% 50%, rgba(96,140,255,.7) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 40% at 70% 40%, rgba(56,189,248,.5) 0%, transparent 70%); }
+  @media (prefers-color-scheme: dark) { .cta-glow { opacity: .08; } }
+  .cta-inner { position: relative; max-width: 640px; margin: 0 auto; }
+  .cta h2 { margin: 0; font-size: clamp(26px, 3.6vw, 40px); font-weight: 800; letter-spacing: -.02em; line-height: 1.3; }
+  .cta p { margin: 20px auto 0; max-width: 430px; font-size: 14.5px; color: var(--muted-foreground); }
+  .cta-btns { display: flex; justify-content: center; gap: 12px; margin-top: 32px; flex-wrap: wrap; }
+
+  /* ================= 质感层（P1 设计包：徽章 / 骨架屏 / 焦点环） ================= */
+  button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
+    outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 6px;
+  }
+  .badge { display: inline-flex; align-items: center; gap: 4px; border-radius: 999px;
+    padding: 2px 10px; font-size: 11.5px; font-weight: 550; }
+  .badge.ok { background: rgba(16,185,129,.1); color: #059669; }
+  .badge.info { background: rgba(59,130,246,.1); color: #2563eb; }
+  .badge.warn { background: rgba(245,158,11,.12); color: #b45309; }
+  .badge.err { background: rgba(239,68,68,.1); color: #dc2626; }
+  .badge.neutral { background: var(--muted); color: var(--muted-foreground); }
+  .skeleton { position: relative; overflow: hidden; background: var(--muted); border-radius: 8px; }
+  .skeleton::after { content: ""; position: absolute; inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.5), transparent);
+    animation: shimmer 1.4s infinite; }
+  @media (prefers-color-scheme: dark) { .skeleton::after { background: linear-gradient(90deg, transparent, rgba(255,255,255,.08), transparent); } }
+  @keyframes shimmer { 100% { transform: translateX(100%); } }
+
+  /* ================= 省钱计算器 ================= */
+  .savings { border-top: 1px solid var(--border); background: var(--background); }
+  .calc-grid { display: grid; grid-template-columns: 1fr; gap: 22px; }
+  @media (min-width: 900px) { .calc-grid { grid-template-columns: 380px 1fr; } }
+  .calc-form { border: 1px solid var(--border); border-radius: 16px; padding: 22px; background: var(--card); }
+  .calc-form label { display: block; font-size: 12.5px; color: var(--muted-foreground); margin: 14px 0 6px; font-weight: 550; }
+  .calc-form select, .calc-form input { width: 100%; padding: 9px 12px; border: 1px solid var(--border);
+    border-radius: 10px; background: var(--background); color: var(--foreground); font-size: 13.5px; font-family: inherit; }
+  .usage-presets { display: flex; gap: 8px; flex-wrap: wrap; }
+  .usage-presets button { border: 1px solid var(--border); background: var(--background); color: var(--muted-foreground);
+    border-radius: 999px; padding: 5px 13px; font-size: 12px; cursor: pointer; }
+  .usage-presets button.on { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); }
+  .calc-result { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  @media (min-width: 640px) { .calc-result { grid-template-columns: repeat(4, 1fr); } }
+  .calc-card { border: 1px solid var(--border); border-radius: 14px; padding: 18px; background: var(--card); }
+  .calc-card .lab { font-size: 12px; color: var(--muted-foreground); }
+  .calc-card .val { font-size: 22px; font-weight: 800; margin-top: 6px; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .calc-card .val.save { color: #059669; }
+  .calc-note { margin-top: 14px; font-size: 12px; color: var(--muted-foreground); }
+  .compare-table-wrap { margin-top: 22px; border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+  .compare-row { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr 1fr; gap: 10px; align-items: center;
+    padding: 11px 18px; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .compare-row:last-child { border-bottom: none; }
+  .compare-row.head { background: var(--muted); color: var(--muted-foreground); font-size: 12px; font-weight: 600; }
+  .compare-row .m { font-family: var(--font-mono); font-size: 12.5px; word-break: break-all; }
+  @media (max-width: 700px) { .compare-row { grid-template-columns: 1.6fr 1fr 1fr; } .c-hide { display: none; } }
+
+  /* ================= Footer ================= */
+  footer { border-top: 1px solid var(--border); padding: 44px 0 36px; }
+  .foot-grid { display: flex; flex-wrap: wrap; gap: 20px 48px; align-items: flex-start; justify-content: space-between; }
+  .foot-brand p { max-width: 300px; margin: 10px 0 0; font-size: 12.5px; color: var(--muted-foreground); }
+  .foot-col { display: flex; flex-direction: column; gap: 9px; font-size: 13px; }
+  .foot-col b { font-size: 12px; color: var(--muted-foreground); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 2px; }
+  .foot-col a { color: var(--muted-foreground); }
+  .foot-col a:hover { color: var(--foreground); }
+  .foot-bottom { margin-top: 34px; padding-top: 20px; border-top: 1px solid var(--border);
+    display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; font-size: 12px; color: var(--muted-foreground); }
+</style>
+</head>
+<body>
+
+<!-- ==================== 头部 ==================== -->
+<header class="site-header">
+  <div class="container">
+    <a class="brand" href="/">
+      <span class="brand-logo">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+      </span>
+      <span id="brand-name">AI 聚合中转站</span><sub>API Gateway</sub>
+    </a>
+    <nav class="site-nav">
+      <a href="/">首页</a>
+      <a href="/models">模型目录</a>
+      <a href="#savings">省钱计算器</a>
+      <a href="#pricing">价格说明</a>
+      <a href="#how">快速开始</a>
+      <a href="/console" >使用文档</a>
+    </nav>
+    <div class="hdr-actions">
+      <a class="btn btn-outline" href="/models">模型目录</a>
+      <a class="btn btn-primary" href="/console">登录 / 控制台</a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- ==================== Hero ==================== -->
+  <section class="hero">
+    <div class="hero-glow"></div>
+    <div class="hero-grid-bg"></div>
+    <div class="container hero-grid">
+      <div class="hero-left">
+        <div class="hero-pill fade-up d1">
+          <span class="pulse-dot"></span>
+          AI 应用基础设施 · 统一模型网关
+        </div>
+        <h1 class="fade-up d2">
+          统一 API 网关，<br />
+          <span class="grad-text">接入海量 AI 模型</span>
+        </h1>
+        <p class="hero-desc fade-up d3">
+          通过标准、统一的 API 协议访问全品类大模型。一个 Key 调用所有模型，
+          支持 OpenAI 兼容接口，内置渠道管理、倍率计费与用量监控，为你的 AI 应用注入动力，连接未来。
+        </p>
+        <div class="hero-btns fade-up d4">
+          <a class="btn btn-primary btn-lg" href="/console">进入控制台 <span class="arrow">→</span></a>
+          <a class="btn btn-outline btn-lg" href="/models">浏览模型目录</a>
+          <a class="btn btn-outline btn-lg" href="#how">使用文档</a>
+        </div>
+        <div class="hero-apps fade-up d5">
+          <div class="lbl">支持的客户端</div>
+          <p class="note">一键配置，完美适配 OpenAI 兼容协议，任意客户端自由切换所有模型。</p>
+          <div class="app-chips">
+            <a class="app-chip" href="https://cherry-ai.com" target="_blank" rel="noopener">
+              <span class="dot" style="background:linear-gradient(135deg,#f43f5e,#fb923c)">🍒</span>Cherry Studio</a>
+            <a class="app-chip" href="https://nextchat.dev" target="_blank" rel="noopener">
+              <span class="dot" style="background:linear-gradient(135deg,#3b82f6,#8b5cf6)">N</span>NextChat</a>
+            <a class="app-chip" href="https://chatboxai.app" target="_blank" rel="noopener">
+              <span class="dot" style="background:linear-gradient(135deg,#10b981,#0ea5e9)">C</span>Chatbox</a>
+            <a class="app-chip" href="https://lobehub.com" target="_blank" rel="noopener">
+              <span class="dot" style="background:linear-gradient(135deg,#8b5cf6,#ec4899)">L</span>LobeChat</a>
+            <span class="app-chip"><span class="dot" style="background:var(--muted);color:var(--muted-foreground)">•••</span>更多</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-right fade-up d5">
+        <div class="terminal">
+          <div class="term-bar">
+            <span class="term-dots"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></span>
+            <span class="term-title">chat completion — <span id="term-base">http://127.0.0.1:3000</span>/v1</span>
+          </div>
+          <div class="term-tabs">
+            <span class="on">OpenAI 兼容</span><span>Claude 兼容</span><span>Gemini 兼容</span>
+          </div>
+          <div class="term-body">
+<pre style="margin:0"><span class="t-prompt">$</span> <span class="t-cmd">curl</span> <span id="term-url" class="t-str">http://127.0.0.1:3000/v1/chat/completions</span> \
+  -H <span class="t-str">"Authorization: Bearer sk-..."</span> \
+  -d <span class="t-str">'{ "model": "deepseek-chat", "stream": true,</span>
+<span class="t-str">      "messages": [{ "role": "user", "content": "你好" }] }'</span>
+
+<span class="t-comment"># → 流式响应（SSE）</span>
+<span class="t-ok">data:</span> {"choices":[{"delta":{"content":"你"}}]}
+<span class="t-ok">data:</span> {"choices":[{"delta":{"content":"好"}}]}
+<span class="t-ok">data:</span> {"choices":[{"delta":{"content":"！"}}]}
+<span class="t-ok">data:</span> {<span class="t-json-key">"usage"</span>:{<span class="t-json-key">"total_tokens"</span>:12}}
+<span class="t-ok">data:</span> [DONE]
+<span class="t-prompt">$</span> <span class="cursor"></span></pre>
+          </div>
+          <div class="term-features">
+            <div class="tf-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20"/><circle cx="12" cy="12" r="9"/></svg>费用统计</div>
+            <div class="tf-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>模型接入</div>
+            <div class="tf-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>安全防护</div>
+            <div class="tf-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>可观测性</div>
+            <div class="tf-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>预算控制</div>
+            <div class="tf-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2v10l7 4"/></svg>负载均衡</div>
+            <div class="tf-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 8h18M3 16h18M7 3v5M17 3v5M7 16v5M17 16v5"/></svg>限流</div>
+            <div class="tf-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>令牌管理</div>
+            <div class="tf-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>提示词缓存</div>
+            <div class="tf-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="m9 12 2 2 4-4"/></svg>协议透传</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== Stats ==================== -->
+  <section class="stats-band">
+    <div class="container stats-grid">
+      <div class="stat"><b data-count="channels">0</b><span>已接入上游渠道</span></div>
+      <div class="stat"><b data-count="models">0</b><span>可用模型</span></div>
+      <div class="stat"><b data-count="requests">0</b><span>今日请求（累计演示）</span></div>
+      <div class="stat"><b data-count="success">100</b><span>% 请求成功率</span></div>
+    </div>
+  </section>
+
+  <!-- ==================== Features ==================== -->
+  <section class="section" id="features">
+    <div class="container">
+      <div class="section-head reveal">
+        <p class="section-eyebrow">核心特性</p>
+        <h2>为开发者而生，<br />为规模而设计</h2>
+      </div>
+      <div class="bento reveal">
+        <div class="bento-card wide">
+          <div class="b-head"><span class="b-num">01</span><h3>极速响应</h3></div>
+          <p class="b-desc">优化的网络架构确保毫秒级响应；流式输出逐字节透传，客户端秒回首个字。</p>
+          <div class="b-visual model-chips">
+            <span class="model-chip">OpenAI</span><span class="model-chip">Claude</span><span class="model-chip">Gemini</span>
+            <span class="model-chip">DeepSeek</span><span class="model-chip">Qwen</span><span class="model-chip">Llama</span>
+          </div>
+        </div>
+        <div class="bento-card">
+          <div class="b-head"><span class="b-num">02</span><h3>安全可靠</h3></div>
+          <p class="b-desc">企业级安全防护，完善的令牌与权限管理，密钥全程可控。</p>
+          <div class="b-visual shield-wrap"><div class="shield">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span class="tick"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.75 6 6 9-13.5"/></svg></span>
+          </div></div>
+        </div>
+        <div class="bento-card">
+          <div class="b-head"><span class="b-num">03</span><h3>全球覆盖</h3></div>
+          <p class="b-desc">多渠道冗余部署，上游故障自动切换，稳定可用。</p>
+          <div class="b-visual">
+            <div class="step-row" style="margin-bottom:8px"><span class="step-num">1</span><span class="step-line"></span><span class="step-label">负载均衡</span></div>
+            <div class="step-row" style="margin-bottom:8px"><span class="step-num hot">2</span><span class="step-line"></span><span class="step-label">限流</span></div>
+            <div class="step-row"><span class="step-num">3</span><span class="step-line"></span><span class="step-label">费用统计</span></div>
+          </div>
+        </div>
+        <div class="bento-card wide">
+          <div class="b-head"><span class="b-num">04</span><h3>开发者友好</h3></div>
+          <p class="b-desc">兼容常见 AI 应用工作流的 API 路由，SDK / CLI / 图形客户端开箱即用。</p>
+          <div class="b-visual stack-avatars">
+            <div class="avatars"><i>API</i><i>SDK</i><i>CLI</i><i>Docs</i></div>
+            <div class="proto-note">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></svg>
+              多协议兼容
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="mini-cards">
+        <div class="mini-card reveal">
+          <div class="mini-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>
+          <h4>高性能</h4><p>支持高并发，自动负载均衡</p>
+        </div>
+        <div class="mini-card reveal">
+          <div class="mini-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+          <h4>透明计费</h4><p>按量付费，用量实时监控</p>
+        </div>
+        <div class="mini-card reveal">
+          <div class="mini-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+          <h4>团队协作</h4><p>多用户管理，灵活的权限分配</p>
+        </div>
+        <div class="mini-card reveal">
+          <div class="mini-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/><path d="M3 21v-1a7 7 0 0 1 14 0v1"/><path d="M12 12a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/><path d="M9 21v-1a7 7 0 0 1 14 0v1" transform="translate(0 -5)"/></svg></div>
+          <h4>开源共建</h4><p>社区驱动，自托管、可扩展</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 模型价格 ==================== -->
+  <section class="section pricing" id="pricing">
+    <div class="container">
+      <div class="section-head reveal">
+        <p class="section-eyebrow">模型价格</p>
+        <h2>透明计费，按量付费</h2>
+        <p class="hero-desc" style="margin-top:14px;font-size:14px">
+          计费口径：每百万 Token = 倍率 × 10,000 额度（1 额度 = 100 tokens）。
+          以下为当前接入模型的实时价格表，登录控制台可对单个模型自定义倍率。
+        </p>
+      </div>
+      <div class="price-box reveal">
+        <div class="price-scroll">
+          <table>
+            <thead>
+              <tr><th>模型</th><th>所属渠道</th><th>输入倍率</th><th>输出倍率</th><th>输入（额度 / 百万 Token）</th><th>输出（额度 / 百万 Token）</th><th>状态</th></tr>
+            </thead>
+            <tbody id="price-rows">
+              <tr><td colspan="7" style="text-align:center;color:var(--muted-foreground)">加载中…</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="price-foot">
+          实时数据来自本网关渠道配置 · 完整管理与自定义倍率请 <a href="/console" style="color:var(--primary)">登录控制台</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 省钱计算器 ==================== -->
+  <section class="section savings" id="savings">
+    <div class="container">
+      <div class="section-head reveal">
+        <p class="section-eyebrow">省钱计算器</p>
+        <h2>用多少，省多少，一目了然</h2>
+        <p class="hero-desc" style="margin-top:14px;font-size:14px">
+          输入你的月用量，对比「官方参考价」与本网关计费。<span class="badge warn">演示数据</span> 官方价为公开行情估算、本站价按倍率折算（1 额度 = 0.01 元），非实时报价。
+        </p>
+      </div>
+      <div class="calc-grid reveal">
+        <div class="calc-form">
+          <label>模型</label>
+          <select id="calc-model"></select>
+          <label>每月输入 Token（百万）</label>
+          <input id="calc-in" type="number" min="0" value="50" />
+          <label>每月输出 Token（百万）</label>
+          <input id="calc-out" type="number" min="0" value="10" />
+          <label>用量档位</label>
+          <div class="usage-presets" id="calc-presets">
+            <button data-in="2" data-out="0.5">轻量</button>
+            <button data-in="50" data-out="10" class="on">中等</button>
+            <button data-in="500" data-out="100">重度</button>
+            <button data-in="2000" data-out="400">超重度</button>
+          </div>
+        </div>
+        <div>
+          <div class="calc-result">
+            <div class="calc-card"><div class="lab">官方参考月费</div><div class="val" id="calc-official">-</div></div>
+            <div class="calc-card"><div class="lab">本站月费</div><div class="val" id="calc-ours">-</div></div>
+            <div class="calc-card"><div class="lab">每月节省</div><div class="val save" id="calc-save-m">-</div></div>
+            <div class="calc-card"><div class="lab">每年节省</div><div class="val save" id="calc-save-y">-</div></div>
+          </div>
+          <div class="calc-note" id="calc-detail"></div>
+          <div class="compare-table-wrap">
+            <div class="compare-row head">
+              <span>模型</span><span>官方（元/1M 出入）</span><span>本站（元/1M 出入）</span>
+              <span class="c-hide">节省率</span><span>比价</span>
+            </div>
+            <div id="compare-rows"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 三步 ==================== -->
+  <section class="section" id="how" style="border-top:1px solid var(--border)">
+    <div class="container">
+      <div class="section-head reveal" style="margin:0 auto 64px;text-align:center">
+        <p class="section-eyebrow">快速开始</p>
+        <h2>三步接入所有模型</h2>
+      </div>
+      <div class="how-grid">
+        <div class="step reveal">
+          <div class="step-ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg><b>1</b></div>
+          <h3>配置渠道</h3>
+          <p>在控制台添加各平台的 API Key、设置渠道与访问权限</p>
+        </div>
+        <div class="step reveal">
+          <div class="step-ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg><b>2</b></div>
+          <h3>连接客户端</h3>
+          <p>通过 OpenAI 兼容接口接入 NextChat、Chatbox、SDK 等任意客户端</p>
+        </div>
+        <div class="step reveal">
+          <div class="step-ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg><b>3</b></div>
+          <h3>监控用量</h3>
+          <p>实时分析用量、费用与性能，日志与统计一目了然</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== CTA ==================== -->
+  <section class="cta">
+    <div class="cta-glow"></div>
+    <div class="cta-inner reveal">
+      <h2>准备好简化<br /><span class="grad-text">你的 AI 接入了吗？</span></h2>
+      <p>部署你自己的网关，让所有请求通过统一入口路由到你配置的上游服务。</p>
+      <div class="cta-btns">
+        <a class="btn btn-primary btn-lg" href="/console">进入控制台 <span class="arrow">→</span></a>
+        <a class="btn btn-outline btn-lg" href="/models">浏览模型目录</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ==================== Footer ==================== -->
+<footer>
+  <div class="container">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a class="brand" href="/">
+          <span class="brand-logo"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></span>
+          <span id="brand-name-foot">AI 聚合中转站</span>
+        </a>
+        <p>学习用迷你 New-API：统一的 AI 模型聚合与分发网关，支持将各类大语言模型转换为 OpenAI 兼容接口。</p>
+      </div>
+      <div class="foot-col">
+        <b>产品</b>
+        <a href="/console">控制台</a>
+        <a href="/models">模型目录</a>
+        <a href="#features">核心特性</a>
+      </div>
+      <div class="foot-col">
+        <b>资源</b>
+        <a href="/console">使用文档</a>
+        <a href="https://github.com/QuantumNous/new-api" target="_blank" rel="noopener">New API 开源项目</a>
+        <a href="https://key.wenwen-ai.com" target="_blank" rel="noopener">参考站点</a>
+      </div>
+      <div class="foot-col">
+        <b>法律</b>
+        <a href="#">服务条款</a>
+        <a href="#">隐私政策</a>
+        <a href="#">免责声明</a>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2026 <span id="brand-name-copy">AI 聚合中转站</span> · 仅用于个人学习与自用</span>
+      <span>接口地址：<span id="foot-base" style="font-family:var(--font-mono)">http://127.0.0.1:3000/v1</span></span>
+    </div>
+  </div>
+</footer>
+
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const nf = (n) => Number(n || 0).toLocaleString('zh-CN');
+const tk = (n) => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(n);
+
+/* ---- 滚动进入视口动画 ---- */
+const io = new IntersectionObserver((entries) => {
+  entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+}, { threshold: 0.12 });
+document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+
+/* ---- 数字滚动 ---- */
+function countUp(el, end, suffix, duration = 1400) {
+  const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+  if (mq.matches) { el.textContent = nf(end) + (suffix || ''); return; }
+  const start = performance.now();
+  const step = (now) => {
+    const p = Math.min((now - start) / duration, 1);
+    const eased = 1 - Math.pow(1 - p, 3);
+    el.textContent = nf(Math.round(eased * end)) + (suffix || '');
+    if (p < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+/* ---- 省钱计算器 ---- */
+const YUAN_PER_QUOTA = 0.01; // 演示口径：1 额度 = 0.01 元
+const REF_PRICES = { // 官方参考价（元/百万 Token，演示估算，非实时行情）
+  'deepseek-chat': { in: 2, out: 8 },
+  'deepseek-reasoner': { in: 4, out: 16 },
+  'qwen-turbo': { in: 0.3, out: 0.6 },
+  'qwen-plus': { in: 0.8, out: 2 },
+  'qwen-max': { in: 2.4, out: 9.6 },
+  'qwen-long': { in: 0.5, out: 2 },
+  'moonshot-v1-8k': { in: 12, out: 12 },
+  'moonshot-v1-32k': { in: 24, out: 24 },
+  'kimi-k2-turbo-preview': { in: 0.6, out: 2.5 },
+  'glm-4-plus': { in: 50, out: 50 },
+  'glm-4-flash': { in: 0.1, out: 0.1 },
+  'glm-4-air': { in: 0.1, out: 0.1 },
+  'gpt-4o': { in: 18, out: 72 },
+  'gpt-4o-mini': { in: 1.1, out: 4.4 },
+  'claude-sonnet-4': { in: 21.6, out: 108 },
+  'mock-gpt-4o': { in: 5, out: 20 },
+  'mock-gpt-4o-mini': { in: 2, out: 8 },
+};
+const oursPrice = (ratio) => ratio * 10000 * YUAN_PER_QUOTA; // 元/百万 Token
+let CALC_MODELS = [];
+
+function calcRef(m) {
+  if (REF_PRICES[m.model]) return REF_PRICES[m.model];
+  // 未知模型：按本站价 ×1.5 估算官方参考价（标注估算）
+  return { in: oursPrice(m.inputRatio) * 1.5, out: oursPrice(m.outputRatio) * 1.5, est: true };
+}
+
+function renderCalc() {
+  if (!CALC_MODELS.length) return;
+  const sel = $('calc-model');
+  const prev = sel.value;
+  sel.innerHTML = CALC_MODELS.map((m) => `<option value="${esc(m.model)}">${esc(m.model)}</option>`).join('');
+  if (prev) sel.value = prev;
+  updateCalc();
+
+  // 比价表：同量 1M 入 + 1M 出 的节省率排序（前 8）
+  const rows = CALC_MODELS.map((m) => {
+    const ref = calcRef(m);
+    const official = ref.in + ref.out;
+    const ours = oursPrice(m.inputRatio) + oursPrice(m.outputRatio);
+    const savePct = official > 0 ? Math.round((1 - ours / official) * 100) : 0;
+    return { m, ref, official, ours, savePct };
+  }).sort((a, b) => b.savePct - a.savePct).slice(0, 8);
+  $('compare-rows').innerHTML = rows.map((r) => `<div class="compare-row">
+    <span class="m">${esc(r.m.model)}</span>
+    <span>¥${r.ref.in.toFixed(1)} / ¥${r.ref.out.toFixed(1)}</span>
+    <span>¥${r.ours.toFixed(1)} / ¥${oursPrice(r.m.outputRatio).toFixed(1)}</span>
+    <span class="c-hide" style="color:#059669">${r.savePct}%</span>
+    <span class="badge ${r.savePct >= 30 ? 'ok' : r.savePct >= 10 ? 'info' : 'neutral'}">省 ${r.savePct}%</span>
+  </div>`).join('');
+}
+
+function updateCalc() {
+  const model = $('calc-model').value;
+  const m = CALC_MODELS.find((x) => x.model === model);
+  if (!m) return;
+  const inM = Math.max(0, parseFloat($('calc-in').value) || 0);
+  const outM = Math.max(0, parseFloat($('calc-out').value) || 0);
+  const ref = calcRef(m);
+  const official = inM * ref.in + outM * ref.out;
+  const ours = inM * oursPrice(m.inputRatio) + outM * oursPrice(m.outputRatio);
+  const saveM = Math.max(0, official - ours);
+  const saveY = saveM * 12;
+  $('calc-official').textContent = '¥' + nf(Math.round(official));
+  $('calc-ours').textContent = '¥' + nf(Math.round(ours));
+  $('calc-save-m').textContent = '¥' + nf(Math.round(saveM));
+  $('calc-save-y').textContent = '¥' + nf(Math.round(saveY));
+  $('calc-detail').innerHTML = `模型 <b>${esc(m.model)}</b>：本站输入 ¥${oursPrice(m.inputRatio).toFixed(1)}/1M、输出 ¥${oursPrice(m.outputRatio).toFixed(1)}/1M（倍率 ×${m.inputRatio}/×${m.outputRatio}）` +
+    `${ref.est ? ' · <span class="badge warn">该模型官方价为估算</span>' : ''}` +
+    ` · 由 ${m.channels.length} 个渠道提供服务`;
+}
+
+$('calc-model').addEventListener('change', updateCalc);
+$('calc-in').addEventListener('input', updateCalc);
+$('calc-out').addEventListener('input', updateCalc);
+document.querySelectorAll('#calc-presets button').forEach((b) => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('#calc-presets button').forEach((x) => x.classList.remove('on'));
+    b.classList.add('on');
+    $('calc-in').value = b.dataset.in;
+    $('calc-out').value = b.dataset.out;
+    updateCalc();
+  });
+});
+
+/* ---- 拉取站点实时数据 ---- */
+async function loadSite() {
+  try {
+    const res = await fetch('/api/public/site');
+    if (!res.ok) throw new Error(String(res.status));
+    const d = await res.json();
+
+    document.title = d.siteName + ' · 统一 AI 模型网关';
+    ['brand-name', 'brand-name-foot', 'brand-name-copy'].forEach((id) => { $(id).textContent = d.siteName; });
+    $('#term-base').textContent = d.baseUrl;
+    $('#foot-base').textContent = d.baseUrl + '/v1';
+    $('#term-url').textContent = d.baseUrl + '/v1/chat/completions';
+
+    // 统计（进入视口后滚动）
+    const statsBand = document.querySelector('.stats-band');
+    const sio = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (!e.isIntersecting) return;
+        countUp(document.querySelector('[data-count="channels"]'), d.stats.channels, '+');
+        countUp(document.querySelector('[data-count="models"]'), d.stats.models, '+');
+        countUp(document.querySelector('[data-count="requests"]'), d.stats.requestsToday, '');
+        countUp(document.querySelector('[data-count="success"]'), d.stats.successRate, '%');
+        sio.disconnect();
+      });
+    }, { threshold: 0.4 });
+    sio.observe(statsBand);
+
+    // 价格表
+    const rows = d.models.map((m) => `<tr>
+      <td style="font-family:var(--font-mono);font-size:13px"><b>${m.model.replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}</b></td>
+      <td>${m.channel.replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}</td>
+      <td class="tag-ratio">× ${m.inputRatio}</td>
+      <td class="tag-ratio">× ${m.outputRatio}</td>
+      <td class="tag-ratio">${nf(Math.round(m.inputRatio * 10000))}</td>
+      <td class="tag-ratio">${nf(Math.round(m.outputRatio * 10000))}</td>
+      <td><span class="tag tag-ok">可用</span></td>
+    </tr>`).join('');
+    $('#price-rows').innerHTML = rows ||
+      '<tr><td colspan="7" style="text-align:center;color:var(--muted-foreground)">暂无已接入模型，登录控制台添加渠道后实时展示</td></tr>';
+
+    // 省钱计算器与比价表
+    CALC_MODELS = d.models.slice();
+    renderCalc();
+  } catch (err) {
+    $('#price-rows').innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted-foreground)">数据加载失败（' + err.message + '），请确认网关正在运行</td></tr>';
+  }
+}
+loadSite();
+</script>
+</body>
+</html>

@@ -1,0 +1,1888 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AI 聚合中转站 · 控制台</title>
+<style>
+  :root {
+    --primary: #4f6ef7; --primary-2: #7b5cf0; --primary-soft: #eef1fe;
+    --bg: #f5f6fa; --panel: #ffffff; --line: #e8eaf0;
+    --text: #1f2330; --muted: #8a91a5; --green: #16a34a; --green-soft: #e9f9ef;
+    --red: #dc2626; --red-soft: #fdecec; --amber: #b45309; --amber-soft: #fdf3e3;
+    --radius: 12px; --shadow: 0 1px 3px rgba(20,24,40,.05), 0 8px 24px rgba(20,24,40,.05);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--bg); color: var(--text);
+    font-family: "Segoe UI", "Microsoft YaHei", system-ui, -apple-system, sans-serif; font-size: 14px; }
+  .hidden { display: none !important; }
+  .muted { color: var(--muted); }
+  .mono { font-family: Consolas, "Courier New", ui-monospace, monospace; font-size: 12.5px; }
+  a { color: var(--primary); cursor: pointer; text-decoration: none; }
+  svg { flex: none; }
+  button { font-family: inherit; }
+
+  /* ---------- 登录页 ---------- */
+  #login-screen { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #4f6ef7 0%, #7b5cf0 45%, #a855f7 100%); }
+  #login-screen::before { content: ""; position: absolute; inset: 0;
+    background: radial-gradient(600px 300px at 20% 20%, rgba(255,255,255,.18), transparent),
+                radial-gradient(500px 260px at 80% 75%, rgba(255,255,255,.14), transparent); }
+  .login-card { position: relative; width: 380px; background: #fff; border-radius: 16px;
+    padding: 40px 36px 30px; box-shadow: 0 24px 64px rgba(10,12,40,.35); text-align: center; }
+  .login-logo { width: 56px; height: 56px; margin: 0 auto 14px; border-radius: 14px;
+    background: linear-gradient(135deg, var(--primary), var(--primary-2));
+    display: flex; align-items: center; justify-content: center; color: #fff; }
+  .login-card h1 { font-size: 22px; margin: 0 0 4px; }
+  .login-card .sub { color: var(--muted); font-size: 13px; margin: 0 0 26px; }
+  .login-card input { width: 100%; padding: 11px 14px; border: 1px solid var(--line);
+    border-radius: 10px; font-size: 14px; text-align: center; outline: none; }
+  .login-card input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+  .login-card .btn { width: 100%; margin-top: 14px; padding: 11px; font-size: 15px; }
+  .login-err { color: var(--red); font-size: 12.5px; margin-top: 10px; min-height: 18px; }
+  .login-hint { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.6; }
+
+  /* ---------- 布局 ---------- */
+  #app { display: flex; height: 100vh; overflow: hidden; }
+  aside { width: 216px; flex: none; background: #fff; border-right: 1px solid var(--line);
+    display: flex; flex-direction: column; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 18px 16px 14px; }
+  .brand-logo { width: 36px; height: 36px; border-radius: 10px; flex: none;
+    background: linear-gradient(135deg, var(--primary), var(--primary-2));
+    display: flex; align-items: center; justify-content: center; color: #fff; }
+  .brand-name { font-weight: 700; font-size: 15px; }
+  .brand-sub { color: var(--muted); font-size: 11px; margin-top: 1px; }
+  nav { flex: 1; padding: 6px 10px; overflow-y: auto; }
+  nav a { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 9px;
+    color: #4a5064; font-size: 13.5px; margin-bottom: 2px; user-select: none; }
+  nav a:hover { background: #f3f4f9; color: var(--text); }
+  nav a.active { background: var(--primary-soft); color: var(--primary); font-weight: 600; }
+  .side-foot { padding: 14px 18px; color: var(--muted); font-size: 11.5px; border-top: 1px solid var(--line); }
+
+  .wrap { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  header { height: 58px; flex: none; background: #fff; border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; padding: 0 24px; gap: 12px; }
+  header h1 { font-size: 17px; margin: 0; font-weight: 650; }
+  .head-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  .quota-badge { display: flex; align-items: center; gap: 7px; background: var(--green-soft);
+    color: var(--green); border: 1px solid #cdeeda; border-radius: 999px; padding: 6px 14px;
+    font-size: 13px; cursor: pointer; }
+  .quota-badge b { font-weight: 700; }
+  .icon-btn { width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--line);
+    background: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #4a5064; }
+  .icon-btn:hover { border-color: var(--primary); color: var(--primary); }
+  .user { position: relative; }
+  .avatar { width: 34px; height: 34px; border-radius: 50%; cursor: pointer;
+    background: linear-gradient(135deg, var(--primary), var(--primary-2)); color: #fff;
+    display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; }
+  .user-menu { position: absolute; right: 0; top: 42px; width: 140px; background: #fff;
+    border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); padding: 6px; z-index: 50; }
+  .user-menu a { display: block; padding: 8px 10px; border-radius: 7px; color: var(--text); font-size: 13px; }
+  .user-menu a:hover { background: #f3f4f9; }
+
+  main { flex: 1; overflow-y: auto; padding: 22px 24px 40px; }
+  .page-title-row { display: flex; align-items: center; gap: 10px; margin: 2px 0 16px; }
+  .page-title-row h2 { margin: 0; font-size: 16px; font-weight: 650; }
+  .page-title-row .desc { color: var(--muted); font-size: 12.5px; }
+
+  /* ---------- 通用组件 ---------- */
+  .btn { display: inline-flex; align-items: center; gap: 6px; background: #fff; color: var(--text);
+    border: 1px solid var(--line); padding: 8px 14px; border-radius: 9px; cursor: pointer; font-size: 13px; }
+  .btn:hover { border-color: var(--primary); color: var(--primary); }
+  .btn.primary { background: linear-gradient(135deg, var(--primary), var(--primary-2));
+    border: none; color: #fff; }
+  .btn.primary:hover { filter: brightness(1.06); color: #fff; }
+  .btn.danger { color: var(--red); }
+  .btn.danger:hover { border-color: var(--red); color: var(--red); background: var(--red-soft); }
+  .btn.small { padding: 5px 10px; font-size: 12px; border-radius: 7px; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  input, select, textarea { background: #fff; color: var(--text); border: 1px solid var(--line);
+    border-radius: 9px; padding: 9px 11px; font-size: 13px; width: 100%; outline: none; font-family: inherit; }
+  input:focus, select:focus, textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+  textarea { font-family: Consolas, "Courier New", monospace; resize: vertical; }
+  label { display: block; font-size: 12.5px; color: #565d72; margin: 12px 0 5px; font-weight: 550; }
+
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 20px; margin-bottom: 18px; }
+  .panel-head { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+  .panel-head h3 { margin: 0; font-size: 15px; font-weight: 650; flex: 1; }
+  .panel > h3 { margin: 0 0 8px; font-size: 15px; font-weight: 650; }
+  .panel > h3 .more { font-size: 12.5px; font-weight: 400; float: right; }
+  .panel .hint { color: var(--muted); font-size: 12.5px; margin: 0 0 14px; line-height: 1.7; }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin-bottom: 18px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 18px; display: flex; gap: 14px; align-items: center; }
+  .card-ico { width: 44px; height: 44px; border-radius: 12px; flex: none;
+    display: flex; align-items: center; justify-content: center; }
+  .card-lab { color: var(--muted); font-size: 12.5px; }
+  .card-num { font-size: 22px; font-weight: 700; margin: 2px 0; line-height: 1.2; }
+  .card-sub { color: var(--muted); font-size: 11.5px; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); font-size: 13px; vertical-align: middle; }
+  th { color: var(--muted); font-size: 12px; font-weight: 550; background: #fafbfd; white-space: nowrap; }
+  tbody tr:hover { background: #fafbfe; }
+  .chip { display: inline-block; background: var(--primary-soft); color: var(--primary);
+    border-radius: 6px; padding: 1px 8px; margin: 1px 4px 1px 0; font-size: 12px; }
+  .chip.gray { background: #f0f1f6; color: #565d72; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; border-radius: 999px;
+    padding: 2px 10px; font-size: 12px; font-weight: 550; }
+  .badge.ok { background: var(--green-soft); color: var(--green); }
+  .badge.err { background: var(--red-soft); color: var(--red); }
+  .badge.warn { background: var(--amber-soft); color: var(--amber); }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
+  .copy-btn { cursor: pointer; color: var(--muted); padding: 2px 4px; border: none; background: none; }
+  .copy-btn:hover { color: var(--primary); }
+  .empty { color: var(--muted); text-align: center; padding: 26px 0; font-size: 13px; }
+
+  /* 图表 */
+  .charts { display: grid; grid-template-columns: 1.6fr 1fr; gap: 18px; margin-bottom: 18px; }
+  @media (max-width: 900px) { .charts { grid-template-columns: 1fr; } }
+  .donut-wrap { display: flex; align-items: center; gap: 16px; }
+  .legend-item { display: flex; align-items: center; gap: 7px; font-size: 12.5px; margin-bottom: 7px; color: #4a5064; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+
+  /* 价格页 */
+  .ptabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .ptab { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 5px 14px;
+    font-size: 12.5px; cursor: pointer; color: #4a5064; }
+  .ptab.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .ratio-input { width: 90px; display: inline-block; padding: 5px 8px; }
+
+  /* 充值 */
+  .pkgs { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .pkg { border: 1.5px solid var(--line); border-radius: 12px; padding: 16px; text-align: center;
+    cursor: pointer; background: #fff; transition: all .15s; }
+  .pkg:hover { border-color: var(--primary); box-shadow: 0 4px 14px rgba(79,110,247,.15); }
+  .pkg .amt { font-size: 19px; font-weight: 700; color: var(--primary); }
+  .pkg .lab { color: var(--muted); font-size: 12px; margin-top: 2px; }
+
+  .redeem-row { display: flex; gap: 10px; max-width: 560px; }
+  .redeem-row input { flex: 1; }
+
+  .filters { display: flex; gap: 12px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
+  .filters input, .filters select { width: 220px; }
+  .pager { display: flex; gap: 10px; align-items: center; justify-content: flex-end; margin-top: 12px; font-size: 13px; }
+
+  code.block { display: block; background: #0e1420; color: #dbe3f4; border-radius: 10px;
+    padding: 14px 16px; white-space: pre-wrap; word-break: break-all;
+    font-family: Consolas, "Courier New", monospace; font-size: 12.5px; line-height: 1.6; margin: 8px 0; }
+  #chat-out { background: #f8f9fd; border: 1px solid var(--line); border-radius: 10px; padding: 14px;
+    min-height: 110px; white-space: pre-wrap; font-family: Consolas, monospace; font-size: 13px; margin-top: 12px; }
+
+  /* ---------- 弹窗 ---------- */
+  .modal-mask { position: fixed; inset: 0; background: rgba(15,18,32,.45); z-index: 90;
+    display: flex; align-items: center; justify-content: center; }
+  .modal { background: #fff; border-radius: 14px; width: 480px; max-width: 92vw; max-height: 88vh;
+    overflow-y: auto; box-shadow: 0 24px 64px rgba(10,12,40,.3); }
+  .modal-head { display: flex; align-items: center; padding: 18px 22px 0; }
+  .modal-head h3 { margin: 0; flex: 1; font-size: 15.5px; font-weight: 650; }
+  .modal-x { border: none; background: none; cursor: pointer; color: var(--muted); font-size: 18px; padding: 4px; }
+  .modal-body { padding: 14px 22px 22px; }
+  .modal-foot { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; }
+  .key-box { display: flex; gap: 8px; align-items: center; background: var(--primary-soft);
+    border: 1px dashed var(--primary); border-radius: 10px; padding: 10px 14px; margin: 10px 0; }
+  .key-box code { flex: 1; word-break: break-all; color: var(--primary); font-weight: 600; }
+  .warn { background: var(--amber-soft); border: 1px solid #f3ddb2; color: var(--amber);
+    border-radius: 9px; padding: 9px 12px; font-size: 12.5px; line-height: 1.6; margin-top: 12px; }
+  .test-result { font-size: 12.5px; margin-top: 8px; min-height: 18px; }
+
+  .toast { position: fixed; right: 22px; bottom: 22px; background: #1f2330; color: #fff;
+    padding: 11px 18px; border-radius: 10px; display: none; z-index: 200; font-size: 13px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+  .toast.ok { background: #15803d; } .toast.err { background: #b91c1c; }
+
+  /* ---------- P1 质感层 ---------- */
+  .badge.info { background: rgba(37,99,235,.1); color: #2563eb; }
+  .badge.neutral { background: var(--line); color: var(--muted); }
+  .skeleton { position: relative; overflow: hidden; background: var(--line); border-radius: 8px; height: 16px; margin: 8px 0; }
+  .skeleton::after { content: ""; position: absolute; inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent);
+    animation: shimmer 1.4s infinite; }
+  @keyframes shimmer { 100% { transform: translateX(100%); } }
+  button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+    outline: 2px solid var(--ring, var(--primary)); outline-offset: 2px; }
+  .burn-bar { height: 6px; background: var(--line); border-radius: 4px; margin-top: 8px; overflow: hidden; }
+  .burn-bar > div { height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--primary), var(--primary-2)); transition: width .3s; }
+
+  /* ---------- Playground ---------- */
+  .pg-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+  .pg-grid.cols2 { grid-template-columns: repeat(2, 1fr); }
+  .pg-grid.cols3, .pg-grid.cols4 { grid-template-columns: repeat(2, 1fr); }
+  @media (min-width: 1100px) { .pg-grid.cols3 { grid-template-columns: repeat(3, 1fr); } .pg-grid.cols4 { grid-template-columns: repeat(4, 1fr); } }
+  .pg-pane { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: var(--shadow); display: flex; flex-direction: column; min-height: 300px; overflow: hidden; }
+  .pg-head { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .pg-head b { font-size: 13px; font-family: Consolas, monospace; word-break: break-all; flex: 1; }
+  .pg-body { flex: 1; padding: 14px; white-space: pre-wrap; word-break: break-word;
+    font-family: Consolas, "Courier New", monospace; font-size: 13px; overflow-y: auto; max-height: 380px; }
+  .pg-body.pending { color: var(--muted); }
+  .pg-foot { padding: 9px 14px; border-top: 1px solid var(--line); font-size: 11.5px; color: var(--muted);
+    display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+
+  /* ---------- Cmd+K ---------- */
+  .cmdk-mask { position: fixed; inset: 0; background: rgba(15,18,32,.4); z-index: 300;
+    display: flex; justify-content: center; padding-top: 12vh; }
+  .cmdk-box { width: 560px; max-width: 92vw; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 14px; box-shadow: 0 24px 64px rgba(10,12,40,.35); overflow: hidden; }
+  .cmdk-box input { width: 100%; border: none; border-bottom: 1px solid var(--line); background: none;
+    padding: 15px 18px; font-size: 15px; outline: none; }
+  .cmdk-list { max-height: 320px; overflow-y: auto; padding: 6px; }
+  .cmdk-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 9px; cursor: pointer; font-size: 13.5px; }
+  .cmdk-item.sel { background: var(--primary-soft); color: var(--primary); }
+  .cmdk-item .type { margin-left: auto; font-size: 11px; color: var(--muted); border: 1px solid var(--line);
+    border-radius: 6px; padding: 0 6px; }
+  .cmdk-empty { padding: 24px; text-align: center; color: var(--muted); font-size: 13px; }
+  .cmdk-foot { padding: 8px 16px; border-top: 1px solid var(--line); font-size: 11.5px; color: var(--muted); display: flex; gap: 14px; }
+
+  /* ---------- 接入指南 ---------- */
+  .guide-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .guide-tab { border: 1px solid var(--line); background: var(--panel); border-radius: 999px;
+    padding: 5px 14px; font-size: 12.5px; cursor: pointer; color: #4a5064; }
+  .guide-tab.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .guide-steps { font-size: 13.5px; line-height: 2; color: var(--text); }
+  .guide-steps b.step { display: inline-flex; width: 20px; height: 20px; align-items: center; justify-content: center;
+    background: var(--primary-soft); color: var(--primary); border-radius: 50%; font-size: 11.5px; margin-right: 6px; }
+</style>
+</head>
+<body>
+
+<!-- ===================== 登录页 ===================== -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-logo">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+    </div>
+    <h1 id="login-site-name">AI 聚合中转站</h1>
+    <p class="sub">统一的 AI 模型聚合网关 · 多用户计费</p>
+    <div id="login-form">
+      <input id="login-user" placeholder="用户名" autocomplete="username" />
+      <input type="password" id="login-pwd" placeholder="密码" autocomplete="current-password" style="margin-top:10px" />
+      <button class="btn primary" id="btn-login">登 录</button>
+      <p class="login-err" id="login-err"></p>
+      <p class="login-hint">还没有账号？<a id="link-register" style="color:var(--primary);cursor:pointer">使用邀请码注册</a><br />管理员密码可用环境变量 ADMIN_PASSWORD 重置</p>
+    </div>
+    <div id="register-form" class="hidden">
+      <input id="reg-user" placeholder="用户名（2-24 位字母/数字/_-）" autocomplete="username" />
+      <input type="password" id="reg-pwd" placeholder="密码（至少 6 位）" autocomplete="new-password" style="margin-top:10px" />
+      <input type="password" id="reg-pwd2" placeholder="确认密码" autocomplete="new-password" style="margin-top:10px" />
+      <input id="reg-invite" class="mono" placeholder="邀请码" style="margin-top:10px" />
+      <button class="btn primary" id="btn-register">注 册</button>
+      <p class="login-err" id="reg-err"></p>
+      <p class="login-hint"><a id="link-back-login" style="color:var(--primary);cursor:pointer">← 返回登录</a></p>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== 主应用 ===================== -->
+<div id="app" class="hidden">
+  <aside>
+    <div class="brand">
+      <div class="brand-logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>
+      <div><div class="brand-name" id="sidebar-site-name">AI 聚合中转站</div><div class="brand-sub">学习用迷你 New-API</div></div>
+    </div>
+    <nav id="nav"></nav>
+    <div class="side-foot">v1.0 · 仅供个人学习使用</div>
+  </aside>
+
+  <div class="wrap">
+    <header>
+      <h1 id="page-title">概览</h1>
+      <div class="head-right">
+        <div class="quota-badge" id="quota-badge" title="点击前往充值">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>
+          <span>剩余额度</span><b id="quota-num">-</b>
+        </div>
+        <button class="icon-btn" id="btn-refresh" title="刷新数据">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+        </button>
+        <div class="user">
+          <div class="avatar" id="btn-user">用</div>
+          <div class="user-menu hidden" id="user-menu">
+            <a id="menu-me" style="cursor:default">👤 <span id="menu-username">-</span></a>
+            <a onclick="goPage('settings')">⚙ 设置</a>
+            <a id="btn-logout">⏻ 退出登录</a>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <!-- 概览 -->
+      <section class="page" id="page-overview">
+        <div class="cards">
+          <div class="card"><div class="card-ico" style="background:var(--green-soft);color:var(--green)">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg></div>
+            <div><div class="card-lab">剩余额度</div><div class="card-num" id="ov-quota">-</div><div class="card-sub">1 额度 = 100 tokens</div><div class="burn-bar"><div id="ov-burn" style="width:0%"></div></div></div></div>
+          <div class="card"><div class="card-ico" style="background:var(--amber-soft);color:var(--amber)">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>
+            <div><div class="card-lab">今日消耗额度</div><div class="card-num" id="ov-quota-today">-</div><div class="card-sub">按模型倍率计费</div></div></div>
+          <div class="card"><div class="card-ico" style="background:var(--primary-soft);color:var(--primary)">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></div>
+            <div><div class="card-lab">今日请求</div><div class="card-num" id="ov-req">-</div><div class="card-sub">跨渠道统计</div></div></div>
+          <div class="card"><div class="card-ico" style="background:#f0eaff;color:#7b5cf0">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg></div>
+            <div><div class="card-lab">今日 Token</div><div class="card-num" id="ov-tok">-</div><div class="card-sub">输入 + 输出</div></div></div>
+        </div>
+        <div class="charts">
+          <div class="panel" style="margin-bottom:0"><h3>近 7 日请求</h3>
+            <canvas id="chart-daily" width="640" height="200" style="width:100%;height:200px"></canvas></div>
+          <div class="panel" style="margin-bottom:0"><h3>模型用量分布</h3>
+            <div class="donut-wrap">
+              <canvas id="chart-donut" width="170" height="170"></canvas>
+              <div id="donut-legend"></div>
+            </div></div>
+        </div>
+        <div class="panel" style="margin-top:18px"><h3>最近请求 <a class="more" onclick="goPage('logs')">查看全部 →</a></h3>
+          <div id="ov-recent"></div></div>
+        <div class="panel">
+          <div class="panel-head"><h3>用量分析（按维度聚合）</h3>
+            <button class="btn small" id="btn-export-csv">导出日志 CSV</button></div>
+          <div class="ptabs" id="usage-dims" style="margin-bottom:12px">
+            <span class="ptab active" onclick="S.usageDim='model';renderUsageAnalysis()">按模型</span>
+            <span class="ptab" onclick="S.usageDim='channel';renderUsageAnalysis()">按渠道</span>
+            <span class="ptab" onclick="S.usageDim='token';renderUsageAnalysis()">按令牌</span>
+          </div>
+          <div id="usage-table"></div>
+        </div>
+      </section>
+
+      <!-- 模型价格 -->
+      <section class="page hidden" id="page-pricing">
+        <div class="panel">
+          <h3>模型价格（倍率计费）</h3>
+          <p class="hint">计费口径：每百万 Token = 倍率 × 10,000 额度（1 额度 = 100 tokens）。
+            未自定义的模型按内置默认倍率计费，点击「调整倍率」可覆盖。</p>
+          <div class="ptabs" id="pricing-tabs"></div>
+          <div id="pricing-table"></div>
+        </div>
+      </section>
+
+      <!-- 令牌 -->
+      <section class="page hidden" id="page-tokens">
+        <div class="panel">
+          <div class="panel-head"><h3>访问令牌</h3><button class="btn primary" id="btn-add-token">＋ 添加令牌</button></div>
+          <p class="hint">令牌是客户端访问中转站的凭证（sk- 开头）。额度属于站点账户，所有令牌共享同一额度池。</p>
+          <div id="token-table"></div>
+        </div>
+      </section>
+
+      <!-- Playground -->
+      <section class="page hidden" id="page-playground">
+        <div class="panel">
+          <h3>多模型并排对比（Playground）</h3>
+          <p class="hint">同一段 Prompt 并发发送给最多 4 个模型，流式输出并排对比（响应头透出实际服务渠道与尝试次数）。请求走你自己的令牌，**正常计费并写入使用明细**。AI 生成内容可能不准确，请甄别使用。</p>
+          <div class="row2">
+            <div>
+              <label>使用令牌（自动读取你的 Key）</label>
+              <select id="pg-token"></select>
+            </div>
+            <div>
+              <label>选择模型（2-4 个）</label>
+              <div id="pg-models" style="max-height:150px;overflow:auto;border:1px solid var(--line);border-radius:9px;padding:8px 10px"></div>
+            </div>
+          </div>
+          <label>Prompt（同一段话发给所有选中模型）</label>
+          <textarea id="pg-prompt" rows="3" placeholder="例如：用一句话解释什么是 API 网关"></textarea>
+          <div style="margin-top:14px;display:flex;gap:10px;align-items:center">
+            <button class="btn primary" id="btn-pg-send">并排发送</button>
+            <span class="muted" style="font-size:12px">共 <span id="pg-count">0</span> 路 · 每路可单独停止</span>
+          </div>
+        </div>
+        <div class="pg-grid" id="pg-panels"></div>
+      </section>
+
+      <!-- 兑换码 -->
+      <section class="page hidden" id="page-redeem">
+        <div class="panel">
+          <h3>兑换码充值</h3>
+          <p class="hint">输入兑换码为你的账户充值额度（管理员生成的卡密）。</p>
+          <div class="redeem-row">
+            <input id="redeem-code" class="mono" placeholder="XXXXXX-XXXXXX-XXXXXX" />
+            <button class="btn primary" id="btn-redeem">兑 换</button>
+          </div>
+        </div>
+        <div class="panel" id="redeem-admin-panel">
+          <h3>生成兑换码（管理）</h3>
+          <div class="redeem-row" style="margin-bottom:14px">
+            <input id="gen-amount" type="number" min="1" placeholder="每张额度（如 10000）" />
+            <input id="gen-count" type="number" min="1" max="100" value="1" placeholder="数量" style="width:110px" />
+            <button class="btn primary" id="btn-gen">生 成</button>
+          </div>
+          <div id="redemption-table"></div>
+        </div>
+      </section>
+
+      <!-- 充值 -->
+      <section class="page hidden" id="page-recharge">
+        <div class="panel">
+          <h3>额度充值</h3>
+          <p class="hint">学习版不接真实支付：选择套餐后额度直接到账，用于演示充值流程。真实站点在此接入支付宝 / 微信支付等。</p>
+          <div class="pkgs" id="pkg-list"></div>
+          <h4 style="margin:4px 0 8px;font-size:13.5px">管理员手动充值（选择目标用户）</h4>
+          <div class="redeem-row">
+            <select id="manual-user" style="flex:1"></select>
+            <input id="manual-amount" type="number" min="1" placeholder="额度数量" />
+            <button class="btn primary" id="btn-manual">到 账</button>
+          </div>
+        </div>
+        <div class="panel">
+          <h3>额度流水</h3>
+          <div id="quota-log-table"></div>
+        </div>
+      </section>
+
+      <!-- 使用明细 -->
+      <section class="page hidden" id="page-logs">
+        <div class="panel">
+          <div class="panel-head"><h3>使用明细</h3><button class="btn danger small" id="btn-clear-logs">清空日志</button></div>
+          <div class="filters">
+            <input id="log-filter-model" placeholder="按模型名筛选" />
+            <select id="log-filter-status"><option value="">全部状态</option><option value="ok">成功</option><option value="err">失败</option></select>
+            <span class="muted" id="log-count"></span>
+          </div>
+          <div id="logs-table"></div>
+          <div class="pager" id="logs-pager"></div>
+        </div>
+      </section>
+
+      <!-- 渠道管理 -->
+      <section class="page hidden" id="page-channels">
+        <div class="panel">
+          <div class="panel-head"><h3>渠道管理</h3><button class="btn primary" id="btn-add-channel">＋ 添加渠道</button></div>
+          <p class="hint">渠道 = 一个上游平台账号（BaseURL + API Key + 模型列表）。同一模型可配置多个渠道，网关自动轮询并在失败时故障转移。</p>
+          <div id="channel-table"></div>
+        </div>
+      </section>
+
+      <!-- 路由策略 -->
+      <section class="page hidden" id="page-policies">
+        <div class="panel">
+          <h3>命名路由策略（policy/xxx）</h3>
+          <p class="hint">把「主链 + 重试 + fallback 链」保存为命名策略，客户端用 <code class="mono">model: "policy/策略名"</code> 一行接入。
+            类型：<b>failover</b>（按顺序依次尝试，失败转下一步）与 <b>weighted</b>（按权重随机选择入口，失败再按序回退）。
+            策略会出现在 /v1/models 的模型列表中，响应头会透出 <code class="mono">X-Provider-Served</code> 与 <code class="mono">X-Gateway-Attempts</code>。</p>
+          <div class="row2">
+            <div><label>策略名（只允许字母/数字/_-，如 prod-chain）</label><input id="pl-name" class="mono" placeholder="prod-chain" /></div>
+            <div><label>策略类型</label><select id="pl-type"><option value="failover">failover 顺序回退</option><option value="weighted">weighted 权重负载</option></select></div>
+          </div>
+          <label>步骤（每行：模型名 [权重]；failover 忽略权重）</label>
+          <textarea id="pl-steps" rows="4" class="mono" placeholder="mock-gpt-4o 3&#10;mock-gpt-4o-mini 1"></textarea>
+          <div style="margin-top:14px;display:flex;gap:10px;align-items:center">
+            <button class="btn primary" id="btn-save-policy">保存策略</button>
+            <span class="muted" style="font-size:12.5px" id="pl-hint"></span>
+          </div>
+          <datalist id="pl-model-list"></datalist>
+        </div>
+        <div class="panel">
+          <h3>策略列表</h3>
+          <div id="policy-table"></div>
+        </div>
+      </section>
+
+      <!-- 用户管理 -->
+      <section class="page hidden" id="page-users">
+        <div class="panel">
+          <h3>创建用户</h3>
+          <p class="hint">管理员直接开户（也可用「邀请码」页生成注册码，让用户自助注册）。新用户初始额度默认为站点配置值。</p>
+          <div class="row2">
+            <div><label>用户名（2-24 位字母/数字/_-）</label><input id="u-username" class="mono" placeholder="例如 alice" /></div>
+            <div><label>初始密码（至少 6 位）</label><input id="u-password" type="password" /></div>
+          </div>
+          <div class="row2">
+            <div><label>初始额度（空 = 默认）</label><input id="u-quota" type="number" min="0" placeholder="默认 1000" /></div>
+            <div><label>角色</label><select id="u-role"><option value="user">普通用户</option><option value="admin">管理员</option></select></div>
+          </div>
+          <div style="margin-top:14px"><button class="btn primary" id="btn-create-user">创建用户</button></div>
+        </div>
+        <div class="panel">
+          <h3>用户列表</h3>
+          <div id="user-table"></div>
+        </div>
+      </section>
+
+      <!-- 邀请码 -->
+      <section class="page hidden" id="page-invites">
+        <div class="panel">
+          <h3>生成邀请码</h3>
+          <p class="hint">把邀请码发给朋友，对方在登录页「使用邀请码注册」即可自助开户。邀请码一次性使用。</p>
+          <div class="redeem-row">
+            <input id="iv-count" type="number" min="1" max="50" value="3" style="width:110px" placeholder="数量" />
+            <button class="btn primary" id="btn-gen-invites">生 成</button>
+          </div>
+          <div id="invite-new-list" style="margin-top:12px"></div>
+        </div>
+        <div class="panel">
+          <h3>邀请码列表</h3>
+          <div id="invite-table"></div>
+        </div>
+      </section>
+
+      <!-- 使用文档 -->
+      <section class="page hidden" id="page-docs">
+        <div class="panel">
+          <h3>统一入口地址</h3>
+          <code class="block" id="gateway-base"></code>
+          <p class="muted" style="font-size:12.5px">任何支持 OpenAI 格式的客户端（NextChat、Chatbox、Cherry Studio、OpenAI SDK、Cursor 等）把 Base URL 指向这里、API Key 填中转站令牌即可。</p>
+        </div>
+        <div class="panel">
+          <h3>调用示例</h3>
+          <label>选择令牌</label><select id="guide-token" style="margin-bottom:12px"></select>
+          <label>curl（命令行）</label><code class="block" id="code-curl"></code>
+          <label>Python（openai 库）</label><code class="block" id="code-python"></code>
+          <label>Node.js（openai 库）</label><code class="block" id="code-node"></code>
+        </div>
+        <div class="panel">
+          <h3>第三方接入指南</h3>
+          <p class="hint">把 Base URL 与令牌 Key 填入下列工具即可接入全部已配置模型。</p>
+          <div class="guide-tabs" id="guide-tabs"></div>
+          <div class="guide-steps" id="guide-steps"></div>
+        </div>
+        <div class="panel">
+          <h3>在线体验</h3>
+          <div class="row2">
+            <div><label>令牌 Key</label><input id="try-key" class="mono" placeholder="sk-..." /></div>
+            <div><label>模型</label><input id="try-model" class="mono" placeholder="例如 deepseek-chat" list="try-model-list" /><datalist id="try-model-list"></datalist></div>
+          </div>
+          <label>消息内容</label><input id="try-msg" value="你好，请介绍一下你自己" />
+          <div style="margin-top:12px"><button class="btn primary" id="btn-try">发 送</button></div>
+          <div id="chat-out" class="muted">回复将显示在这里…</div>
+        </div>
+        <div class="panel">
+          <h3>没有真实 Key 也想玩？</h3>
+          <p class="hint" style="margin:0">在项目目录运行 <code class="mono">node mock-upstream.js</code> 启动本地假服务，然后在「渠道管理」添加：Base URL 填 <code class="mono">http://127.0.0.1:11434/v1</code>、类型 openai、Key 随意、模型填 <code class="mono">mock-gpt-4o</code>，全链路即可跑通。</p>
+        </div>
+      </section>
+
+      <!-- 设置 -->
+      <section class="page hidden" id="page-settings">
+        <div class="panel" id="settings-site-panel">
+          <h3>站点设置</h3>
+          <div class="row2">
+            <div><label>站点名称（显示在侧边栏与登录页）</label><input id="set-sitename" /></div>
+            <div><label>&nbsp;</label><button class="btn primary" id="btn-save-sitename" style="margin-top:12px">保存</button></div>
+          </div>
+        </div>
+        <div class="panel">
+          <h3>修改我的密码</h3>
+          <div class="row2">
+            <div><label>原密码</label><input id="pwd-old" type="password" /></div>
+            <div><label>新密码</label><input id="pwd-new" type="password" /></div>
+          </div>
+          <div style="margin-top:14px"><button class="btn primary" id="btn-save-pwd">修改密码</button></div>
+        </div>
+        <div class="panel" id="settings-data-panel">
+          <h3>数据管理</h3>
+          <p class="hint">渠道、令牌、日志、用户等数据保存在本地 <code class="mono">data/store.json</code>，平台 API Key 以明文存放，请勿外传该文件。</p>
+          <button class="btn danger" id="btn-clear-logs2">清空全部日志</button>
+        </div>
+        <div class="panel">
+          <h3>关于</h3>
+          <p class="hint" style="margin:0">本界面参考 New-API 用户控制台风格设计（如 key.wenwen-ai.com / APIPro 等中转站）。
+            完整说明见项目 <code class="mono">README.md</code>；生产部署参考 <code class="mono">deploy/docker-compose.newapi.yml</code>。
+            本项目仅供个人学习使用。</p>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- ===================== 弹窗 ===================== -->
+<div class="modal-mask hidden" id="modal-token-add"><div class="modal">
+  <div class="modal-head"><h3 id="token-modal-title">添加令牌</h3><button class="modal-x" onclick="closeModal('modal-token-add')">✕</button></div>
+  <div class="modal-body">
+    <label>令牌名称</label><input id="tk-name" placeholder="例如：NextChat / 我的脚本" />
+    <label>备注（可选）</label><input id="tk-note" placeholder="" />
+    <label id="tk-channels-label">限制可用渠道（不勾选 = 全部渠道可用）</label>
+    <div id="tk-channels" style="max-height:140px;overflow:auto;border:1px solid var(--line);border-radius:9px;padding:6px 10px"></div>
+    <div class="row2">
+      <div><label>额度上限（空 = 不限）</label><input id="tk-limit" type="number" min="0" placeholder="如 1000" /></div>
+      <div><label>重置周期</label><select id="tk-period"><option value="none">不重置（累计）</option><option value="daily">每日</option><option value="weekly">每周</option><option value="monthly">每月</option></select></div>
+    </div>
+    <div class="row2">
+      <div><label>RPM 限流（每分钟请求数，空 = 不限）</label><input id="tk-rpm" type="number" min="1" placeholder="如 20" /></div>
+      <div><label>TPM 限流（每分钟 Token 数，空 = 不限）</label><input id="tk-tpm" type="number" min="1" placeholder="如 100000" /></div>
+    </div>
+    <label>过期时间（空 = 永不过期）</label><input id="tk-expires" type="datetime-local" />
+    <div class="modal-foot"><button class="btn" onclick="closeModal('modal-token-add')">取消</button><button class="btn primary" id="btn-save-token">保存</button></div>
+  </div>
+</div></div>
+
+<div class="modal-mask hidden" id="modal-token-created"><div class="modal">
+  <div class="modal-head"><h3>令牌创建成功</h3><button class="modal-x" onclick="closeModal('modal-token-created')">✕</button></div>
+  <div class="modal-body">
+    <p class="muted" style="margin:0">请立即保存这个 Key（仅显示一次）：</p>
+    <div class="key-box"><code id="new-token-key" class="mono"></code><button class="btn small" id="btn-copy-newkey">复制</button></div>
+    <div class="warn">⚠ 关闭本窗口后将无法再次查看完整 Key。泄露后请在令牌列表停用并重新创建。</div>
+    <div class="modal-foot"><button class="btn primary" onclick="closeModal('modal-token-created')">我已保存</button></div>
+  </div>
+</div></div>
+
+<div class="modal-mask hidden" id="modal-channel"><div class="modal">
+  <div class="modal-head"><h3 id="channel-modal-title">添加渠道</h3><button class="modal-x" onclick="closeModal('modal-channel')">✕</button></div>
+  <div class="modal-body">
+    <label>平台预设</label><select id="ch-preset"></select>
+    <div class="row2">
+      <div><label>渠道名称</label><input id="ch-name" placeholder="例如：DeepSeek 官方" /></div>
+      <div><label>接口类型</label><select id="ch-type"><option value="openai">openai（OpenAI 兼容协议）</option><option value="ollama">ollama（本地模型，无需 Key）</option></select></div>
+    </div>
+    <label>Base URL（以 /v1 结尾）</label><input id="ch-baseurl" class="mono" placeholder="https://api.deepseek.com/v1" />
+    <label>API Key（仅保存在本地数据文件）</label><input id="ch-apikey" class="mono" type="password" placeholder="sk-..." />
+    <label>模型列表（一行一个，或逗号分隔）</label><textarea id="ch-models" rows="3" placeholder="deepseek-chat&#10;deepseek-reasoner"></textarea>
+    <div class="row2">
+      <div><label>备注（可选）</label><input id="ch-note" /></div>
+      <div><label>启用状态</label><select id="ch-enabled"><option value="1">启用</option><option value="0">停用</option></select></div>
+    </div>
+    <div class="test-result" id="ch-test-result"></div>
+    <div class="modal-foot">
+      <button class="btn" id="btn-test-channel">测试连通性</button>
+      <button class="btn" onclick="closeModal('modal-channel')">取消</button>
+      <button class="btn primary" id="btn-save-channel">保存渠道</button>
+    </div>
+  </div>
+</div></div>
+
+<div class="modal-mask hidden" id="modal-log"><div class="modal" style="width:640px">
+  <div class="modal-head"><h3>请求详情</h3><button class="modal-x" onclick="closeModal('modal-log')">✕</button></div>
+  <div class="modal-body">
+    <div class="ptabs" id="log-tabs" style="margin-bottom:12px">
+      <span class="ptab active" onclick="switchLogTab('info')">概览</span>
+      <span class="ptab" onclick="switchLogTab('req')">请求</span>
+      <span class="ptab" onclick="switchLogTab('res')">响应</span>
+    </div>
+    <div id="log-tab-info"></div>
+    <div id="log-tab-req" class="hidden"><code class="block" id="log-req-preview"></code></div>
+    <div id="log-tab-res" class="hidden"><code class="block" id="log-res-preview"></code></div>
+  </div>
+</div></div>
+
+<div class="modal-mask hidden" id="modal-pricing"><div class="modal">
+  <div class="modal-head"><h3>调整模型倍率</h3><button class="modal-x" onclick="closeModal('modal-pricing')">✕</button></div>
+  <div class="modal-body">
+    <label>模型</label><input id="pr-model" class="mono" readonly />
+    <div class="row2">
+      <div><label>输入倍率</label><input id="pr-input" type="number" min="0" step="0.01" /></div>
+      <div><label>输出倍率</label><input id="pr-output" type="number" min="0" step="0.01" /></div>
+    </div>
+    <p class="hint" style="margin:12px 0 0">每百万 Token 消耗 = 倍率 × 10,000 额度（1 额度 = 100 tokens）。</p>
+    <div class="modal-foot"><button class="btn" onclick="closeModal('modal-pricing')">取消</button><button class="btn primary" id="btn-save-pricing">保存</button></div>
+  </div>
+</div></div>
+
+<div class="cmdk-mask hidden" id="cmdk">
+  <div class="cmdk-box">
+    <input id="cmdk-input" placeholder="搜索页面 / 渠道 / 令牌 / 策略 / 模型…（↑↓ 选择，Enter 跳转，Esc 关闭）" />
+    <div class="cmdk-list" id="cmdk-list"></div>
+    <div class="cmdk-foot"><span>⌘K / Ctrl+K 打开</span><span>↑↓ 移动</span><span>Enter 执行</span><span>Esc 关闭</span></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const S = { data: null, page: 'overview', pricingTab: 'all', logPage: 0, logFilter: { model: '', status: '' }, editChannelId: null, editModel: null, editTokenId: null, usageDim: 'model' };
+const PAGE_SIZE = 20;
+
+/* ---------------- 工具 ---------------- */
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nf = (n) => Number(n || 0).toLocaleString('zh-CN');
+const tk = (n) => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(n);
+const fmtTime = (iso) => { const d = new Date(iso); const p = (x) => String(x).padStart(2, '0'); return `${d.getMonth() + 1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; };
+
+function toast(msg, ok = true) {
+  const t = $('toast'); t.textContent = (ok ? '✓ ' : '✗ ') + msg;
+  t.className = 'toast ' + (ok ? 'ok' : 'err'); t.style.display = 'block';
+  clearTimeout(t._h); t._h = setTimeout(() => (t.style.display = 'none'), 2600);
+}
+
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; }
+  catch {
+    const ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); return true; } catch { return false; }
+    finally { document.body.removeChild(ta); }
+  }
+}
+
+async function api(path, body) {
+  const res = await fetch(path, {
+    method: body === undefined ? 'GET' : 'POST',
+    headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  let data = null;
+  try { data = await res.json(); } catch { /* 空响应 */ }
+  if (res.status === 401 && path !== '/admin/api/login') { setLogged(false); throw new Error('会话已过期'); }
+  return { status: res.status, data };
+}
+
+/* ---------------- 登录 / 会话 ---------------- */
+function setLogged(v) {
+  $('login-screen').classList.toggle('hidden', v);
+  $('app').classList.toggle('hidden', !v);
+}
+$('btn-login').onclick = async () => {
+  const username = $('login-user').value.trim();
+  if (!username) return ($('login-err').textContent = '请输入用户名');
+  const { status, data } = await api('/admin/api/login', { username, password: $('login-pwd').value });
+  if (status === 200) { $('login-pwd').value = ''; $('login-err').textContent = ''; setLogged(true); await load(); }
+  else $('login-err').textContent = (data && data.error) || '登录失败';
+};
+$('login-pwd').onkeydown = (e) => { if (e.key === 'Enter') $('btn-login').click(); };
+$('login-user').onkeydown = (e) => { if (e.key === 'Enter') $('btn-login').click(); };
+$('btn-logout').onclick = () => { document.cookie = 'gwsess=; Max-Age=0; Path=/'; setLogged(false); };
+$('btn-user').onclick = (e) => { e.stopPropagation(); $('user-menu').classList.toggle('hidden'); };
+document.addEventListener('click', () => $('user-menu').classList.add('hidden'));
+$('btn-refresh').onclick = () => load();
+$('quota-badge').onclick = () => goPage('redeem');
+
+/* ---- 注册视图切换 ---- */
+$('link-register').onclick = () => {
+  $('login-form').classList.add('hidden');
+  $('register-form').classList.remove('hidden');
+  $('login-err').textContent = '';
+};
+$('link-back-login').onclick = () => {
+  $('register-form').classList.add('hidden');
+  $('login-form').classList.remove('hidden');
+};
+$('btn-register').onclick = async () => {
+  const username = $('reg-user').value.trim();
+  const password = $('reg-pwd').value;
+  const password2 = $('reg-pwd2').value;
+  const inviteCode = $('reg-invite').value.trim();
+  if (!username) return ($('reg-err').textContent = '请输入用户名');
+  if (password.length < 6) return ($('reg-err').textContent = '密码至少 6 位');
+  if (password !== password2) return ($('reg-err').textContent = '两次输入的密码不一致');
+  if (!inviteCode) return ($('reg-err').textContent = '请输入邀请码');
+  const res = await fetch('/api/auth/register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password, inviteCode }),
+  });
+  const data = await res.json().catch(() => null);
+  if (res.status === 200) {
+    ['reg-user', 'reg-pwd', 'reg-pwd2', 'reg-invite'].forEach((i) => ($(i).value = ''));
+    $('reg-err').textContent = '';
+    setLogged(true);
+    await load();
+  } else {
+    $('reg-err').textContent = (data && data.error) || '注册失败';
+  }
+};
+
+/* ---------------- 导航 ---------------- */
+const NAV = [
+  { id: 'overview', label: '概览', admin: false, svg: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>' },
+  { id: 'pricing', label: '模型价格', admin: false, svg: '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5"/>' },
+  { id: 'tokens', label: '令牌', admin: false, svg: '<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/>' },
+  { id: 'playground', label: 'Playground', admin: false, svg: '<path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/>' },
+  { id: 'redeem', label: '兑换码', admin: false, svg: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/>' },
+  { id: 'recharge', label: '充值管理', admin: true, svg: '<path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/>' },
+  { id: 'logs', label: '使用明细', admin: false, svg: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/>' },
+  { id: 'channels', label: '渠道管理', admin: true, svg: '<rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/>' },
+  { id: 'policies', label: '路由策略', admin: true, svg: '<path d="M16 3h1a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-1"/><path d="M8 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h1"/><path d="M12 8v8"/><path d="m9 11 3-3 3 3"/>' },
+  { id: 'users', label: '用户管理', admin: true, svg: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>' },
+  { id: 'invites', label: '邀请码', admin: true, svg: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 12h6"/>' },
+  { id: 'docs', label: '使用文档', admin: false, svg: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>' },
+  { id: 'settings', label: '设置', admin: false, svg: '<line x1="21" y1="4" x2="14" y2="4"/><line x1="10" y1="4" x2="3" y2="4"/><line x1="21" y1="12" x2="12" y2="12"/><line x1="8" y1="12" x2="3" y2="12"/><line x1="21" y1="20" x2="16" y2="20"/><line x1="12" y1="20" x2="3" y2="20"/><line x1="14" y1="2" x2="14" y2="6"/><line x1="8" y1="10" x2="8" y2="14"/><line x1="16" y1="18" x2="16" y2="22"/>' },
+];
+const TITLES = { overview: '概览', pricing: '模型价格', tokens: '令牌', playground: 'Playground', redeem: '兑换码', recharge: '充值管理', logs: '使用明细', channels: '渠道管理', policies: '路由策略', users: '用户管理', invites: '邀请码', docs: '使用文档', settings: '设置' };
+
+function buildNav() {
+  const isAdmin = S.data && S.data.me && S.data.me.role === 'admin';
+  $('nav').innerHTML = NAV.filter((n) => !n.admin || isAdmin).map((n) => `<a data-page="${n.id}">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${n.svg}</svg>${n.label}</a>`).join('');
+  document.querySelectorAll('nav a').forEach((a) => {
+    a.onclick = () => goPage(a.dataset.page);
+  });
+}
+
+function goPage(id) {
+  const isAdmin = S.data && S.data.me && S.data.me.role === 'admin';
+  if (!isAdmin && ['recharge', 'channels', 'policies', 'users', 'invites'].includes(id)) id = 'overview';
+  S.page = id;
+  document.querySelectorAll('nav a').forEach((a) => a.classList.toggle('active', a.dataset.page === id));
+  document.querySelectorAll('section.page').forEach((s) => s.classList.toggle('hidden', s.id !== 'page-' + id));
+  $('page-title').textContent = TITLES[id] || '';
+  if (id === 'overview') drawCharts();
+  main.scrollTo({ top: 0 });
+}
+const main = document.querySelector('main');
+
+/* ---------------- 数据加载 ---------------- */
+async function load() {
+  skeletonOn();
+  const { status, data } = await api('/admin/api/overview');
+  if (status !== 200) return;
+  S.data = data;
+  $('sidebar-site-name').textContent = data.siteName;
+  $('login-site-name').textContent = data.siteName;
+  $('quota-num').textContent = nf(data.quota);
+  if (data.me) {
+    $('menu-username').textContent = data.me.username + (data.me.role === 'admin' ? '（管理员）' : '');
+  }
+  buildNav();
+  // 非管理员回到概览（防止停留在无权页面）
+  const isAdmin = data.me && data.me.role === 'admin';
+  if (!isAdmin && ['recharge', 'channels', 'policies', 'users', 'invites'].includes(S.page)) S.page = 'overview';
+  $('settings-site-panel').style.display = isAdmin ? '' : 'none';
+  $('settings-data-panel').style.display = isAdmin ? '' : 'none';
+  renderOverview(); renderPricing(); renderTokens(); renderRedeem(); renderRecharge(); renderLogs(); renderChannels(); renderPolicies(); renderDocs();
+  renderPlayground();
+  renderUsers(); renderInvites();
+  renderUsageAnalysis();
+}
+
+/* ---------------- 概览 ---------------- */
+function renderOverview() {
+  const d = S.data;
+  const isAdmin = d.me && d.me.role === 'admin';
+  $('ov-quota').textContent = nf(d.quota);
+  $('ov-quota-today').textContent = nf(d.quotaUsedToday);
+  const burnPct = Math.min(100, Math.round(d.quotaUsedToday / Math.max(1, d.quotaUsedToday + d.quota) * 100));
+  $('ov-burn').style.width = burnPct + '%';
+  $('ov-burn').parentElement.title = `今日已消耗 ${nf(d.quotaUsedToday)} 额度（今日燃烧占比 ${burnPct}%）`;
+  if (isAdmin) {
+    $('ov-req').textContent = nf(d.counters.requests);
+    $('ov-tok').textContent = tk(d.counters.promptTokens + d.counters.completionTokens);
+  } else {
+    // 普通用户：从自己的日志聚合今日数据
+    const todayKey = new Date().toISOString().slice(0, 10);
+    let req = 0, tok = 0;
+    for (const l of d.logs) {
+      if (l.time.slice(0, 10) === todayKey) { req += 1; tok += (l.promptTokens || 0) + (l.completionTokens || 0); }
+    }
+    $('ov-req').textContent = nf(req);
+    $('ov-tok').textContent = tk(tok);
+  }
+  $('ov-recent').innerHTML = logsHtml(d.logs.slice(0, 8));
+  $('btn-export-csv').style.display = isAdmin ? '' : 'none';
+  if (S.page === 'overview') drawCharts();
+}
+
+const CHART_COLORS = ['#4f6ef7', '#7b5cf0', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#14b8a6'];
+
+function drawCharts() {
+  const d = S.data; if (!d) return;
+  // 近 7 日请求柱状图
+  const cv = $('chart-daily');
+  const ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height, padL = 34, padB = 24, padT = 14;
+  ctx.clearRect(0, 0, W, H);
+  const days = d.dailyStats;
+  const maxReq = Math.max(1, ...days.map((x) => x.requests));
+  const bw = Math.min(46, (W - padL - 12) / days.length - 10);
+  const gap = (W - padL - 12) / days.length;
+  // 网格
+  ctx.strokeStyle = '#eef0f5'; ctx.fillStyle = '#9aa0b4'; ctx.font = '10px sans-serif'; ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = padT + ((H - padT - padB) * i) / 4;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - 8, y); ctx.stroke();
+    const val = Math.round(maxReq * (1 - i / 4));
+    ctx.fillText(String(val), 6, y + 3);
+  }
+  days.forEach((day, i) => {
+    const x = padL + 6 + i * gap + (gap - bw) / 2;
+    const hOk = ((day.requests - day.errors) / maxReq) * (H - padT - padB);
+    const hErr = (day.errors / maxReq) * (H - padT - padB);
+    const y0 = H - padB;
+    ctx.fillStyle = '#c7d4fd';
+    ctx.fillRect(x, y0 - hOk - hErr, bw, hOk + hErr);
+    ctx.fillStyle = '#4f6ef7';
+    ctx.fillRect(x, y0 - hOk - hErr, bw, hOk);
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(x, y0 - hErr, bw, hErr);
+    ctx.fillStyle = '#6b7280'; ctx.textAlign = 'center';
+    ctx.fillText(day.label, x + bw / 2, H - 8);
+    ctx.fillStyle = '#1f2330';
+    ctx.fillText(String(day.requests), x + bw / 2, y0 - hOk - hErr - 5);
+  });
+  // 模型分布环形图
+  const dc = $('chart-donut');
+  const dctx = dc.getContext('2d');
+  dctx.clearRect(0, 0, dc.width, dc.height);
+  const byModel = {};
+  d.logs.forEach((l) => { const k = l.model || '未知'; byModel[k] = (byModel[k] || 0) + 1; });
+  const entries = Object.entries(byModel).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const other = Object.entries(byModel).slice(6).reduce((s, e) => s + e[1], 0);
+  if (other) entries.push(['其他', other]);
+  const total = entries.reduce((s, e) => s + e[1], 0);
+  const cx = dc.width / 2, cy = dc.height / 2, R = 66, r = 40;
+  if (total === 0) {
+    dctx.fillStyle = '#eef0f5';
+    dctx.beginPath(); dctx.arc(cx, cy, R, 0, Math.PI * 2); dctx.fill();
+    dctx.fillStyle = '#aab0c2'; dctx.font = '11px sans-serif'; dctx.textAlign = 'center';
+    dctx.fillText('暂无数据', cx, cy + 3);
+    $('donut-legend').innerHTML = '';
+    return;
+  }
+  let ang = -Math.PI / 2;
+  entries.forEach((e, i) => {
+    const a = (e[1] / total) * Math.PI * 2;
+    dctx.beginPath(); dctx.moveTo(cx, cy);
+    dctx.arc(cx, cy, R, ang, ang + a); dctx.closePath();
+    dctx.fillStyle = CHART_COLORS[i % CHART_COLORS.length]; dctx.fill();
+    ang += a;
+  });
+  dctx.beginPath(); dctx.arc(cx, cy, r, 0, Math.PI * 2); dctx.fillStyle = '#ffffff'; dctx.fill();
+  dctx.fillStyle = '#1f2330'; dctx.font = 'bold 15px sans-serif'; dctx.textAlign = 'center';
+  dctx.fillText(String(total), cx, cy + 2);
+  dctx.fillStyle = '#9aa0b4'; dctx.font = '10px sans-serif';
+  dctx.fillText('请求数', cx, cy + 14);
+  $('donut-legend').innerHTML = entries.map((e, i) =>
+    `<div class="legend-item"><span class="legend-dot" style="background:${CHART_COLORS[i % CHART_COLORS.length]}"></span>${esc(e[0])} · ${e[1]}</div>`).join('');
+}
+
+/* ---------------- 日志表格（复用） ---------------- */
+function logsHtml(logs) {
+  if (!logs.length) return '<div class="empty">暂无日志</div>';
+  return `<table><thead><tr><th>时间</th><th>令牌</th><th>模型</th><th>渠道</th><th>状态</th><th>耗时</th><th>Tokens</th><th>费用</th></tr></thead><tbody>` +
+    logs.map((l) => `<tr>
+      <td class="mono">${fmtTime(l.time)}</td>
+      <td>${esc(l.tokenName || '-')}</td>
+      <td class="mono">${esc(l.model || '-')}</td>
+      <td>${esc(l.channelName || '-')}</td>
+      <td>${l.ok ? '<span class="badge ok">✓ 成功</span>' : '<span class="badge err">✗ 失败 ' + (l.status || 'ERR') + '</span>'}</td>
+      <td class="mono">${l.latencyMs}ms</td>
+      <td class="mono">${nf((l.promptTokens || 0) + (l.completionTokens || 0))}</td>
+      <td class="mono">${nf(l.cost || 0)} 额度</td>
+    </tr>`).join('') + '</tbody></table>';
+}
+
+/* ---------------- 模型价格 ---------------- */
+function renderPricing() {
+  const d = S.data;
+  const tabs = [{ id: 'all', label: '全部模型' }].concat(d.channels.map((c) => ({ id: c.id, label: c.name })));
+  if (!tabs.some((t) => t.id === S.pricingTab)) S.pricingTab = 'all';
+  $('pricing-tabs').innerHTML = tabs.map((t) =>
+    `<span class="ptab ${t.id === S.pricingTab ? 'active' : ''}" onclick="S.pricingTab='${t.id}';renderPricing()">${esc(t.label)}</span>`).join('');
+
+  const rows = [];
+  const seen = new Set();
+  for (const c of d.channels) {
+    if (!c.enabled || (S.pricingTab !== 'all' && c.id !== S.pricingTab)) continue;
+    for (const m of c.models) {
+      if (seen.has(m)) continue;
+      seen.add(m);
+      const def = d.defaultPricing[m];
+      const custom = d.pricing[m];
+      const ir = custom ? custom.inputRatio : (def ? def.input : 1);
+      const or = custom ? custom.outputRatio : (def ? def.output : 1);
+      rows.push({ model: m, channel: c.name, ir, or, custom: Boolean(custom) });
+    }
+  }
+  rows.sort((a, b) => a.model.localeCompare(b.model));
+  $('pricing-table').innerHTML = rows.length
+    ? `<table><thead><tr><th>模型</th><th>所属渠道</th><th>输入倍率</th><th>输出倍率</th><th>输入（额度/百万Token）</th><th>输出（额度/百万Token）</th><th>定价</th><th>操作</th></tr></thead><tbody>` +
+      rows.map((r) => `<tr>
+        <td class="mono"><b>${esc(r.model)}</b></td>
+        <td>${esc(r.channel)}</td>
+        <td class="mono">× ${r.ir}</td>
+        <td class="mono">× ${r.or}</td>
+        <td class="mono">${nf(Math.round(r.ir * 10000))}</td>
+        <td class="mono">${nf(Math.round(r.or * 10000))}</td>
+        <td>${r.custom ? '<span class="badge warn">自定义</span>' : '<span class="chip gray">默认</span>'}</td>
+        <td><button class="btn small" onclick="editPricing('${esc(r.model).replace(/'/g, "\\'")}')">调整倍率</button></td>
+      </tr>`).join('') + '</tbody></table>'
+    : '<div class="empty">当前筛选下没有模型，请先在「渠道管理」添加渠道</div>';
+}
+
+function editPricing(model) {
+  const d = S.data;
+  const custom = d.pricing[model];
+  const def = d.defaultPricing[model] || { input: 1, output: 1 };
+  S.editModel = model;
+  $('pr-model').value = model;
+  $('pr-input').value = custom ? custom.inputRatio : def.input;
+  $('pr-output').value = custom ? custom.outputRatio : def.output;
+  openModal('modal-pricing');
+}
+$('btn-save-pricing').onclick = async () => {
+  const { status, data } = await api('/admin/api/pricing', {
+    action: 'set', model: S.editModel,
+    inputRatio: parseFloat($('pr-input').value), outputRatio: parseFloat($('pr-output').value),
+  });
+  if (status === 200) { toast('倍率已保存'); closeModal('modal-pricing'); await load(); }
+  else toast(data.error || '保存失败', false);
+};
+
+/* ---------------- 令牌 ---------------- */
+const PERIOD_LABEL = { none: '不重置', daily: '每日', weekly: '每周', monthly: '每月' };
+
+function renderTokens() {
+  const d = S.data;
+  const stat = (id) => d.tokenStats.find((x) => x.id === id) || { requests: 0, tokensUsed: 0, quotaUsed: 0, limitUsed: 0, quotaLimit: null, resetPeriod: 'none', expiresAt: null, expired: false };
+  const rows = d.tokens.map((t) => {
+    const st = stat(t.id);
+    const limitTxt = st.quotaLimit == null
+      ? '<span class="muted">不限</span>'
+      : `<div style="max-width:130px"><div style="display:flex;justify-content:space-between;font-size:12px"><span class="mono">${nf(st.limitUsed)}/${nf(st.quotaLimit)}</span><span class="muted">${PERIOD_LABEL[st.resetPeriod] || ''}</span></div>` +
+        `<div style="height:5px;background:var(--line);border-radius:3px;margin-top:4px"><div style="height:100%;width:${Math.min(100, Math.round(st.limitUsed / st.quotaLimit * 100))}%;background:${st.limitUsed >= st.quotaLimit ? 'var(--red)' : 'var(--primary)'};border-radius:3px"></div></div></div>`;
+    const expiresTxt = st.expired
+      ? '<span class="badge err">已过期</span>'
+      : st.expiresAt ? `<span class="mono" style="font-size:12px">${st.expiresAt.slice(0, 16).replace('T', ' ')}</span>` : '<span class="muted">永久</span>';
+    return `<tr>
+      <td><b>${esc(t.name)}</b>${t.note ? '<br><span class="muted">' + esc(t.note) + '</span>' : ''}</td>
+      <td class="mono">${esc(t.key)} <button class="copy-btn" title="复制" onclick="copyKey('${t.id}')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></td>
+      <td>${t.channelIds.length ? t.channelIds.map((id) => { const c = d.channels.find((x) => x.id === id); return `<span class="chip">${esc(c ? c.name : id)}</span>`; }).join('') : '<span class="muted">全部渠道</span>'}</td>
+      <td>${limitTxt}</td>
+      <td>${expiresTxt}</td>
+      <td class="mono">${nf(st.requests)}</td>
+      <td>${t.enabled ? '<span class="badge ok">启用</span>' : '<span class="badge err">停用</span>'}</td>
+      <td style="white-space:nowrap">
+        <button class="btn small" onclick="editToken('${t.id}')">编辑</button>
+        <button class="btn small" onclick="toggleToken('${t.id}')">${t.enabled ? '停用' : '启用'}</button>
+        <button class="btn small danger" onclick="delToken('${t.id}')">删除</button>
+      </td>
+    </tr>`;
+  }).join('');
+  $('token-table').innerHTML = rows
+    ? `<table><thead><tr><th>令牌</th><th>Key</th><th>可用渠道</th><th>额度（已用/上限）</th><th>过期时间</th><th>请求数</th><th>状态</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table>`
+    : '<div class="empty">还没有令牌，点击右上角「添加令牌」创建一个吧</div>';
+
+  $('tk-channels').innerHTML = d.channels.map((c) =>
+    `<label style="display:flex;align-items:center;gap:8px;margin:6px 0;font-weight:400;color:var(--text)"><input type="checkbox" value="${c.id}" style="width:auto" /> <span>${esc(c.name)}</span></label>`).join('')
+    || '<span class="muted">请先添加渠道</span>';
+  const sel = $('guide-token'); const prev = sel.value;
+  sel.innerHTML = d.tokens.map((t) => `<option value="${t.id}">${esc(t.name)}（${esc(t.key)}）</option>`).join('') || '<option value="">（还没有令牌）</option>';
+  if (prev) sel.value = prev;
+}
+
+window.copyKey = async function (id) {
+  const { status, data } = await api('/admin/api/token-key?id=' + encodeURIComponent(id));
+  if (status === 200 && await copyText(data.key)) toast('Key 已复制');
+};
+
+function openTokenModal(editId) {
+  S.editTokenId = editId || null;
+  $('token-modal-title').textContent = editId ? '编辑令牌' : '添加令牌';
+  $('tk-name').value = ''; $('tk-note').value = ''; $('tk-limit').value = ''; $('tk-period').value = 'none'; $('tk-expires').value = '';
+  $('tk-rpm').value = ''; $('tk-tpm').value = '';
+  document.querySelectorAll('#tk-channels input').forEach((i) => (i.checked = false));
+  $('tk-channels-label').style.display = editId ? 'none' : '';
+  $('tk-channels').style.display = editId ? 'none' : '';
+  if (editId) {
+    const t = S.data.tokens.find((x) => x.id === editId);
+    if (t) {
+      $('tk-name').value = t.name;
+      $('tk-note').value = t.note || '';
+      $('tk-limit').value = t.quotaLimit == null ? '' : t.quotaLimit;
+      $('tk-period').value = t.resetPeriod || 'none';
+      $('tk-rpm').value = t.rpmLimit == null ? '' : t.rpmLimit;
+      $('tk-tpm').value = t.tpmLimit == null ? '' : t.tpmLimit;
+      if (t.expiresAt) {
+        const d = new Date(t.expiresAt);
+        const p = (x) => String(x).padStart(2, '0');
+        $('tk-expires').value = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+      }
+    }
+  }
+  openModal('modal-token-add');
+}
+
+$('btn-add-token').onclick = () => openTokenModal(null);
+window.editToken = function (id) { openTokenModal(id); };
+
+$('btn-save-token').onclick = async () => {
+  const name = $('tk-name').value.trim();
+  if (!name) return toast('请填写令牌名称', false);
+  const channelIds = [...document.querySelectorAll('#tk-channels input:checked')].map((i) => i.value);
+  const common = {
+    name, note: $('tk-note').value.trim(),
+    quotaLimit: $('tk-limit').value === '' ? null : parseInt($('tk-limit').value, 10),
+    resetPeriod: $('tk-period').value,
+    expiresAt: $('tk-expires').value || null,
+    rpmLimit: $('tk-rpm').value === '' ? null : parseInt($('tk-rpm').value, 10),
+    tpmLimit: $('tk-tpm').value === '' ? null : parseInt($('tk-tpm').value, 10),
+  };
+  if (S.editTokenId) {
+    const { status, data } = await api('/admin/api/tokens', { action: 'update', id: S.editTokenId, ...common });
+    if (status === 200) { toast('令牌已更新'); closeModal('modal-token-add'); await load(); }
+    else toast(data.error || '更新失败', false);
+    return;
+  }
+  const { status, data } = await api('/admin/api/tokens', { action: 'add', ...common, channelIds });
+  if (status !== 200) return toast(data.error || '创建失败', false);
+  closeModal('modal-token-add');
+  $('new-token-key').textContent = data.token.key;
+  openModal('modal-token-created');
+  await load();
+};
+$('btn-copy-newkey').onclick = async () => { if (await copyText($('new-token-key').textContent)) toast('已复制'); };
+
+window.toggleToken = async function (id) { await api('/admin/api/tokens', { action: 'toggle', id }); await load(); };
+window.delToken = async function (id) {
+  if (!confirm('确定删除该令牌？使用它的客户端将立即失效。')) return;
+  await api('/admin/api/tokens', { action: 'delete', id }); await load();
+};
+
+/* ---------------- 兑换码 ---------------- */
+function renderRedeem() {
+  const isAdmin = S.data.me && S.data.me.role === 'admin';
+  $('redeem-admin-panel').style.display = isAdmin ? '' : 'none';
+  const rows = S.data.redemptions.map((r) => `<tr>
+    <td class="mono">${esc(r.code)} <button class="copy-btn" title="复制" onclick="copyText('${esc(r.code)}').then(ok => ok && toast('已复制'))"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></td>
+    <td class="mono">${nf(r.amount)} 额度</td>
+    <td>${r.used ? `<span class="badge warn">已使用 ${fmtTime(r.usedAt)}</span>` : '<span class="badge ok">未使用</span>'}</td>
+    <td>${r.used ? '' : `<button class="btn small danger" onclick="delCode('${r.id}')">删除</button>`}</td>
+  </tr>`).join('');
+  $('redemption-table').innerHTML = rows
+    ? `<table><thead><tr><th>兑换码</th><th>额度</th><th>状态</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table>`
+    : '<div class="empty">还没有兑换码，用上方表单生成一张试试</div>';
+}
+
+$('btn-redeem').onclick = async () => {
+  const code = $('redeem-code').value.trim();
+  if (!code) return toast('请输入兑换码', false);
+  const { status, data } = await api('/admin/api/redeem', { code });
+  if (status === 200) { toast(`兑换成功，到账 ${nf(data.amount)} 额度`); $('redeem-code').value = ''; await load(); }
+  else toast(data.error || '兑换失败', false);
+};
+$('btn-gen').onclick = async () => {
+  const amount = parseInt($('gen-amount').value, 10);
+  const count = parseInt($('gen-count').value, 10) || 1;
+  if (!amount || amount <= 0) return toast('请填写每张额度', false);
+  const { status, data } = await api('/admin/api/redemptions', { action: 'generate', amount, count });
+  if (status === 200) {
+    toast(`已生成 ${data.items.length} 张兑换码`);
+    // 弹出新码便于复制
+    const codes = data.items.map((i) => i.code).join('\n');
+    if (await copyText(codes)) toast('兑换码已复制到剪贴板\n' + codes, true);
+    await load();
+  } else toast(data.error || '生成失败', false);
+};
+window.delCode = async function (id) {
+  if (!confirm('确定删除这张未使用的兑换码？')) return;
+  await api('/admin/api/redemptions', { action: 'delete', id }); await load();
+};
+
+/* ---------------- 充值 ---------------- */
+function renderRecharge() {
+  const isAdmin = S.data.me && S.data.me.role === 'admin';
+  if (!isAdmin) return;
+  const pkgs = [[10000, '基础包'], [50000, '进阶包'], [200000, '专业包'], [1000000, '旗舰包']];
+  $('pkg-list').innerHTML = pkgs.map(([amt, lab]) =>
+    `<div class="pkg" onclick="buyPkg(${amt})"><div class="amt">${nf(amt)}</div><div class="lab">额度 · ${lab}</div></div>`).join('');
+  $('manual-user').innerHTML = S.data.users.map((u) =>
+    `<option value="${u.id}">${esc(u.username)}（${nf(u.quota)} 额度）</option>`).join('');
+  const uname = {};
+  (S.data.users || []).forEach((u) => { uname[u.id] = u.username; });
+  const rows = S.data.quotaLogs.map((l) => `<tr>
+    <td class="mono">${fmtTime(l.time)}</td>
+    <td>${esc(uname[l.userId] || l.userId || '-')}</td>
+    <td>${esc(l.type)}</td>
+    <td class="mono">+${nf(l.amount)} 额度</td>
+    <td class="mono">${esc(l.code || '-')}</td>
+  </tr>`).join('');
+  $('quota-log-table').innerHTML = rows
+    ? `<table><thead><tr><th>时间</th><th>用户</th><th>类型</th><th>金额</th><th>兑换码</th></tr></thead><tbody>${rows}</tbody></table>`
+    : '<div class="empty">暂无充值记录</div>';
+}
+
+window.buyPkg = async function (amt) {
+  const userId = $('manual-user').value;
+  const u = S.data.users.find((x) => x.id === userId);
+  if (!confirm(`学习演示：确认为用户「${u.username}」充值 ${nf(amt)} 额度？（直接到账，无真实支付）`)) return;
+  const { status } = await api('/admin/api/quota', { action: 'add', amount: amt, userId, note: '套餐充值（演示）' });
+  if (status === 200) { toast(`已为「${u.username}」到账 ${nf(amt)} 额度`); await load(); }
+};
+$('btn-manual').onclick = async () => {
+  const amount = parseInt($('manual-amount').value, 10);
+  const userId = $('manual-user').value;
+  if (!amount || amount <= 0) return toast('请填写有效额度', false);
+  const { status } = await api('/admin/api/quota', { action: 'add', amount, userId, note: '管理员手动充值' });
+  if (status === 200) { toast(`已到账 ${nf(amount)} 额度`); $('manual-amount').value = ''; await load(); }
+};
+
+/* ---------------- 使用明细 ---------------- */
+function renderLogs() {
+  const d = S.data;
+  let list = d.logs.filter((l) => {
+    if (S.logFilter.model && !(l.model || '').toLowerCase().includes(S.logFilter.model.toLowerCase())) return false;
+    if (S.logFilter.status === 'ok' && !l.ok) return false;
+    if (S.logFilter.status === 'err' && l.ok) return false;
+    return true;
+  });
+  $('log-count').textContent = `共 ${list.length} 条`;
+  const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+  if (S.logPage >= pages) S.logPage = pages - 1;
+  const start = S.logPage * PAGE_SIZE;
+  const view = list.slice(start, start + PAGE_SIZE);
+  S.logView = view;
+  $('logs-table').innerHTML = view.length
+    ? `<table><thead><tr><th>时间</th><th>令牌</th><th>模型</th><th>渠道</th><th>状态</th><th>耗时</th><th>TTFT</th><th>费用</th></tr></thead><tbody>` +
+      view.map((l, i) => `<tr style="cursor:pointer" onclick="openLogDrawer(${i})">
+        <td class="mono">${fmtTime(l.time)}</td>
+        <td>${esc(l.tokenName || '-')}</td>
+        <td class="mono">${esc(l.model || '-')}${l.policy ? '<br><span class="chip">policy/' + esc(l.policy) + '</span>' : ''}</td>
+        <td>${esc(l.channelName || '-')}</td>
+        <td>${l.ok ? '<span class="badge ok">✓ ' + l.status + '</span>' : '<span class="badge err" title="' + esc(l.error || '') + '">✗ ' + (l.status || 'ERR') + '</span>'}</td>
+        <td class="mono">${l.latencyMs}ms</td>
+        <td class="mono">${l.ttftMs === null || l.ttftMs === undefined ? '-' : l.ttftMs + 'ms'}</td>
+        <td class="mono">${nf(l.cost || 0)} 额度</td>
+      </tr>`).join('') + '</tbody></table>'
+    : '<div class="empty">没有符合条件的日志</div>';
+  $('logs-pager').innerHTML = pages > 1
+    ? `<button class="btn small" ${S.logPage === 0 ? 'disabled' : ''} onclick="S.logPage--;renderLogs()">上一页</button>
+       <span class="muted">${S.logPage + 1} / ${pages}</span>
+       <button class="btn small" ${S.logPage >= pages - 1 ? 'disabled' : ''} onclick="S.logPage++;renderLogs()">下一页</button>`
+    : '';
+}
+$('log-filter-model').oninput = () => { S.logFilter.model = $('log-filter-model').value; S.logPage = 0; renderLogs(); };
+$('log-filter-status').onchange = () => { S.logFilter.status = $('log-filter-status').value; S.logPage = 0; renderLogs(); };
+$('btn-clear-logs').onclick = clearLogs;
+$('btn-clear-logs2').onclick = clearLogs;
+async function clearLogs() {
+  if (!confirm('确定清空全部日志？')) return;
+  await api('/admin/api/clear-logs'); await load();
+}
+
+/* ---------------- 渠道管理 ---------------- */
+function fillPresets() {
+  $('ch-preset').innerHTML = S.data.presets.map((p) =>
+    `<option value="${p.id}">${esc(p.name)} — ${esc(p.baseUrl || '自填')}</option>`).join('');
+}
+function applyPreset() {
+  const p = S.data.presets.find((x) => x.id === $('ch-preset').value);
+  if (!p) return;
+  $('ch-type').value = p.type || 'openai';
+  $('ch-baseurl').value = p.baseUrl || '';
+  $('ch-models').value = (p.models || []).join('\n');
+  $('ch-apikey').placeholder = p.needKey ? 'sk-...' : '无需 Key';
+}
+
+function renderChannels() {
+  fillPresets();
+  const rows = S.data.channels.map((c) => `<tr>
+    <td><b>${esc(c.name)}</b>${c.note ? '<br><span class="muted">' + esc(c.note) + '</span>' : ''}<br><span class="muted mono">${esc(c.baseUrl)}</span></td>
+    <td class="mono">${esc(c.type)}</td>
+    <td class="mono">${esc(c.apiKey || '（无）')}</td>
+    <td>${c.models.map((m) => `<span class="chip">${esc(m)}</span>`).join('')}</td>
+    <td>${c.enabled ? '<span class="badge ok">启用</span>' : '<span class="badge err">停用</span>'}</td>
+    <td style="white-space:nowrap">
+      <button class="btn small" onclick="testChannel('${c.id}')">测试</button>
+      <button class="btn small" onclick="editChannel('${c.id}')">编辑</button>
+      <button class="btn small" onclick="toggleChannel('${c.id}')">${c.enabled ? '停用' : '启用'}</button>
+      <button class="btn small danger" onclick="delChannel('${c.id}')">删除</button>
+    </td>
+  </tr>`).join('');
+  $('channel-table').innerHTML = rows
+    ? `<table><thead><tr><th>渠道</th><th>类型</th><th>Key</th><th>模型</th><th>状态</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table>`
+    : '<div class="empty">还没有渠道。点击右上角「添加渠道」，可用「自定义 OpenAI 兼容接口」接任何兼容平台</div>';
+}
+
+function collectChannelForm() {
+  return {
+    name: $('ch-name').value.trim(),
+    type: $('ch-type').value,
+    baseUrl: $('ch-baseurl').value.trim(),
+    apiKey: $('ch-apikey').value.trim(),
+    models: $('ch-models').value.split(/[\n,，]/).map((s) => s.trim()).filter(Boolean),
+    enabled: $('ch-enabled').value === '1',
+    note: $('ch-note').value.trim(),
+  };
+}
+
+window.testChannel = async function (channelId) {
+  $('ch-test-result').textContent = '⏳ 测试中…';
+  const payload = channelId ? { channelId } : collectChannelForm();
+  const { data } = await api('/admin/api/test-channel', payload);
+  if (data.ok) {
+    $('ch-test-result').textContent = `✓ 连通 (HTTP ${data.status}, ${data.latencyMs}ms)`;
+    toast('渠道连通正常');
+    if (data.models && data.models.length) {
+      const cur = new Set($('ch-models').value.split(/[\n,，]/).map((s) => s.trim()).filter(Boolean));
+      let added = false;
+      data.models.forEach((m) => { if (!cur.has(m)) { cur.add(m); added = true; } });
+      if (added) { $('ch-models').value = [...cur].join('\n'); toast('已自动补全上游模型列表'); }
+    }
+  } else {
+    $('ch-test-result').textContent = `✗ 失败: ${data.error || data.status}`;
+    toast('渠道连通失败', false);
+  }
+};
+
+$('btn-add-channel').onclick = () => {
+  S.editChannelId = null;
+  $('channel-modal-title').textContent = '添加渠道';
+  ['ch-name', 'ch-baseurl', 'ch-apikey', 'ch-note'].forEach((i) => ($(i).value = ''));
+  $('ch-apikey').placeholder = 'sk-...';
+  $('ch-models').value = ''; $('ch-enabled').value = '1'; $('ch-test-result').textContent = '';
+  fillPresets(); applyPreset();
+  openModal('modal-channel');
+};
+
+window.editChannel = function (id) {
+  const c = S.data.channels.find((x) => x.id === id);
+  if (!c) return;
+  S.editChannelId = id;
+  $('channel-modal-title').textContent = '编辑渠道：' + c.name;
+  $('ch-name').value = c.name; $('ch-type').value = c.type; $('ch-baseurl').value = c.baseUrl;
+  $('ch-apikey').value = ''; $('ch-apikey').placeholder = '留空则保持原 Key 不变';
+  $('ch-models').value = c.models.join('\n');
+  $('ch-enabled').value = c.enabled ? '1' : '0';
+  $('ch-note').value = c.note || ''; $('ch-test-result').textContent = '';
+  openModal('modal-channel');
+};
+
+window.toggleChannel = async function (id) { await api('/admin/api/channels', { action: 'toggle', id }); await load(); };
+window.delChannel = async function (id) {
+  if (!confirm('确定删除该渠道？相关令牌的渠道限制也会同步移除。')) return;
+  await api('/admin/api/channels', { action: 'delete', id }); await load();
+};
+
+$('ch-preset').onchange = applyPreset;
+$('btn-test-channel').onclick = () => testChannel(null);
+$('btn-save-channel').onclick = async () => {
+  const f = collectChannelForm();
+  if (!f.name) return toast('请填写渠道名称', false);
+  if (!f.baseUrl) return toast('请填写 Base URL', false);
+  if (!f.models.length) return toast('请至少填写一个模型名', false);
+  if (f.type !== 'ollama' && !f.apiKey && !S.editChannelId) return toast('请填写 API Key（Ollama 除外）', false);
+  const body = { action: S.editChannelId ? 'update' : 'add', ...f, id: S.editChannelId || undefined };
+  if (S.editChannelId && !f.apiKey) body.keepKey = true;
+  const { status, data } = await api('/admin/api/channels', body);
+  if (status === 200) { toast('渠道已保存'); closeModal('modal-channel'); await load(); }
+  else toast(data.error || '保存失败', false);
+};
+
+/* ---------------- 路由策略 ---------------- */
+function renderPolicies() {
+  const entries = Object.entries(S.data.policies || {});
+  const models = new Set();
+  S.data.channels.filter((c) => c.enabled).forEach((c) => c.models.forEach((m) => models.add(m)));
+  $('pl-model-list').innerHTML = [...models].map((m) => `<option value="${esc(m)}"></option>`).join('');
+  $('pl-steps').setAttribute('list', 'pl-model-list');
+  $('policy-table').innerHTML = entries.length
+    ? `<table><thead><tr><th>策略名</th><th>类型</th><th>步骤</th><th>操作</th></tr></thead><tbody>` +
+      entries.map(([name, p]) => `<tr>
+        <td class="mono"><b>policy/${esc(name)}</b></td>
+        <td><span class="badge ${p.type === 'weighted' ? 'warn' : 'ok'}">${p.type === 'weighted' ? 'weighted 权重' : 'failover 回退'}</span></td>
+        <td>${p.steps.map((s, i) => `<span class="chip">${i + 1}. ${esc(s.model)}${p.type === 'weighted' ? ' ×' + (s.weight || 1) : ''}</span>`).join('')}</td>
+        <td style="white-space:nowrap">
+          <button class="btn small" onclick="loadPolicy('${esc(name).replace(/'/g, "\\'")}')">载入编辑</button>
+          <button class="btn small danger" onclick="delPolicy('${esc(name).replace(/'/g, "\\'")}')">删除</button>
+        </td>
+      </tr>`).join('') + '</tbody></table>'
+    : '<div class="empty">还没有策略。创建后客户端可用 model: "policy/策略名" 调用，/v1/models 中也会出现该条目。</div>';
+}
+
+window.loadPolicy = function (name) {
+  const p = S.data.policies[name];
+  if (!p) return;
+  $('pl-name').value = name;
+  $('pl-type').value = p.type || 'failover';
+  $('pl-steps').value = p.steps.map((s) => s.model + (p.type === 'weighted' ? ' ' + (s.weight || 1) : '')).join('\n');
+  $('pl-hint').textContent = '编辑后保存会覆盖原策略';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+};
+
+window.delPolicy = async function (name) {
+  if (!confirm('确定删除策略 ' + name + '？使用它的客户端将收到 404。')) return;
+  await api('/admin/api/policies', { action: 'delete', name });
+  await load();
+};
+
+$('btn-save-policy').onclick = async () => {
+  const name = $('pl-name').value.trim();
+  const type = $('pl-type').value;
+  const steps = $('pl-steps').value.split('\n')
+    .map((l) => { const parts = l.trim().split(/\s+/); return { model: parts[0], weight: parts[1] ? Number(parts[1]) : 1 }; })
+    .filter((s) => s.model);
+  if (!/^[a-zA-Z0-9_-]{1,40}$/.test(name)) return toast('策略名只允许字母/数字/下划线/连字符', false);
+  if (!steps.length) return toast('至少填写一个步骤（模型名）', false);
+  const { status, data } = await api('/admin/api/policies', { action: 'add', name, type, steps });
+  if (status === 200) {
+    toast('策略已保存');
+    $('pl-steps').value = ''; $('pl-name').value = ''; $('pl-hint').textContent = '';
+    await load();
+  } else toast(data.error || '保存失败', false);
+};
+
+/* ---------------- 用量分析（多维聚合） ---------------- */
+async function renderUsageAnalysis() {
+  const { status, data } = await api('/admin/api/stats');
+  if (status !== 200) return;
+  const list = S.usageDim === 'channel' ? data.byChannel : S.usageDim === 'token' ? data.byToken : data.byModel;
+  if (!list.length) {
+    $('usage-table').innerHTML = '<div class="empty">暂无数据，先通过网关发几个请求试试</div>';
+    return;
+  }
+  const totalC = list.reduce((s, x) => s + (x.cost || 0), 0) || 1;
+  const maxC = Math.max(...list.map((x) => x.cost || 0), 1);
+  const label = S.usageDim === 'channel' ? '渠道' : S.usageDim === 'token' ? '令牌' : '模型';
+  $('usage-table').innerHTML = `<table><thead><tr><th>${label}</th><th>请求数</th><th>Tokens</th><th>费用</th><th>成本占比</th><th>平均耗时</th><th>失败</th></tr></thead><tbody>` +
+    list.map((x) => `<tr>
+      <td class="mono">${esc(x.key)}</td>
+      <td class="mono">${nf(x.requests)}</td>
+      <td class="mono">${tk(x.tokens)}</td>
+      <td class="mono">${nf(x.cost)} 额度</td>
+      <td style="min-width:150px"><div style="display:flex;align-items:center;gap:8px">
+        <div style="flex:1;height:7px;background:var(--line);border-radius:4px;overflow:hidden"><div style="height:100%;width:${Math.max(2, Math.round(x.cost / maxC * 100))}%;background:var(--primary)"></div></div>
+        <span class="mono" style="font-size:12px">${Math.round(x.cost / totalC * 100)}%</span></div></td>
+      <td class="mono">${x.avgLatency}ms</td>
+      <td class="${x.errors ? 'bad' : 'muted'}">${x.errors}</td>
+    </tr>`).join('') + '</tbody></table>';
+}
+
+$('btn-export-csv').onclick = () => {
+  // 同源导航自动携带会话 Cookie，直接触发下载
+  window.location.href = '/admin/api/export-logs';
+};
+
+/* ---------------- 请求日志详情抽屉 ---------------- */
+function switchLogTab(tab) {
+  const labels = { info: '概览', req: '请求', res: '响应' };
+  document.querySelectorAll('#log-tabs .ptab').forEach((x) => x.classList.toggle('active', x.textContent === labels[tab]));
+  $('log-tab-info').classList.toggle('hidden', tab !== 'info');
+  $('log-tab-req').classList.toggle('hidden', tab !== 'req');
+  $('log-tab-res').classList.toggle('hidden', tab !== 'res');
+}
+
+window.openLogDrawer = function (i) {
+  const l = S.logView && S.logView[i];
+  if (!l) return;
+  const kv = (k, v) => `<tr><td style="color:var(--muted);white-space:nowrap">${k}</td><td class="mono" style="word-break:break-all">${v}</td></tr>`;
+  $('log-tab-info').innerHTML = `<table><tbody>` +
+    kv('时间', fmtTime(l.time)) +
+    kv('令牌', esc(l.tokenName || '-')) +
+    kv('模型', esc(l.model || '-') + (l.policy ? '（策略 policy/' + esc(l.policy) + '）' : '')) +
+    kv('渠道', esc(l.channelName || '-')) +
+    kv('状态', (l.ok ? '✓ ' + l.status : '✗ ' + (l.status || 'ERR'))) +
+    kv('总耗时', (l.latencyMs || 0) + ' ms') +
+    kv('TTFT 首字节', (l.ttftMs === null || l.ttftMs === undefined ? '-' : l.ttftMs + ' ms')) +
+    kv('输入 Token', nf(l.promptTokens || 0)) +
+    kv('输出 Token', nf(l.completionTokens || 0)) +
+    kv('费用', nf(l.cost || 0) + ' 额度') +
+    kv('finish_reason', esc(l.finishReason || '-')) +
+    kv('尝试次数', String(l.attempts || 1)) +
+    kv('流式', l.stream ? '是' : '否') +
+    (l.error ? kv('错误', esc(l.error)) : '') +
+    '</tbody></table>';
+  $('log-req-preview').textContent = l.reqPreview || '（无记录）';
+  $('log-res-preview').textContent = l.resPreview || '（无记录，请求失败或未捕获）';
+  switchLogTab('info');
+  openModal('modal-log');
+};
+
+/* ---------------- 用户管理（管理员） ---------------- */
+function renderUsers() {
+  const d = S.data;
+  if (!d.users) return;
+  const rows = d.users.map((u) => `<tr>
+    <td><b>${esc(u.username)}</b>${u.username === (d.me && d.me.username) ? ' <span class="chip">当前</span>' : ''}</td>
+    <td>${u.role === 'admin' ? '<span class="badge ok">管理员</span>' : '<span class="badge warn">用户</span>'}</td>
+    <td class="mono">${nf(u.quota)} 额度</td>
+    <td class="mono">${u.tokenCount}</td>
+    <td>${u.disabled ? '<span class="badge err">已停用</span>' : '<span class="badge ok">正常</span>'}</td>
+    <td style="white-space:nowrap">
+      <button class="btn small" onclick="userSetQuota('${u.id}')">设额度</button>
+      <button class="btn small" onclick="userResetPwd('${u.id}')">重置密码</button>
+      ${u.username !== 'admin' ? `<button class="btn small" onclick="userToggle('${u.id}')">${u.disabled ? '启用' : '停用'}</button>
+      <button class="btn small danger" onclick="userDelete('${u.id}')">删除</button>` : ''}
+    </td>
+  </tr>`).join('');
+  $('user-table').innerHTML = `<table><thead><tr><th>用户名</th><th>角色</th><th>额度</th><th>令牌数</th><th>状态</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+$('btn-create-user').onclick = async () => {
+  const username = $('u-username').value.trim();
+  const password = $('u-password').value;
+  if (!username) return toast('请填写用户名', false);
+  if (password.length < 6) return toast('密码至少 6 位', false);
+  const { status, data } = await api('/admin/api/users', {
+    action: 'add', username, password,
+    quota: $('u-quota').value === '' ? null : parseInt($('u-quota').value, 10),
+    role: $('u-role').value,
+  });
+  if (status === 200) { toast('用户已创建：' + data.user.username); $('u-username').value = ''; $('u-password').value = ''; $('u-quota').value = ''; await load(); }
+  else toast(data.error || '创建失败', false);
+};
+
+window.userSetQuota = async function (id) {
+  const u = S.data.users.find((x) => x.id === id);
+  const v = prompt(`设置用户「${u.username}」的额度：`, u.quota);
+  if (v === null) return;
+  const amount = parseInt(v, 10);
+  if (!Number.isFinite(amount) || amount < 0) return toast('无效额度', false);
+  await api('/admin/api/users', { action: 'setQuota', id, quota: amount });
+  await load();
+};
+
+window.userResetPwd = async function (id) {
+  const u = S.data.users.find((x) => x.id === id);
+  const pwd = prompt(`为「${u.username}」设置新密码（至少 6 位）：`);
+  if (pwd === null) return;
+  if (pwd.length < 6) return toast('密码至少 6 位', false);
+  const { status, data } = await api('/admin/api/users', { action: 'resetPassword', id, password: pwd });
+  if (status === 200) toast('密码已重置'); else toast(data.error || '重置失败', false);
+};
+
+window.userToggle = async function (id) {
+  const { status } = await api('/admin/api/users', { action: 'toggle', id });
+  if (status === 200) await load();
+};
+
+window.userDelete = async function (id) {
+  const u = S.data.users.find((x) => x.id === id);
+  if (!confirm(`确定删除用户「${u.username}」？其名下所有令牌将一并删除。`)) return;
+  await api('/admin/api/users', { action: 'delete', id });
+  await load();
+};
+
+/* ---------------- 邀请码（管理员） ---------------- */
+function renderInvites() {
+  const d = S.data;
+  if (!d.invites) return;
+  const rows = d.invites.map((iv) => `<tr>
+    <td class="mono">${esc(iv.code)} <button class="copy-btn" title="复制" onclick="copyText('${esc(iv.code)}').then(ok => ok && toast('已复制'))"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></td>
+    <td>${iv.used ? `<span class="badge warn">已使用 · ${esc(iv.usedBy || '-')} · ${fmtTime(iv.usedAt)}</span>` : '<span class="badge ok">未使用</span>'}</td>
+    <td>${iv.used ? '' : `<button class="btn small danger" onclick="delInvite('${iv.id}')">删除</button>`}</td>
+  </tr>`).join('');
+  $('invite-table').innerHTML = rows
+    ? `<table><thead><tr><th>邀请码</th><th>状态</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table>`
+    : '<div class="empty">还没有邀请码，用上方按钮生成</div>';
+}
+
+$('btn-gen-invites').onclick = async () => {
+  const count = Math.max(1, Math.min(50, parseInt($('iv-count').value, 10) || 1));
+  const { status, data } = await api('/admin/api/invites', { action: 'generate', count });
+  if (status === 200) {
+    const codes = data.items.map((i) => i.code).join('\n');
+    $('invite-new-list').innerHTML = '<div class="warn">新邀请码（一次性使用，请复制保存）：</div><code class="block">' + esc(codes) + '</code>';
+    if (await copyText(codes)) toast('已复制到剪贴板');
+    await load();
+  } else toast(data.error || '生成失败', false);
+};
+
+window.delInvite = async function (id) {
+  if (!confirm('确定删除这张未使用的邀请码？')) return;
+  await api('/admin/api/invites', { action: 'delete', id });
+  await load();
+};
+
+/* ---------------- 使用文档 ---------------- */
+function renderDocs() {
+  const base = location.origin + '/v1';
+  $('gateway-base').textContent = base;
+  const keyRef = 'sk-你创建的令牌Key';
+  const modelRef = 'deepseek-chat（换成任意已接入模型）';
+  $('code-curl').textContent =
+`curl ${base}/chat/completions \\
+  -H "Authorization: Bearer ${keyRef}" \\
+  -H "Content-Type: application/json" \\
+  -d '{"model": "${modelRef}", "messages": [{"role": "user", "content": "你好"}]}'`;
+  $('code-python').textContent =
+`from openai import OpenAI
+
+client = OpenAI(base_url="${base}", api_key="${keyRef}")
+resp = client.chat.completions.create(
+    model="${modelRef}",
+    messages=[{"role": "user", "content": "你好"}],
+)
+print(resp.choices[0].message.content)`;
+  $('code-node').textContent =
+`import OpenAI from 'openai';
+
+const client = new OpenAI({ baseURL: '${base}', apiKey: '${keyRef}' });
+const resp = await client.chat.completions.create({
+  model: '${modelRef}',
+  messages: [{ role: 'user', content: '你好' }],
+});
+console.log(resp.choices[0].message.content);`;
+  const models = new Set();
+  S.data.channels.filter((c) => c.enabled).forEach((c) => c.models.forEach((m) => models.add(m)));
+  $('try-model-list').innerHTML = [...models].map((m) => `<option value="${esc(m)}"></option>`).join('');
+  if (models.size) $('try-model').value = [...models][0];
+  renderGuides();
+}
+
+$('btn-try').onclick = async () => {
+  const key = $('try-key').value.trim();
+  const model = $('try-model').value.trim();
+  const msg = $('try-msg').value.trim();
+  if (!key) return toast('请填写令牌 Key', false);
+  if (!model) return toast('请填写模型名', false);
+  $('chat-out').textContent = '请求中…';
+  const started = Date.now();
+  try {
+    const res = await fetch('/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+      body: JSON.stringify({ model, messages: [{ role: 'user', content: msg }] }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      $('chat-out').textContent = `✗ ${res.status}: ${JSON.stringify(data, null, 2)}`;
+      return;
+    }
+    $('chat-out').textContent =
+      `✓ ${model}（${Date.now() - started}ms，${(data.usage || {}).total_tokens || '?'} tokens）\n\n` +
+      (data.choices[0].message.content || JSON.stringify(data));
+  } catch (err) { $('chat-out').textContent = '✗ ' + err.message; }
+};
+
+/* ---------------- Playground（多模型并排 SSE 对比） ---------------- */
+const PG_CTRL = {};
+
+function renderPlayground() {
+  const d = S.data;
+  const sel = $('pg-token');
+  sel.innerHTML = d.tokens.map((t) => `<option value="${t.id}">${esc(t.name)}（${esc(t.key)}）</option>`).join('')
+    || '<option value="">（没有令牌，请先在「令牌」页创建）</option>';
+  const models = new Set();
+  d.channels.filter((c) => c.enabled).forEach((c) => c.models.forEach((m) => models.add(m)));
+  Object.keys(d.policies || {}).forEach((n) => models.add('policy/' + n));
+  $('pg-models').innerHTML = [...models].sort().map((m) =>
+    `<label style="display:flex;align-items:center;gap:8px;margin:5px 0;font-weight:400;color:var(--text)"><input type="checkbox" value="${esc(m)}" style="width:auto" class="pg-chk" /> <span class="mono" style="font-size:12.5px">${esc(m)}</span></label>`).join('')
+    || '<span class="muted">请先添加渠道</span>';
+  $('pg-count').textContent = document.querySelectorAll('.pg-chk:checked').length;
+}
+$('pg-models').addEventListener('change', () => {
+  $('pg-count').textContent = document.querySelectorAll('.pg-chk:checked').length;
+});
+
+$('btn-pg-send').onclick = async () => {
+  const tokenId = $('pg-token').value;
+  const prompt = $('pg-prompt').value.trim();
+  const models = [...document.querySelectorAll('.pg-chk:checked')].map((i) => i.value);
+  if (!tokenId) return toast('请先选择令牌（没有令牌先去「令牌」页创建）', false);
+  if (!models.length) return toast('请选择至少 1 个模型', false);
+  if (models.length > 4) return toast('最多同时对比 4 个模型', false);
+  if (!prompt) return toast('请输入 Prompt', false);
+  const { status, data } = await api('/admin/api/token-key?id=' + encodeURIComponent(tokenId));
+  if (status !== 200) return toast('无法读取令牌 Key', false);
+  const key = data.key;
+  Object.keys(PG_CTRL).forEach((k) => { try { PG_CTRL[k].abort(); } catch { /* 忽略 */ } });
+  $('pg-panels').className = 'pg-grid cols' + Math.max(2, models.length);
+  $('pg-panels').innerHTML = models.map((m, i) => `<div class="pg-pane">
+    <div class="pg-head"><b>${esc(m)}</b><span class="badge info" id="pg-status-${i}">等待</span>
+      <button class="btn small danger" id="pg-stop-${i}">停止</button></div>
+    <div class="pg-body pending" id="pg-body-${i}">准备中…</div>
+    <div class="pg-foot" id="pg-foot-${i}">-</div>
+  </div>`).join('');
+  models.forEach((m, i) => runPg(i, m, key, prompt));
+};
+
+async function runPg(i, model, key, prompt) {
+  const ac = new AbortController();
+  PG_CTRL[i] = ac;
+  $('pg-stop-' + i).onclick = () => ac.abort();
+  const started = performance.now();
+  try {
+    const res = await fetch('/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+      body: JSON.stringify({ model, stream: true, messages: [{ role: 'user', content: prompt }] }),
+      signal: ac.signal,
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => null);
+      $('pg-body-' + i).textContent = `✗ ${res.status}: ${JSON.stringify(err, null, 2)}`;
+      $('pg-status-' + i).className = 'badge err';
+      $('pg-status-' + i).textContent = '失败';
+      return;
+    }
+    const served = res.headers.get('x-provider-served');
+    const attempts = res.headers.get('x-gateway-attempts');
+    $('pg-status-' + i).className = 'badge ok';
+    $('pg-status-' + i).textContent = '流式中';
+    $('pg-body-' + i).classList.remove('pending');
+    $('pg-body-' + i).textContent = '';
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let buf = '', content = '', usage = null, ttft = null;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (ttft === null) ttft = Math.round(performance.now() - started);
+      buf += dec.decode(value, { stream: true });
+      const lines = buf.split('\n');
+      buf = lines.pop();
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue;
+        const payload = line.slice(6).trim();
+        if (payload === '[DONE]') continue;
+        try {
+          const o = JSON.parse(payload);
+          const delta = o.choices && o.choices[0] && o.choices[0].delta;
+          if (delta && delta.content) content += delta.content;
+          if (o.usage) usage = o.usage;
+        } catch { /* 跳过非 JSON 行 */ }
+      }
+      const el = $('pg-body-' + i);
+      el.textContent = content;
+      el.scrollTop = el.scrollHeight;
+    }
+    const elapsed = Math.round(performance.now() - started);
+    let servedTxt = '-';
+    try { servedTxt = decodeURIComponent(served || '-'); } catch { servedTxt = served || '-'; }
+    $('pg-status-' + i).textContent = '完成';
+    $('pg-foot-' + i).innerHTML = `<span>TTFT ${ttft === null ? '-' : ttft}ms</span><span>耗时 ${elapsed}ms</span><span>渠道 ${esc(servedTxt)}</span>${attempts ? `<span>尝试 ${esc(attempts)} 次</span>` : ''}${usage ? `<span>${usage.total_tokens} tokens</span>` : ''}<span class="muted">（已计入使用明细与计费）</span>`;
+  } catch (err) {
+    const isAbort = err && err.name === 'AbortError';
+    $('pg-status-' + i).className = 'badge warn';
+    $('pg-status-' + i).textContent = isAbort ? '已停止' : '错误';
+    const el = $('pg-body-' + i);
+    if (isAbort) {
+      if (el && !el.textContent) el.textContent = '（已停止，费用以已产生输出为准）';
+    } else if (el) {
+      el.textContent = '✗ ' + (err && err.message);
+    }
+  }
+}
+
+/* ---------------- 第三方接入指南 ---------------- */
+const GUIDE_CLIENTS = [
+  { id: 'codex', name: 'Codex CLI', desc: 'OpenAI 官方终端编程助手（OpenAI 兼容配置）',
+    steps: ['安装 Codex CLI（npm i -g @openai/codex）', '设置下面两个环境变量（可写入 ~/.bashrc / ~/.zshrc）', '重启终端，运行 codex 选择模型即可使用'],
+    code: (base) => `export OPENAI_BASE_URL="${base}"\nexport OPENAI_API_KEY="sk-你的令牌Key"` },
+  { id: 'dify', name: 'Dify', desc: 'LLMOps 平台，模型供应商选 OpenAI-API-compatible',
+    steps: ['设置 → 模型供应商 → 添加「OpenAI-API-compatible」', '模型名称填任意已接入模型（如 deepseek-chat）', 'API Endpoint 填下面的 Base URL，API Key 填令牌'],
+    code: (base) => `${base}` },
+  { id: 'nextchat', name: 'NextChat', desc: '网页版 ChatGPT 客户端',
+    steps: ['打开设置 → 接入点选择「自定义接口 / OpenAI」', '接口地址填下面的 Base URL', 'API Key 填令牌，模型名填任意已接入模型'],
+    code: (base) => `${base}` },
+  { id: 'chatbox', name: 'Chatbox', desc: '桌面/移动端 AI 客户端',
+    steps: ['设置 → 模型提供方选择「添加自定义提供方」', 'API 域名填下面的 Base URL（不含 /v1 请填完整地址）', 'API 密钥填令牌，选择模型即可对话'],
+    code: (base) => `${base}` },
+  { id: 'cherry', name: 'Cherry Studio', desc: '桌面 AI 助手（多模型聚合）',
+    steps: ['设置 → 模型服务 → 添加「OpenAI 兼容」提供商', 'API 地址填下面的 Base URL，密钥填令牌', '开启需要的模型后即可在对话中切换'],
+    code: (base) => `${base}` },
+  { id: 'sdk', name: 'OpenAI SDK', desc: '任意语言 OpenAI SDK（Python/Node 等）',
+    steps: ['把 SDK 的 base_url 指到下面的 Base URL', 'api_key 填你的令牌', 'model 填任意已接入模型名'],
+    code: (base) => `from openai import OpenAI\nclient = OpenAI(base_url="${base}", api_key="sk-你的令牌Key")\nresp = client.chat.completions.create(model="deepseek-chat", messages=[{"role":"user","content":"你好"}])` },
+  { id: 'claude-code', name: 'Claude Code（说明）', desc: '注意：Claude Code 使用 Anthropic 协议',
+    steps: ['Claude Code 需要 Anthropic Messages 协议（/v1/messages），本网关当前仅提供 OpenAI 兼容接口', '如需在终端编程助手场景使用本网关，推荐 Codex CLI 或 OpenClaw（支持 OpenAI 兼容地址）', '后续版本可扩展 Anthropic 协议适配（对应 adapters.js 扩展点）'],
+    code: () => '# 暂不支持 ANTHROPIC_BASE_URL 接入；请使用 Codex CLI 替代' },
+];
+let GUIDE_CUR = 'codex';
+
+function renderGuides() {
+  const base = location.origin + '/v1';
+  $('guide-tabs').innerHTML = GUIDE_CLIENTS.map((g) =>
+    `<span class="guide-tab ${g.id === GUIDE_CUR ? 'active' : ''}" onclick="GUIDE_CUR='${g.id}';renderGuides()">${esc(g.name)}</span>`).join('');
+  const g = GUIDE_CLIENTS.find((x) => x.id === GUIDE_CUR);
+  $('guide-steps').innerHTML = `<p class="muted" style="font-size:12.5px;margin:0 0 10px">${esc(g.desc)}</p>` +
+    g.steps.map((s, i) => `<div><b class="step">${i + 1}</b>${esc(s)}</div>`).join('') +
+    '<code class="block">' + esc(g.code(base)) + '</code>';
+}
+
+/* ---------------- Cmd+K 命令面板 ---------------- */
+const CM = { items: [], sel: 0, query: '' };
+
+function buildCmdItems() {
+  const d = S.data;
+  const items = [];
+  Object.keys(TITLES).forEach((id) => {
+    items.push({ label: TITLES[id], type: '页面', run: () => goPage(id) });
+  });
+  (d.channels || []).forEach((c) => items.push({ label: c.name, type: '渠道', run: () => goPage('channels') }));
+  (d.tokens || []).forEach((t) => items.push({ label: t.name, type: '令牌', run: () => goPage('tokens') }));
+  Object.keys(d.policies || {}).forEach((n) => items.push({ label: 'policy/' + n, type: '策略', run: () => goPage('policies') }));
+  const models = new Set();
+  (d.channels || []).forEach((c) => c.models.forEach((m) => models.add(m)));
+  models.forEach((m) => items.push({ label: m, type: '模型', run: () => { $('try-model').value = m; goPage('docs'); } }));
+  return items;
+}
+
+function openCmk() {
+  CM.items = buildCmdItems();
+  CM.query = ''; CM.sel = 0;
+  $('cmdk-input').value = '';
+  $('cmdk').classList.remove('hidden');
+  renderCmk();
+  setTimeout(() => $('cmdk-input').focus(), 30);
+}
+function closeCmk() { $('cmdk').classList.add('hidden'); }
+
+function renderCmk() {
+  const q = CM.query.trim().toLowerCase();
+  const list = q ? CM.items.filter((i) => i.label.toLowerCase().includes(q)) : CM.items.slice(0, 30);
+  if (CM.sel >= list.length) CM.sel = 0;
+  $('cmdk-list').innerHTML = list.length
+    ? list.map((it, idx) => `<div class="cmdk-item ${idx === CM.sel ? 'sel' : ''}" data-idx="${idx}"
+        onmousedown="CM.sel=${idx};runCmk()" onmouseover="CM.sel=${idx};renderCmk()">
+        <span>${esc(it.label)}</span><span class="type">${esc(it.type)}</span></div>`).join('')
+    : '<div class="cmdk-empty">没有匹配项</div>';
+  $('cmdk-list').querySelector('.sel')?.scrollIntoView({ block: 'nearest' });
+  CM._list = list;
+}
+function runCmk() {
+  const it = CM._list && CM._list[CM.sel];
+  if (!it) return;
+  closeCmk();
+  it.run();
+}
+
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && !e.isComposing) {
+    e.preventDefault();
+    if ($('cmdk').classList.contains('hidden')) openCmk(); else closeCmk();
+    return;
+  }
+  if (!$('cmdk').classList.contains('hidden')) {
+    if (e.key === 'Escape') { e.preventDefault(); closeCmk(); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); CM.sel = Math.min((CM._list || []).length - 1, CM.sel + 1); renderCmk(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); CM.sel = Math.max(0, CM.sel - 1); renderCmk(); }
+    else if (e.key === 'Enter') { e.preventDefault(); runCmk(); }
+  }
+});
+$('cmdk-input').addEventListener('input', () => { CM.query = $('cmdk-input').value; CM.sel = 0; renderCmk(); });
+$('cmdk').addEventListener('mousedown', (e) => { if (e.target === $('cmdk')) closeCmk(); });
+
+/* ---------------- 骨架屏 ---------------- */
+function skeletonOn() {
+  ['channel-table', 'token-table', 'logs-table', 'user-table', 'invite-table', 'policy-table', 'usage-table', 'redemption-table', 'quota-log-table', 'pg-panels'].forEach((id) => {
+    const el = $(id);
+    if (el) el.innerHTML = '<div class="skeleton"></div><div class="skeleton" style="width:72%"></div><div class="skeleton" style="width:85%"></div>';
+  });
+}
+
+/* ---------------- 设置 ---------------- */
+$('btn-save-sitename').onclick = async () => {
+  const name = $('set-sitename').value.trim();
+  if (!name) return toast('请输入站点名称', false);
+  const { status } = await api('/admin/api/settings', { action: 'setSiteName', siteName: name });
+  if (status === 200) { toast('站点名称已更新'); await load(); }
+};
+$('btn-save-pwd').onclick = async () => {
+  const oldPwd = $('pwd-old').value, newPwd = $('pwd-new').value;
+  if (!newPwd || newPwd.length < 6) return toast('新密码至少 6 位', false);
+  const { status, data } = await api('/admin/api/change-password', { oldPassword: oldPwd, newPassword: newPwd });
+  if (status === 200) { toast('密码已修改'); $('pwd-old').value = ''; $('pwd-new').value = ''; }
+  else toast(data.error || '修改失败', false);
+};
+
+/* ---------------- 弹窗 ---------------- */
+function openModal(id) { $(id).classList.remove('hidden'); }
+function closeModal(id) { $(id).classList.add('hidden'); }
+document.querySelectorAll('.modal-mask').forEach((m) => {
+  m.addEventListener('click', (e) => { if (e.target === m) m.classList.add('hidden'); });
+});
+
+/* ---------------- 启动 ---------------- */
+buildNav();
+(async () => {
+  const { status } = await api('/admin/api/overview');
+  if (status === 200) {
+    setLogged(true);
+    await load();
+    // 深链：/console?try=<模型名> 从模型目录「试试此模型」跳转而来
+    const tryModel = new URL(location.href).searchParams.get('try');
+    if (tryModel) {
+      $('try-model').value = tryModel;
+      goPage('docs');
+      toast('已为你预填模型：' + tryModel);
+    }
+  } else setLogged(false);
+})();
+</script>
+</body>
+</html>

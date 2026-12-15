@@ -1,0 +1,4 @@
+# 换行符统一：仓库内一律 LF，bat 脚本保持 CRLF（Windows 可双击）
+* text=auto eol=lf
+*.bat text eol=crlf
+*.png binary

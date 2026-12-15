@@ -1,0 +1,50 @@
+{
+  "web/src/features": [
+    "dir:about/",
+    "dir:auth/",
+    "dir:channels/",
+    "dir:chat/",
+    "dir:dashboard/",
+    "dir:errors/",
+    "dir:home/",
+    "dir:keys/",
+    "dir:legal/",
+    "dir:model-pricing/",
+    "dir:models/",
+    "dir:performance-metrics/",
+    "dir:playground/",
+    "dir:pricing/",
+    "dir:profile/",
+    "dir:rankings/",
+    "dir:redemption-codes/",
+    "dir:request-processing/",
+    "dir:security/",
+    "dir:setup/",
+    "dir:subscriptions/",
+    "dir:system-info/",
+    "dir:system-settings/",
+    "dir:system-update/",
+    "dir:task-plugins/",
+    "dir:usage-logs/",
+    "dir:users/",
+    "dir:wallet/"
+  ],
+  "web/src/styles": [
+    "file:index.css(17941)",
+    "file:theme-presets.css(30478)",
+    "file:theme.css(9629)"
+  ],
+  "web/src/routes/pricing": [
+    "dir:$modelId/",
+    "file:index.tsx(1953)"
+  ],
+  "web/src/routes/about": [
+    "file:index.tsx(914)"
+  ],
+  "web/src/routes/rankings": [
+    "file:index.tsx(1693)"
+  ],
+  "web/src/config": [
+    "file:fonts.ts(1549)"
+  ]
+}
