@@ -65,11 +65,15 @@ function setCors(res) {
 // 网关
 // ---------------------------------------------------------------------------
 export function createGateway(options = {}) {
-  const store = new JsonStore(options.storePath || path.join(__dirname, 'data', 'store.json'));
-  // 只有显式提供（env/参数）时才重置管理员密码；否则沿用已保存的密码
+  const storePath = options.storePath || path.join(__dirname, 'data', 'store.json');
+  const store = new JsonStore(storePath);
+  // 只有显式提供（env/参数）时才重置管理员密码；否则沿用已保存的密码。
+  // 全新数据文件（首次启动）且未显式设置密码时，生成随机密码并在终端打印。
   const explicitAdminPassword = options.adminPassword || process.env.ADMIN_PASSWORD || null;
-  const data = store.load(explicitAdminPassword);
-  const initialPassword = explicitAdminPassword || null;
+  const isFreshStore = !fs.existsSync(storePath);
+  const freshRandomPassword = crypto.randomBytes(6).toString('base64url');
+  const data = store.load(explicitAdminPassword || (isFreshStore ? freshRandomPassword : null));
+  const initialPassword = explicitAdminPassword || (isFreshStore ? freshRandomPassword : null);
 
   // ---- 老数据文件平滑升级：补齐新字段 ----
   if (typeof data.meta.userQuota !== 'number') data.meta.userQuota = 20000;
@@ -1277,7 +1281,7 @@ export function createGateway(options = {}) {
   }
 
   const server = http.createServer(handle);
-  return { server, store, data, initialPassword };
+  return { server, store, data, initialPassword, explicitAdminPassword };
 }
 
 // ---------------------------------------------------------------------------
@@ -1286,7 +1290,7 @@ export function createGateway(options = {}) {
 if (process.argv[1] && import.meta.url === new URL(`file:///${process.argv[1].replace(/\\/g, '/')}`).href) {
   const port = parseInt(process.env.PORT || '3000', 10);
   const host = process.env.HOST || '127.0.0.1';
-  const { server, initialPassword, data } = createGateway();
+  const { server, initialPassword, data, explicitAdminPassword } = createGateway();
   server.on('error', (err) => {
     if (err.code === 'EADDRINUSE') {
       console.error(`[ai-gateway] 端口 ${port} 已被占用，请用环境变量换一个端口，例如: $env:PORT=3001; node server.js`);
@@ -1301,9 +1305,13 @@ if (process.argv[1] && import.meta.url === new URL(`file:///${process.argv[1].re
     console.log(`  统一 API 地址: http://${host}:${port}/v1`);
     const admin = data.users.find((u) => u.username === 'admin');
     console.log(`  管理员账号: ${admin ? admin.username : '（未初始化）'}`);
-    console.log(initialPassword
-      ? `  本次启动用 ADMIN_PASSWORD 重置了管理员密码`
-      : '  管理员密码沿用上次保存值（可用环境变量 ADMIN_PASSWORD 重置）');
+    if (initialPassword && !explicitAdminPassword) {
+      console.log(`  初始管理员密码: ${initialPassword}（首次启动随机生成，请立即登录并修改）`);
+    } else if (initialPassword) {
+      console.log('  本次启动用 ADMIN_PASSWORD 重置了管理员密码');
+    } else {
+      console.log('  管理员密码沿用上次保存值（可用环境变量 ADMIN_PASSWORD 重置）');
+    }
     console.log('  提示: 管理员可创建用户 / 生成邀请码 / 卡密充值，用户注册后可自助管理令牌');
     console.log('==============================================================');
   });

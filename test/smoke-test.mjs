@@ -338,6 +338,16 @@ async function main() {
   check('控制台含 Playground 页面', consoleText.includes('page-playground') && consoleText.includes('多模型并排对比'));
   check('控制台含接入指南与 Cmd+K', consoleText.includes('第三方接入指南') && consoleText.includes('id="cmdk"') && consoleText.includes('骨架屏'));
 
+  // 30c. 全新数据文件 + 未设密码 → 随机初始密码可登录（跨机部署场景）
+  const freshTmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-gateway-fresh-'));
+  const { server: freshServer, initialPassword: freshPwd } = createGateway({ storePath: path.join(freshTmp, 'store.json') });
+  const freshPort = await listen(freshServer);
+  const fl = await post(`http://127.0.0.1:${freshPort}/admin/api/login`, {}, { username: 'admin', password: freshPwd });
+  check('全新启动随机初始密码可登录（未设置 ADMIN_PASSWORD）', fl.status === 200 && typeof freshPwd === 'string' && freshPwd.length >= 6);
+  if (typeof freshServer.closeAllConnections === 'function') freshServer.closeAllConnections();
+  freshServer.close();
+  fs.rmSync(freshTmp, { recursive: true, force: true });
+
   // ===== 多用户 + 计费：邀请码注册 / 角色隔离 / 独立额度 / RPM 限流 =====
 
   // 31. 管理员生成邀请码 → 公开注册接口注册新用户（自动登录）
