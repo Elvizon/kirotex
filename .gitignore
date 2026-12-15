@@ -6,3 +6,4 @@ screenshots/
 .edge-profile/
 .chrome-profile/
 .playwright-py/
+.ssh-known-hosts
