@@ -43,17 +43,47 @@
   <aside>
     <div class="brand">
       <div class="brand-logo"><img src="/logo.png?v=3" alt="Logo" /></div>
-      <div><div class="brand-name" id="sidebar-site-name">AI 聚合中转站</div><div class="brand-sub">学习用迷你 New-API</div></div>
+      <div class="brand-text"><div class="brand-name" id="sidebar-site-name">AI 聚合中转站</div><div class="brand-sub">学习用迷你 New-API</div></div>
+      <button class="collapse-btn" id="btn-collapse" title="折叠侧栏">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18"/></svg>
+      </button>
     </div>
     <nav id="nav"></nav>
+    <div class="side-tools" id="side-tools">
+      <button class="side-tool" onclick="goPage('docs')" title="使用文档">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span>文档</span>
+      </button>
+      <button class="side-tool" onclick="openCmk()" title="命令面板（Ctrl+K）">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 17 6-6-6-6"/><path d="M12 19h8"/></svg><span>命令</span>
+      </button>
+      <button class="side-tool" onclick="load()" title="刷新数据">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg><span>刷新</span>
+      </button>
+      <button class="side-tool" onclick="goPage('logs')" title="使用明细">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>日志</span>
+      </button>
+      <button class="side-tool" onclick="goPage('settings')" title="设置">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg><span>设置</span>
+      </button>
+      <a class="side-tool" href="/" target="_blank" rel="noopener" title="打开前台首页">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg><span>前台</span>
+      </a>
+    </div>
     <div class="side-foot">v1.0 · 仅供个人学习使用</div>
   </aside>
 
   <div class="wrap">
     <header>
-      <h1 id="page-title">概览</h1>
+      <div class="promo-pill">
+        <span class="promo-tag">推荐</span>
+        <span class="promo-text">模型白名单 · 公开状态页 · 充值赠送等新功能已上线</span>
+        <a class="promo-link" href="/status" target="_blank" rel="noopener">查看</a>
+      </div>
       <div class="head-right">
-        <div class="quota-badge" id="quota-badge" title="点击前往充值">
+        <div class="status-pill" id="site-status-pill" title="可打开前台 /status 查看服务状态">
+          <span class="dot"></span><span id="site-status-text">网关运行正常</span>
+        </div>
+        <div class="quota-badge" id="quota-badge" title="点击前往兑换 / 充值">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>
           <span>剩余额度</span><b id="quota-num">-</b>
         </div>
@@ -72,6 +102,10 @@
     </header>
 
     <main>
+      <div class="page-head">
+        <h1 id="page-title">概览</h1>
+        <button class="help-btn" title="查看使用文档" onclick="goPage('docs')">?</button>
+      </div>
       <!-- 概览 -->
       <section class="page" id="page-overview">
         <div class="cards">
@@ -210,13 +244,181 @@
         </div>
       </section>
 
-      <!-- 渠道管理 -->
+      <!-- 账号管理（渠道） -->
       <section class="page hidden" id="page-channels">
-        <div class="panel">
-          <div class="panel-head"><h3>渠道管理</h3><button class="btn primary" id="btn-add-channel">＋ 添加渠道</button></div>
-          <p class="hint">渠道 = 一个上游平台账号（BaseURL + API Key + 模型列表）。同一模型可配置多个渠道，网关自动轮询并在失败时故障转移。</p>
-          <div id="channel-table"></div>
+        <!-- 平台 + 子导航 -->
+        <div class="cm-nav">
+          <div class="cm-platform">
+            <span class="cm-plat-ico">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg>
+            </span>
+            <select id="ck-platform" title="按平台筛选">
+              <option value="all">全部平台</option>
+            </select>
+          </div>
+          <div class="cm-tabs" id="ck-tabs">
+            <button class="cm-tab on" data-ctab="overview">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              账号总览
+            </button>
+            <button class="cm-tab" data-ctab="usage">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M8 17V9M13 17V5M18 17v-7"/></svg>
+              用量统计
+            </button>
+            <button class="cm-tab" data-ctab="models">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/></svg>
+              模型列表
+            </button>
+            <button class="cm-tab" data-ctab="check">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+              账户检测
+            </button>
+          </div>
         </div>
+
+        <!-- 用量统计卡 -->
+        <div class="cm-stats-card">
+          <div class="cm-stats-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M8 17V9M13 17V5M18 17v-7"/></svg>
+            <span>站点用量</span>
+            <select id="ck-range" class="cm-range" title="统计时间范围">
+              <option value="30">近 30 天</option>
+              <option value="7">近 7 天</option>
+              <option value="1">今日</option>
+            </select>
+          </div>
+          <div class="cm-metrics" id="ck-metrics"></div>
+          <div class="cm-stats-actions">
+            <button class="cm-icon-btn" id="ck-stats-refresh" title="刷新统计">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+            </button>
+            <button class="cm-btn-detail" onclick="goPage('logs')">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+              详情
+            </button>
+          </div>
+        </div>
+
+        <!-- 推荐横幅 -->
+        <div class="cm-banner" id="ck-banner">
+          <span class="cm-banner-ico">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 17 6-6-6-6"/><path d="M12 19h8"/></svg>
+          </span>
+          <div class="cm-banner-text">
+            <div class="cm-banner-title">一键检测全部渠道连通性 <span class="cm-badge-orange" id="ck-check-badge">未检测</span></div>
+            <div class="cm-banner-sub">可以跳过检测，直接使用渠道；检测结果会辅助排查上游 Key 或地址问题。</div>
+          </div>
+          <div class="cm-banner-actions">
+            <button class="cm-btn-gradient" id="ck-test-all-btn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z"/></svg>
+              一键检测
+            </button>
+            <button class="cm-btn-soft" onclick="goPage('docs')">接入配置</button>
+            <button class="cm-icon-btn" id="ck-banner-hide" title="收起提示">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- 工具栏 + 策略 -->
+        <div class="cm-toolbar-card">
+          <div class="cm-toolbar">
+            <div class="cm-search">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+              <input id="ck-q" placeholder="搜索渠道..." />
+            </div>
+            <div class="cm-viewtog" id="ck-viewtog">
+              <button data-view="list" title="列表视图">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+              </button>
+              <button data-view="compact" title="紧凑列表">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="4" rx="1"/><rect x="3" y="10" width="18" height="4" rx="1"/><rect x="3" y="16" width="18" height="4" rx="1"/></svg>
+              </button>
+              <button data-view="grid" title="网格视图">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+              </button>
+            </div>
+            <select id="ck-filter" class="cm-select" title="状态筛选"></select>
+            <select id="ck-tag" class="cm-select" title="按模型标签筛选"></select>
+            <select id="ck-sort" class="cm-select" title="排序方式">
+              <option value="name">按名称</option>
+              <option value="requests">按请求数</option>
+              <option value="tokens">按 Token 用量</option>
+              <option value="cost">按费用</option>
+              <option value="models">按模型数</option>
+            </select>
+            <button class="cm-icon-btn" id="ck-sort-dir" title="切换排序方向">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
+            </button>
+            <button class="cm-add-btn" id="btn-add-channel" title="添加渠道">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+            <button class="cm-icon-btn" id="ck-refresh" title="刷新数据">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+            </button>
+            <button class="cm-icon-btn" id="ck-hide-disabled" title="隐藏 / 显示停用渠道">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+            <button class="cm-icon-btn" id="ck-export" title="导出渠道 CSV">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+            </button>
+            <button class="cm-icon-btn" onclick="goPage('policies')" title="路由策略">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+            </button>
+            <button class="cm-icon-btn" onclick="goPage('logs')" title="使用明细">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+            </button>
+            <button class="cm-icon-btn" id="ck-policy-toggle" title="显示 / 隐藏偏好设置">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg>
+            </button>
+            <button class="cm-icon-btn" onclick="goPage('settings')" title="设置">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg>
+            </button>
+          </div>
+          <div class="cm-policy-row" id="ck-policy-row">
+            <div class="cm-policy">
+              <label>页面布局</label>
+              <select id="ck-pref-view" class="cm-select">
+                <option value="grid">网格视图</option>
+                <option value="list">列表视图</option>
+                <option value="compact">紧凑列表</option>
+              </select>
+            </div>
+            <div class="cm-policy">
+              <label>默认筛选</label>
+              <select id="ck-pref-filter" class="cm-select">
+                <option value="all">全部渠道</option>
+                <option value="on">仅启用</option>
+                <option value="off">仅停用</option>
+              </select>
+            </div>
+            <div class="cm-policy">
+              <label>默认排序</label>
+              <select id="ck-pref-sort" class="cm-select">
+                <option value="name">按名称</option>
+                <option value="requests">按请求数</option>
+                <option value="tokens">按 Token 用量</option>
+                <option value="cost">按费用</option>
+                <option value="models">按模型数</option>
+              </select>
+            </div>
+            <div class="cm-policy">
+              <label>用量胶囊 <span class="cm-reco">推荐</span></label>
+              <select id="ck-pref-capsule" class="cm-select">
+                <option value="1">已启用</option>
+                <option value="0">已关闭</option>
+              </select>
+            </div>
+            <div class="cm-policy-actions">
+              <button class="cm-btn-soft" id="ck-restore">恢复默认</button>
+              <button class="cm-icon-btn" id="ck-policy-hide" title="收起配置栏">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="channel-table"></div>
       </section>
 
       <!-- 路由策略 -->
@@ -314,7 +516,7 @@
         </div>
         <div class="panel">
           <h3>没有真实 Key 也想玩？</h3>
-          <p class="hint" style="margin:0">在项目目录运行 <code class="mono">node mock-upstream.js</code> 启动本地假服务，然后在「渠道管理」添加：Base URL 填 <code class="mono">http://127.0.0.1:11434/v1</code>、类型 openai、Key 随意、模型填 <code class="mono">mock-gpt-4o</code>，全链路即可跑通。</p>
+          <p class="hint" style="margin:0">在项目目录运行 <code class="mono">node mock-upstream.js</code> 启动本地假服务，然后在「账号管理」添加：Base URL 填 <code class="mono">http://127.0.0.1:11434/v1</code>、类型 openai、Key 随意、模型填 <code class="mono">mock-gpt-4o</code>，全链路即可跑通。</p>
         </div>
       </section>
 
@@ -448,7 +650,9 @@
 <script>
 'use strict';
 const $ = (id) => document.getElementById(id);
-const S = { data: null, page: 'overview', pricingTab: 'all', logPage: 0, logFilter: { model: '', status: '' }, editChannelId: null, editModel: null, editTokenId: null, usageDim: 'model' };
+const S = { data: null, page: 'overview', pricingTab: 'all', logPage: 0, logFilter: { model: '', status: '' }, editChannelId: null, editModel: null, editTokenId: null, usageDim: 'model',
+  ck: { tab: 'overview', q: '', provider: 'all', view: 'grid', filter: 'all', tag: 'all', sort: 'name', dir: 'asc', range: 30,
+    capsule: true, hideDisabled: false, results: {}, testing: false, testedAt: 0, prefsLoaded: false, bannerHidden: false, policyHidden: false } };
 const PAGE_SIZE = 20;
 
 /* ---------------- 工具 ---------------- */
@@ -543,25 +747,32 @@ $('btn-register').onclick = async () => {
 /* ---------------- 导航 ---------------- */
 const NAV = [
   { id: 'overview', label: '概览', admin: false, svg: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>' },
-  { id: 'pricing', label: '模型价格', admin: false, svg: '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5"/>' },
-  { id: 'tokens', label: '令牌', admin: false, svg: '<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/>' },
-  { id: 'playground', label: 'Playground', admin: false, svg: '<path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/>' },
-  { id: 'redeem', label: '兑换码', admin: false, svg: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/>' },
-  { id: 'recharge', label: '充值管理', admin: true, svg: '<path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/>' },
-  { id: 'logs', label: '使用明细', admin: false, svg: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/>' },
-  { id: 'channels', label: '渠道管理', admin: true, svg: '<rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/>' },
-  { id: 'policies', label: '路由策略', admin: true, svg: '<path d="M16 3h1a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-1"/><path d="M8 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h1"/><path d="M12 8v8"/><path d="m9 11 3-3 3 3"/>' },
+  { id: 'channels', label: '账号管理', admin: true, svg: '<rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/>' },
   { id: 'users', label: '用户管理', admin: true, svg: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>' },
   { id: 'invites', label: '邀请码', admin: true, svg: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 12h6"/>' },
+  { id: 'pricing', label: '模型价格', admin: false, svg: '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5"/>' },
+  { id: 'tokens', label: '令牌', admin: false, svg: '<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/>' },
+  { id: 'redeem', label: '兑换码', admin: false, svg: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/>' },
+  { id: 'recharge', label: '充值管理', admin: true, svg: '<path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/>' },
+  { id: 'playground', label: 'Playground', admin: false, svg: '<path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/>' },
+  { id: 'logs', label: '使用明细', admin: false, svg: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/>' },
+  { id: 'policies', label: '路由策略', admin: true, svg: '<path d="M16 3h1a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-1"/><path d="M8 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h1"/><path d="M12 8v8"/><path d="m9 11 3-3 3 3"/>' },
   { id: 'docs', label: '使用文档', admin: false, svg: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>' },
   { id: 'settings', label: '设置', admin: false, svg: '<line x1="21" y1="4" x2="14" y2="4"/><line x1="10" y1="4" x2="3" y2="4"/><line x1="21" y1="12" x2="12" y2="12"/><line x1="8" y1="12" x2="3" y2="12"/><line x1="21" y1="20" x2="16" y2="20"/><line x1="12" y1="20" x2="3" y2="20"/><line x1="14" y1="2" x2="14" y2="6"/><line x1="8" y1="10" x2="8" y2="14"/><line x1="16" y1="18" x2="16" y2="22"/>' },
 ];
-const TITLES = { overview: '概览', pricing: '模型价格', tokens: '令牌', playground: 'Playground', redeem: '兑换码', recharge: '充值管理', logs: '使用明细', channels: '渠道管理', policies: '路由策略', users: '用户管理', invites: '邀请码', docs: '使用文档', settings: '设置' };
+const NAV_GROUP = { overview: '运营', channels: '运营', users: '运营', invites: '运营', pricing: '计费', tokens: '计费', redeem: '计费', recharge: '计费', playground: '工具', logs: '工具', policies: '工具', docs: '系统', settings: '系统' };
+const TITLES = { overview: '概览', pricing: '模型价格', tokens: '令牌', playground: 'Playground', redeem: '兑换码', recharge: '充值管理', logs: '使用明细', channels: '账号管理', policies: '路由策略', users: '用户管理', invites: '邀请码', docs: '使用文档', settings: '设置' };
 
 function buildNav() {
   const isAdmin = S.data && S.data.me && S.data.me.role === 'admin';
-  $('nav').innerHTML = NAV.filter((n) => !n.admin || isAdmin).map((n) => `<a data-page="${n.id}">
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${n.svg}</svg>${n.label}</a>`).join('');
+  let lastGroup = '';
+  $('nav').innerHTML = NAV.filter((n) => !n.admin || isAdmin).map((n) => {
+    const g = NAV_GROUP[n.id] || '';
+    const head = g && g !== lastGroup ? `<div class="nav-group">${g}</div>` : '';
+    lastGroup = g;
+    return `${head}<a data-page="${n.id}" title="${esc(n.label)}">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${n.svg}</svg><span class="nav-label">${n.label}</span></a>`;
+  }).join('');
   document.querySelectorAll('nav a').forEach((a) => {
     a.onclick = () => goPage(a.dataset.page);
     a.classList.toggle('active', a.dataset.page === S.page);
@@ -576,9 +787,27 @@ function goPage(id) {
   document.querySelectorAll('section.page').forEach((s) => s.classList.toggle('hidden', s.id !== 'page-' + id));
   $('page-title').textContent = TITLES[id] || '';
   if (id === 'overview') drawCharts();
+  if (id === 'channels') renderChannels();
   main.scrollTo({ top: 0 });
 }
 const main = document.querySelector('main');
+
+/* ---- 顶栏状态胶囊（读取公开状态接口） ---- */
+async function refreshStatusPill() {
+  try {
+    const res = await fetch('/api/public/status');
+    if (!res.ok) throw new Error('status');
+    const d = await res.json();
+    const pill = $('site-status-pill');
+    const txt = $('site-status-text');
+    if (!pill || !txt) return;
+    pill.classList.toggle('warn', d.status === 'degraded');
+    pill.classList.toggle('off', d.status === 'no_channels');
+    txt.textContent = d.status === 'operational'
+      ? `网关运行正常 · ${d.channels.enabled} 个渠道在线`
+      : d.status === 'degraded' ? '部分请求异常' : '暂无可用渠道';
+  } catch { /* 状态接口失败不影响控制台 */ }
+}
 
 /* ---------------- 数据加载 ---------------- */
 async function load() {
@@ -602,6 +831,7 @@ async function load() {
   renderPlayground();
   renderUsers(); renderInvites();
   renderUsageAnalysis();
+  refreshStatusPill();
 }
 
 /* ---------------- 概览 ---------------- */
@@ -631,7 +861,7 @@ function renderOverview() {
   if (S.page === 'overview') drawCharts();
 }
 
-const CHART_COLORS = ['#0071e3', '#7c3aed', '#0ea5e9', '#10b981', '#f59e0b', '#dc2626', '#8b5cf6', '#14b8a6'];
+const CHART_COLORS = ['#2f6bff', '#06b6d4', '#7c5cff', '#22c55e', '#f59e0b', '#ef4444', '#0ea5e9', '#64748b'];
 
 function drawCharts() {
   const d = S.data; if (!d) return;
@@ -645,7 +875,7 @@ function drawCharts() {
   const bw = Math.min(46, (W - padL - 12) / days.length - 10);
   const gap = (W - padL - 12) / days.length;
   // 网格
-  ctx.strokeStyle = '#f0f0f3'; ctx.fillStyle = '#a1a1aa'; ctx.font = '10px sans-serif'; ctx.lineWidth = 1;
+  ctx.strokeStyle = '#eef3fa'; ctx.fillStyle = '#94a3b8'; ctx.font = '10px Geist, sans-serif'; ctx.lineWidth = 1;
   for (let i = 0; i <= 4; i++) {
     const y = padT + ((H - padT - padB) * i) / 4;
     ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - 8, y); ctx.stroke();
@@ -657,15 +887,15 @@ function drawCharts() {
     const hOk = ((day.requests - day.errors) / maxReq) * (H - padT - padB);
     const hErr = (day.errors / maxReq) * (H - padT - padB);
     const y0 = H - padB;
-    ctx.fillStyle = '#bfdbfe';
+    ctx.fillStyle = '#bfd7ff';
     ctx.fillRect(x, y0 - hOk - hErr, bw, hOk + hErr);
-    ctx.fillStyle = '#0071e3';
+    ctx.fillStyle = '#2f6bff';
     ctx.fillRect(x, y0 - hOk - hErr, bw, hOk);
-    ctx.fillStyle = '#dc2626';
+    ctx.fillStyle = '#ef4444';
     ctx.fillRect(x, y0 - hErr, bw, hErr);
-    ctx.fillStyle = '#71717a'; ctx.textAlign = 'center';
+    ctx.fillStyle = '#7b8ba6'; ctx.textAlign = 'center';
     ctx.fillText(day.label, x + bw / 2, H - 8);
-    ctx.fillStyle = '#0a0a0a';
+    ctx.fillStyle = '#13203a';
     ctx.fillText(String(day.requests), x + bw / 2, y0 - hOk - hErr - 5);
   });
   // 模型分布环形图
@@ -680,9 +910,9 @@ function drawCharts() {
   const total = entries.reduce((s, e) => s + e[1], 0);
   const cx = dc.width / 2, cy = dc.height / 2, R = 66, r = 40;
   if (total === 0) {
-    dctx.fillStyle = '#f0f0f3';
+    dctx.fillStyle = '#eef3fa';
     dctx.beginPath(); dctx.arc(cx, cy, R, 0, Math.PI * 2); dctx.fill();
-    dctx.fillStyle = '#a1a1aa'; dctx.font = '11px sans-serif'; dctx.textAlign = 'center';
+    dctx.fillStyle = '#94a3b8'; dctx.font = '11px Geist, sans-serif'; dctx.textAlign = 'center';
     dctx.fillText('暂无数据', cx, cy + 3);
     $('donut-legend').innerHTML = '';
     return;
@@ -696,9 +926,9 @@ function drawCharts() {
     ang += a;
   });
   dctx.beginPath(); dctx.arc(cx, cy, r, 0, Math.PI * 2); dctx.fillStyle = '#ffffff'; dctx.fill();
-  dctx.fillStyle = '#0a0a0a'; dctx.font = 'bold 15px sans-serif'; dctx.textAlign = 'center';
+  dctx.fillStyle = '#13203a'; dctx.font = 'bold 15px Geist, sans-serif'; dctx.textAlign = 'center';
   dctx.fillText(String(total), cx, cy + 2);
-  dctx.fillStyle = '#a1a1aa'; dctx.font = '10px sans-serif';
+  dctx.fillStyle = '#94a3b8'; dctx.font = '10px Geist, sans-serif';
   dctx.fillText('请求数', cx, cy + 14);
   $('donut-legend').innerHTML = entries.map((e, i) =>
     `<div class="legend-item"><span class="legend-dot" style="background:${CHART_COLORS[i % CHART_COLORS.length]}"></span>${esc(e[0])} · ${e[1]}</div>`).join('');
@@ -755,7 +985,7 @@ function renderPricing() {
         <td>${r.custom ? '<span class="badge warn">自定义</span>' : '<span class="chip gray">默认</span>'}</td>
         <td><button class="btn small" onclick="editPricing('${esc(r.model).replace(/'/g, "\\'")}')">调整倍率</button></td>
       </tr>`).join('') + '</tbody></table>'
-    : '<div class="empty">当前筛选下没有模型，请先在「渠道管理」添加渠道</div>';
+    : '<div class="empty">当前筛选下没有模型，请先在「账号管理」添加渠道</div>';
 }
 
 function editPricing(model) {
@@ -1020,7 +1250,7 @@ async function clearLogs() {
   await api('/admin/api/clear-logs'); await load();
 }
 
-/* ---------------- 渠道管理 ---------------- */
+/* ---------------- 账号管理 ---------------- */
 function fillPresets() {
   $('ch-preset').innerHTML = S.data.presets.map((p) =>
     `<option value="${p.id}">${esc(p.name)} — ${esc(p.baseUrl || '自填')}</option>`).join('');
@@ -1034,30 +1264,340 @@ function applyPreset() {
   $('ch-apikey').placeholder = p.needKey ? 'sk-...' : '无需 Key';
 }
 
+/* ---------------- 账号管理（渠道 · Cockpit Tools 风格） ---------------- */
+const CK_PREFS_KEY = 'console-ck-prefs';
+const CK_TYPE_LABEL = { openai: 'OpenAI 兼容', ollama: 'Ollama 本地', claude: 'Claude', gemini: 'Gemini' };
+const CK_PLATFORM_LABEL = {
+  hunyuan: '腾讯混元', deepseek: 'DeepSeek', dashscope: '阿里百炼', moonshot: 'Moonshot Kimi',
+  siliconflow: '硅基流动', zhipu: '智谱 AI', openrouter: 'OpenRouter', ollama: 'Ollama', custom: '自定义接口',
+};
+function ckPlatformLabel(id) {
+  if (!id) return '未分组';
+  if (CK_PLATFORM_LABEL[id]) return CK_PLATFORM_LABEL[id];
+  const p = (S.data.presets || []).find((x) => x.id === id);
+  return p ? p.name : id;
+}
+function ckTypeLabel(type) { return CK_TYPE_LABEL[type] || type || 'OpenAI 兼容'; }
+function ckPrefsLoad() {
+  try {
+    const p = JSON.parse(localStorage.getItem(CK_PREFS_KEY) || '{}');
+    if (['grid', 'list', 'compact'].includes(p.view)) S.ck.view = p.view;
+    if (['all', 'on', 'off'].includes(p.filter)) S.ck.filter = p.filter;
+    if (['name', 'requests', 'tokens', 'cost', 'models'].includes(p.sort)) S.ck.sort = p.sort;
+    if (typeof p.capsule === 'boolean') S.ck.capsule = p.capsule;
+    if (typeof p.bannerHidden === 'boolean') S.ck.bannerHidden = p.bannerHidden;
+    if (typeof p.policyHidden === 'boolean') S.ck.policyHidden = p.policyHidden;
+  } catch { /* ignore */ }
+}
+function ckPrefsSave() {
+  localStorage.setItem(CK_PREFS_KEY, JSON.stringify({
+    view: S.ck.view, filter: S.ck.filter, sort: S.ck.sort, capsule: S.ck.capsule,
+    bannerHidden: S.ck.bannerHidden, policyHidden: S.ck.policyHidden,
+  }));
+}
+function ckUsageMap() {
+  const map = {};
+  for (const l of S.data.logs) {
+    const k = l.channelId || 'unknown';
+    const e = map[k] || (map[k] = { requests: 0, tokens: 0, cost: 0, errors: 0, latency: 0 });
+    e.requests += 1;
+    e.tokens += (l.promptTokens || 0) + (l.completionTokens || 0);
+    e.cost += l.cost || 0;
+    if (!l.ok) e.errors += 1;
+    e.latency += l.latencyMs || 0;
+  }
+  return map;
+}
+function ckFilteredChannels(usage) {
+  const kw = S.ck.q.trim().toLowerCase();
+  let list = S.data.channels.slice();
+  if (S.ck.provider !== 'all') list = list.filter((c) => (c.provider || '') === S.ck.provider);
+  if (S.ck.filter === 'on') list = list.filter((c) => c.enabled);
+  if (S.ck.filter === 'off') list = list.filter((c) => !c.enabled);
+  if (S.ck.hideDisabled) list = list.filter((c) => c.enabled);
+  if (S.ck.tag !== 'all') list = list.filter((c) => c.models.includes(S.ck.tag));
+  if (kw) list = list.filter((c) => (c.name + ' ' + c.baseUrl + ' ' + (c.note || '') + ' ' + c.models.join(' ')).toLowerCase().includes(kw));
+  const u = (c) => usage[c.id] || { requests: 0, tokens: 0, cost: 0, errors: 0, latency: 0 };
+  const sorters = {
+    name: (a, b) => a.name.localeCompare(b.name, 'zh-CN'),
+    requests: (a, b) => u(a).requests - u(b).requests,
+    tokens: (a, b) => u(a).tokens - u(b).tokens,
+    cost: (a, b) => u(a).cost - u(b).cost,
+    models: (a, b) => a.models.length - b.models.length,
+  };
+  list.sort(sorters[S.ck.sort] || sorters.name);
+  if (S.ck.dir === 'desc') list.reverse();
+  return list;
+}
+function ckMetric(label, value, cls) {
+  return `<div class="cm-metric ${cls || ''}"><span class="lab">${label}</span><span class="val">${value}</span></div>`;
+}
+function renderCkMetrics() {
+  const el = $('ck-metrics');
+  if (!el || !S.data) return;
+  const range = Number(S.ck.range) || 30;
+  const since = Date.now() - range * 24 * 60 * 60 * 1000;
+  const logs = S.data.logs.filter((l) => new Date(l.time).getTime() >= since);
+  let inTok = 0, outTok = 0, cost = 0, ok = 0, lat = 0;
+  for (const l of logs) {
+    inTok += l.promptTokens || 0; outTok += l.completionTokens || 0;
+    cost += l.cost || 0; if (l.ok) ok += 1; lat += l.latencyMs || 0;
+  }
+  const requests = logs.length;
+  const success = requests ? Math.round((ok / requests) * 1000) / 10 : null;
+  const avg = requests ? Math.round(lat / requests) : null;
+  el.innerHTML = ckMetric('输入', tk(inTok)) + ckMetric('输出', tk(outTok)) + ckMetric('合计', tk(inTok + outTok), 'total') +
+    ckMetric('请求数', nf(requests)) + ckMetric('成功率', success == null ? '—' : success + '%') +
+    ckMetric('平均耗时', avg == null ? '—' : avg + 'ms') + ckMetric('费用', nf(Math.round(cost * 10) / 10));
+}
+function ckBadgeSync() {
+  const b = $('ck-check-badge');
+  if (!b) return;
+  b.classList.remove('done');
+  if (S.ck.testing) b.textContent = '检测中…';
+  else if (S.ck.testedAt) { b.textContent = '已检测'; b.classList.add('done'); }
+  else b.textContent = '未检测';
+}
+function ckSyncControls() {
+  const providers = [...new Set(S.data.channels.map((c) => c.provider || ''))].sort((a, b) => ckPlatformLabel(a).localeCompare(ckPlatformLabel(b), 'zh-CN'));
+  const psel = $('ck-platform');
+  if (psel) {
+    psel.innerHTML = '<option value="all">全部平台</option>' + providers.map((p) => `<option value="${esc(p)}">${esc(ckPlatformLabel(p))}</option>`).join('');
+    if (!['all', ...providers].includes(S.ck.provider)) S.ck.provider = 'all';
+    psel.value = S.ck.provider;
+  }
+  const fsel = $('ck-filter');
+  if (fsel) {
+    const on = S.data.channels.filter((c) => c.enabled).length;
+    fsel.innerHTML = `<option value="all">全部 (${S.data.channels.length})</option><option value="on">启用 (${on})</option><option value="off">停用 (${S.data.channels.length - on})</option>`;
+    fsel.value = S.ck.filter;
+  }
+  const tsel = $('ck-tag');
+  if (tsel) {
+    const models = [...new Set(S.data.channels.flatMap((c) => c.models))].sort();
+    tsel.innerHTML = '<option value="all">标签筛选</option>' + models.map((m) => `<option value="${esc(m)}">${esc(m)}</option>`).join('');
+    if (!['all', ...models].includes(S.ck.tag)) S.ck.tag = 'all';
+    tsel.value = S.ck.tag;
+  }
+  const ssel = $('ck-sort');
+  if (ssel) ssel.value = S.ck.sort;
+  const dirBtn = $('ck-sort-dir');
+  if (dirBtn) {
+    dirBtn.title = S.ck.dir === 'asc' ? '升序（点击切换降序）' : '降序（点击切换升序）';
+    dirBtn.classList.toggle('on', S.ck.dir === 'desc');
+  }
+  document.querySelectorAll('#ck-viewtog button').forEach((b) => b.classList.toggle('on', b.dataset.view === S.ck.view));
+  const eye = $('ck-hide-disabled');
+  if (eye) eye.classList.toggle('on', S.ck.hideDisabled);
+  const ptog = $('ck-policy-toggle');
+  if (ptog) ptog.classList.toggle('on', !S.ck.policyHidden);
+  document.querySelectorAll('#ck-tabs .cm-tab').forEach((b) => b.classList.toggle('on', b.dataset.ctab === S.ck.tab));
+  if ($('ck-pref-view')) $('ck-pref-view').value = S.ck.view;
+  if ($('ck-pref-filter')) $('ck-pref-filter').value = S.ck.filter;
+  if ($('ck-pref-sort')) $('ck-pref-sort').value = S.ck.sort;
+  if ($('ck-pref-capsule')) $('ck-pref-capsule').value = S.ck.capsule ? '1' : '0';
+  if ($('ck-range')) $('ck-range').value = String(S.ck.range);
+  if ($('ck-banner')) $('ck-banner').style.display = S.ck.bannerHidden ? 'none' : '';
+  if ($('ck-policy-row')) $('ck-policy-row').style.display = S.ck.policyHidden ? 'none' : '';
+  ckBadgeSync();
+}
+function ckTestBadge(id) {
+  const r = S.ck.results[id];
+  if (!r) return '';
+  return `<span class="badge ${r.ok ? 'ok' : 'err'}">${r.ok ? '连通 ' + (r.latencyMs || 0) + 'ms' : '测试失败'}</span>`;
+}
+function ckChannelActions(c) {
+  return `<button class="btn small" onclick="ckTest('${c.id}')">测试</button>
+    <button class="btn small" onclick="editChannel('${c.id}')">编辑</button>
+    <button class="btn small" onclick="toggleChannel('${c.id}')">${c.enabled ? '停用' : '启用'}</button>
+    <button class="btn small danger" onclick="delChannel('${c.id}')">删除</button>`;
+}
+function ckEmptyState(filtered) {
+  if (filtered) {
+    return `<div class="ck-empty"><div class="box">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4-4"/><path d="M8 11h6"/></svg>
+    </div><h3>没有匹配的渠道</h3><p>调整搜索或筛选条件后再试试</p></div>`;
+  }
+  return `<div class="ck-empty"><div class="box">
+    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg>
+  </div><h3>暂无渠道</h3><p>点击「+」添加渠道，开始使用</p>
+  <button class="btn primary" onclick="document.getElementById('btn-add-channel').click()">＋ 添加渠道</button></div>`;
+}
+function renderCkOverview(list, usage) {
+  const hasChannels = S.data.channels.length > 0;
+  if (!list.length) { $('channel-table').innerHTML = ckEmptyState(hasChannels); return; }
+  if (S.ck.view === 'grid') {
+    $('channel-table').innerHTML = '<div class="ck-grid">' + list.map((c) => {
+      const u = usage[c.id] || { requests: 0, tokens: 0, cost: 0 };
+      const res = ckTestBadge(c.id);
+      const caps = S.ck.capsule ? `<div class="ck-caps">
+          <span class="ck-capsule">请求 <b>${nf(u.requests)}</b></span>
+          <span class="ck-capsule">Token <b>${tk(u.tokens)}</b></span>
+          <span class="ck-capsule">费用 <b>${nf(u.cost)}</b> 额度</span>${res}</div>` : (res ? `<div class="ck-caps">${res}</div>` : '');
+      return `<article class="ck-card">
+        <div class="ck-card-head">
+          <div class="ck-avatar">${esc((c.name || '?').charAt(0).toUpperCase())}</div>
+          <div class="ck-card-title"><h3 title="${esc(c.name)}">${esc(c.name)}</h3><div class="sub">${esc(ckPlatformLabel(c.provider))} · ${esc(ckTypeLabel(c.type))}</div></div>
+          ${c.enabled ? '<span class="badge ok">启用</span>' : '<span class="badge err">停用</span>'}
+        </div>
+        <div class="ck-url">${esc(c.baseUrl)}</div>
+        <div class="ck-chips">${c.models.slice(0, 4).map((m) => `<span class="chip">${esc(m)}</span>`).join('')}${c.models.length > 4 ? `<span class="chip gray">+${c.models.length - 4}</span>` : ''}</div>
+        ${caps}
+        <div class="ck-card-foot">${ckChannelActions(c)}</div>
+      </article>`;
+    }).join('') + '</div>';
+    return;
+  }
+  const compact = S.ck.view === 'compact';
+  const rows = list.map((c) => {
+    const u = usage[c.id] || { requests: 0, tokens: 0, cost: 0, errors: 0, latency: 0 };
+    if (compact) {
+      return `<tr>
+        <td><span class="name">${esc(c.name)}</span><span class="sub mono">${esc(c.baseUrl)}</span></td>
+        <td>${c.models.length} 个模型</td>
+        <td>${c.enabled ? '<span class="badge ok">启用</span>' : '<span class="badge err">停用</span>'}</td>
+        <td class="mono">${nf(u.requests)}</td>
+        <td><div class="ck-actions">${ckChannelActions(c)}</div></td>
+      </tr>`;
+    }
+    return `<tr>
+      <td><span class="name">${esc(c.name)}</span><span class="sub mono">${esc(c.baseUrl)}</span></td>
+      <td><span class="badge neutral">${esc(ckPlatformLabel(c.provider))}</span></td>
+      <td>${c.models.slice(0, 3).map((m) => `<span class="chip gray">${esc(m)}</span>`).join('')}${c.models.length > 3 ? `<span class="chip gray">+${c.models.length - 3}</span>` : ''}</td>
+      <td>${c.enabled ? '<span class="badge ok">启用</span>' : '<span class="badge err">停用</span>'}</td>
+      <td class="mono">${nf(u.requests)}</td>
+      <td class="mono">${nf(u.cost)}</td>
+      <td><div class="ck-actions">${ckChannelActions(c)}</div></td>
+    </tr>`;
+  }).join('');
+  $('channel-table').innerHTML = compact
+    ? `<div class="ck-table-wrap ck-compact"><table><thead><tr><th>渠道</th><th>模型</th><th>状态</th><th>请求</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table></div>`
+    : `<div class="ck-table-wrap"><table><thead><tr><th>渠道</th><th>平台</th><th>模型</th><th>状态</th><th>请求</th><th>费用</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+function renderCkUsage(list, usage) {
+  if (!list.length) { $('channel-table').innerHTML = ckEmptyState(S.data.channels.length > 0); return; }
+  const rows = list.map((c) => {
+    const u = usage[c.id] || { requests: 0, tokens: 0, cost: 0, errors: 0, latency: 0 };
+    const avg = u.requests ? Math.round(u.latency / u.requests) : 0;
+    return `<tr>
+      <td><span class="name">${esc(c.name)}</span></td>
+      <td><span class="badge neutral">${esc(ckPlatformLabel(c.provider))}</span></td>
+      <td class="mono">${nf(u.requests)}</td>
+      <td class="mono">${tk(u.tokens)}</td>
+      <td class="mono">${nf(u.cost)} 额度</td>
+      <td>${u.errors ? `<span class="badge err">${u.errors}</span>` : '<span class="muted">0</span>'}</td>
+      <td class="mono">${avg}ms</td>
+      <td>${c.enabled ? '<span class="badge ok">启用</span>' : '<span class="badge err">停用</span>'}</td>
+    </tr>`;
+  }).join('');
+  $('channel-table').innerHTML = `<div class="ck-table-wrap"><table><thead><tr><th>渠道</th><th>平台</th><th>请求数</th><th>Token 用量</th><th>费用</th><th>失败</th><th>平均耗时</th><th>状态</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+function renderCkModels(list) {
+  if (!list.length) { $('channel-table').innerHTML = ckEmptyState(S.data.channels.length > 0); return; }
+  const map = new Map();
+  for (const c of list) for (const m of c.models) { if (!map.has(m)) map.set(m, []); map.get(m).push(c.name); }
+  const rows = [...map.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([m, channels]) => {
+    const pr = S.data.pricing && S.data.pricing[m];
+    const def = (S.data.defaultPricing || {})[m] || { input: 1, output: 1 };
+    const ir = pr ? pr.inputRatio : def.input, or = pr ? pr.outputRatio : def.output;
+    return `<tr>
+      <td class="mono"><b>${esc(m)}</b></td>
+      <td>${channels.map((n) => `<span class="chip">${esc(n)}</span>`).join('')}</td>
+      <td class="mono">× ${ir}</td><td class="mono">× ${or}</td>
+      <td>${pr ? '<span class="badge warn">自定义</span>' : '<span class="badge neutral">默认</span>'}</td>
+    </tr>`;
+  }).join('');
+  $('channel-table').innerHTML = `<div class="ck-table-wrap"><table><thead><tr><th>模型</th><th>提供渠道</th><th>输入倍率</th><th>输出倍率</th><th>定价</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+function renderCkCheck(list) {
+  if (!S.data.channels.length) { $('channel-table').innerHTML = ckEmptyState(false); return; }
+  if (S.ck.testing && !Object.keys(S.ck.results).length) {
+    $('channel-table').innerHTML = `<div class="ck-table-wrap ck-results-loading"><div style="padding:18px 20px"><div class="skeleton" style="width:60%"></div><div class="skeleton" style="width:80%"></div><div class="skeleton" style="width:45%"></div><p style="text-align:center;font-size:12.5px;color:var(--text-3)">正在逐个检测渠道连通性…</p></div></div>`;
+    return;
+  }
+  if (!S.ck.testedAt && !Object.keys(S.ck.results).length) {
+    $('channel-table').innerHTML = `<div class="ck-empty"><div class="box">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+    </div><h3>尚未检测</h3><p>点击「一键检测」逐个请求上游 /models 接口，检查连通性与模型清单</p>
+    <button class="btn primary" id="ck-check-now">一键检测全部渠道</button></div>`;
+    const b = $('ck-check-now'); if (b) b.onclick = () => ckTestAll();
+    return;
+  }
+  const rows = list.map((c) => {
+    const r = S.ck.results[c.id];
+    if (!r) return '';
+    return `<tr>
+      <td><span class="name">${esc(c.name)}</span></td>
+      <td><span class="badge neutral">${esc(ckPlatformLabel(c.provider))}</span></td>
+      <td>${r.ok ? '<span class="badge ok">连通</span>' : '<span class="badge err">失败</span>'}</td>
+      <td class="mono">${r.status || '-'}</td>
+      <td class="mono">${r.latencyMs || 0}ms</td>
+      <td class="mono">${r.ok ? ((r.models || []).length + ' 个上游模型') : esc(r.error || '')}</td>
+      <td><div class="ck-actions"><button class="btn small" onclick="ckTest('${c.id}')">重测</button></div></td>
+    </tr>`;
+  }).join('');
+  $('channel-table').innerHTML = `<div class="ck-table-wrap"><table><thead><tr><th>渠道</th><th>平台</th><th>结果</th><th>HTTP</th><th>延迟</th><th>上游模型</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
 function renderChannels() {
+  if (!S.data) return;
   fillPresets();
-  const rows = S.data.channels.map((c) => `<tr>
-    <td><b>${esc(c.name)}</b>${c.note ? '<br><span class="muted">' + esc(c.note) + '</span>' : ''}<br><span class="muted mono">${esc(c.baseUrl)}</span></td>
-    <td class="mono">${esc(c.type)}</td>
-    <td class="mono">${esc(c.apiKey || '（无）')}</td>
-    <td>${c.models.map((m) => `<span class="chip">${esc(m)}</span>`).join('')}</td>
-    <td>${c.enabled ? '<span class="badge ok">启用</span>' : '<span class="badge err">停用</span>'}</td>
-    <td style="white-space:nowrap">
-      <button class="btn small" onclick="testChannel('${c.id}')">测试</button>
-      <button class="btn small" onclick="editChannel('${c.id}')">编辑</button>
-      <button class="btn small" onclick="toggleChannel('${c.id}')">${c.enabled ? '停用' : '启用'}</button>
-      <button class="btn small danger" onclick="delChannel('${c.id}')">删除</button>
-    </td>
-  </tr>`).join('');
-  $('channel-table').innerHTML = rows
-    ? `<table><thead><tr><th>渠道</th><th>类型</th><th>Key</th><th>模型</th><th>状态</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table>`
-    : '<div class="empty">还没有渠道。点击右上角「添加渠道」，可用「自定义 OpenAI 兼容接口」接任何兼容平台</div>';
+  if (!S.ck.prefsLoaded) { ckPrefsLoad(); S.ck.prefsLoaded = true; }
+  ckSyncControls();
+  renderCkMetrics();
+  const usage = ckUsageMap();
+  const list = ckFilteredChannels(usage);
+  if (S.ck.tab === 'usage') renderCkUsage(list, usage);
+  else if (S.ck.tab === 'models') renderCkModels(list);
+  else if (S.ck.tab === 'check') renderCkCheck(list);
+  else renderCkOverview(list, usage);
+  const btn = $('ck-test-all-btn');
+  if (btn) btn.disabled = S.ck.testing;
+}
+window.ckTest = async function (id) {
+  if (!id) return;
+  const { status, data } = await api('/admin/api/test-channel', { channelId: id });
+  if (status !== 200) return toast('测试请求失败', false);
+  S.ck.results = S.ck.results || {};
+  S.ck.results[id] = data;
+  S.ck.testedAt = Date.now();
+  toast(data.ok ? `连通正常（${data.latencyMs}ms）` : '连通失败：' + (data.error || data.status), data.ok);
+  renderChannels();
+};
+async function ckTestAll() {
+  if (S.ck.testing) return;
+  if (!S.data.channels.length) return toast('还没有渠道，请先添加渠道', false);
+  S.ck.testing = true; S.ck.tab = 'check'; S.ck.results = {}; S.ck.testedAt = 0;
+  renderChannels();
+  const channels = S.data.channels.slice();
+  let okCount = 0;
+  for (const c of channels) {
+    const { status, data } = await api('/admin/api/test-channel', { channelId: c.id });
+    S.ck.results[c.id] = status === 200 ? data : { ok: false, status: 0, latencyMs: 0, models: [], error: '请求失败' };
+    if (S.ck.results[c.id].ok) okCount += 1;
+    renderChannels();
+  }
+  S.ck.testing = false; S.ck.testedAt = Date.now();
+  toast(`检测完成：${okCount}/${channels.length} 个渠道连通`, okCount === channels.length);
+  renderChannels();
+}
+function ckExportCsv() {
+  const usage = ckUsageMap();
+  const list = ckFilteredChannels(usage);
+  const rows = [['名称', '平台', '类型', 'Base URL', '模型', '状态', '备注']];
+  for (const c of list) rows.push([c.name, ckPlatformLabel(c.provider), ckTypeLabel(c.type), c.baseUrl, c.models.join('|'), c.enabled ? '启用' : '停用', c.note || '']);
+  const csv = '\uFEFF' + rows.map((r) => r.map((v) => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(',')).join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'channels.csv'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast(`已导出 ${list.length} 个渠道`);
 }
 
 function collectChannelForm() {
   return {
     name: $('ch-name').value.trim(),
     type: $('ch-type').value,
+    provider: $('ch-preset').value || '',
     baseUrl: $('ch-baseurl').value.trim(),
     apiKey: $('ch-apikey').value.trim(),
     models: $('ch-models').value.split(/[\n,，]/).map((s) => s.trim()).filter(Boolean),
@@ -1101,6 +1641,11 @@ window.editChannel = function (id) {
   S.editChannelId = id;
   $('channel-modal-title').textContent = '编辑渠道：' + c.name;
   $('ch-name').value = c.name; $('ch-type').value = c.type; $('ch-baseurl').value = c.baseUrl;
+  {
+    const prov = c.provider || 'custom';
+    const psel = $('ch-preset');
+    if ([...psel.options].some((o) => o.value === prov)) psel.value = prov;
+  }
   $('ch-apikey').value = ''; $('ch-apikey').placeholder = '留空则保持原 Key 不变';
   $('ch-models').value = c.models.join('\n');
   $('ch-enabled').value = c.enabled ? '1' : '0';
@@ -1128,6 +1673,45 @@ $('btn-save-channel').onclick = async () => {
   if (status === 200) { toast('渠道已保存'); closeModal('modal-channel'); await load(); }
   else toast(data.error || '保存失败', false);
 };
+
+/* ---- 账号管理交互（静态元素，绑定一次） ---- */
+document.querySelectorAll('#ck-tabs .cm-tab').forEach((b) => { b.onclick = () => { S.ck.tab = b.dataset.ctab; renderChannels(); }; });
+document.querySelectorAll('#ck-viewtog button').forEach((b) => { b.onclick = () => { S.ck.view = b.dataset.view; ckPrefsSave(); renderChannels(); }; });
+$('ck-platform').onchange = () => { S.ck.provider = $('ck-platform').value; renderChannels(); };
+$('ck-filter').onchange = () => { S.ck.filter = $('ck-filter').value; ckPrefsSave(); renderChannels(); };
+$('ck-tag').onchange = () => { S.ck.tag = $('ck-tag').value; renderChannels(); };
+$('ck-sort').onchange = () => { S.ck.sort = $('ck-sort').value; ckPrefsSave(); renderChannels(); };
+$('ck-sort-dir').onclick = () => { S.ck.dir = S.ck.dir === 'asc' ? 'desc' : 'asc'; renderChannels(); };
+$('ck-range').onchange = () => { S.ck.range = Number($('ck-range').value) || 30; renderCkMetrics(); };
+$('ck-stats-refresh').onclick = () => { renderCkMetrics(); toast('统计已刷新'); };
+$('ck-refresh').onclick = () => load();
+$('ck-test-all-btn').onclick = () => ckTestAll();
+$('ck-banner-hide').onclick = () => { S.ck.bannerHidden = true; ckPrefsSave(); renderChannels(); };
+$('ck-hide-disabled').onclick = () => { S.ck.hideDisabled = !S.ck.hideDisabled; renderChannels(); };
+$('ck-export').onclick = () => ckExportCsv();
+$('ck-pref-view').onchange = () => { S.ck.view = $('ck-pref-view').value; ckPrefsSave(); renderChannels(); };
+$('ck-pref-filter').onchange = () => { S.ck.filter = $('ck-pref-filter').value; ckPrefsSave(); renderChannels(); };
+$('ck-pref-sort').onchange = () => { S.ck.sort = $('ck-pref-sort').value; ckPrefsSave(); renderChannels(); };
+$('ck-pref-capsule').onchange = () => { S.ck.capsule = $('ck-pref-capsule').value === '1'; ckPrefsSave(); renderChannels(); };
+$('ck-restore').onclick = () => {
+  S.ck.view = 'grid'; S.ck.filter = 'all'; S.ck.sort = 'name'; S.ck.capsule = true;
+  S.ck.bannerHidden = false; S.ck.policyHidden = false;
+  ckPrefsSave(); renderChannels(); toast('已恢复默认设置');
+};
+$('ck-policy-hide').onclick = () => { S.ck.policyHidden = true; ckPrefsSave(); renderChannels(); };
+$('ck-policy-toggle').onclick = () => { S.ck.policyHidden = !S.ck.policyHidden; ckPrefsSave(); renderChannels(); };
+let ckQTimer = null;
+$('ck-q').addEventListener('input', () => { clearTimeout(ckQTimer); ckQTimer = setTimeout(() => { S.ck.q = $('ck-q').value; renderChannels(); }, 200); });
+
+/* ---- 侧栏折叠 / 顶栏状态 ---- */
+const COLLAPSE_KEY = 'console-side-collapsed';
+$('btn-collapse').onclick = () => {
+  const collapsed = !$('app').classList.contains('side-collapsed');
+  $('app').classList.toggle('side-collapsed', collapsed);
+  localStorage.setItem(COLLAPSE_KEY, collapsed ? '1' : '0');
+};
+if (localStorage.getItem(COLLAPSE_KEY) === '1') $('app').classList.add('side-collapsed');
+refreshStatusPill();
 
 /* ---------------- 路由策略 ---------------- */
 function renderPolicies() {
@@ -1420,6 +2004,9 @@ function renderPlayground() {
     `<label style="display:flex;align-items:center;gap:8px;margin:5px 0;font-weight:400;color:var(--text)"><input type="checkbox" value="${esc(m)}" style="width:auto" class="pg-chk" /> <span class="mono" style="font-size:12.5px">${esc(m)}</span></label>`).join('')
     || '<span class="muted">请先添加渠道</span>';
   $('pg-count').textContent = document.querySelectorAll('.pg-chk:checked').length;
+  // 清掉加载骨架屏占位（避免刷新后残留）
+  const pgPanels = $('pg-panels');
+  if (pgPanels) { pgPanels.innerHTML = ''; pgPanels.className = 'pg-grid'; }
 }
 $('pg-models').addEventListener('change', () => {
   $('pg-count').textContent = document.querySelectorAll('.pg-chk:checked').length;

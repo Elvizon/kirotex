@@ -130,6 +130,10 @@ export function createGateway(options = {}) {
     if (!t.userId) t.userId = 'u_admin';
   });
   if (typeof data.counters.quotaUsed !== 'number') data.counters.quotaUsed = 0;
+  // 渠道所属平台预设 id（用于控制台「账号管理」的平台筛选；历史数据默认为未分组）
+  data.channels.forEach((c) => {
+    if (c.provider === undefined) c.provider = '';
+  });
 
   // 页面与静态资源按需读取：改完前端文件刷新即可生效，无需重启
   const sendHtml = (res, fileName) => {
@@ -912,6 +916,7 @@ export function createGateway(options = {}) {
         }
         const item = {
           id, name: body.name, type: body.type || 'openai',
+          provider: body.provider !== undefined ? String(body.provider || '').slice(0, 40) : (existing ? existing.provider || '' : ''),
           baseUrl: body.baseUrl.replace(/\/+$/, ''),
           apiKey: keepKey ? existing.apiKey : body.apiKey || '', models, enabled: body.enabled !== false,
           createdAt: existing ? existing.createdAt : Date.now(), note: body.note || '',
