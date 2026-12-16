@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>服务状态 · AI 聚合中转站</title>
+<link rel="stylesheet" href="/app.css" />
+<style>
+  .status-hero { padding: 60px 0 32px; }
+  .status-hero h1 { font-size: clamp(28px, 3.6vw, 42px); margin: 12px 0 10px; line-height: 1.15; }
+  .status-hero .lead { max-width: 720px; color: var(--text-2); font-size: 15.5px; line-height: 1.65; }
+  .status-banner { display: flex; align-items: center; gap: 12px; margin-top: 22px; padding: 14px 18px; border: 1px solid var(--border); border-radius: 14px; background: #fff; box-shadow: var(--shadow-sm); font-size: 14px; }
+  .status-banner .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .status-banner .dot.op { background: var(--green); box-shadow: 0 0 0 4px var(--green-soft); }
+  .status-banner .dot.deg { background: var(--amber); box-shadow: 0 0 0 4px var(--amber-soft); }
+  .status-banner .dot.off { background: var(--red); box-shadow: 0 0 0 4px var(--red-soft); }
+  .status-banner .grow { flex: 1; }
+  .status-banner .ts { color: var(--text-3); font-family: var(--font-mono); font-size: 12px; }
+  .status-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 20px; }
+  .status-card { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 18px; box-shadow: var(--shadow-xs); }
+  .status-card .l { font-size: 12px; color: var(--text-3); }
+  .status-card .v { font-size: 28px; font-weight: 600; letter-spacing: -.02em; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .status-card .sub { font-size: 11.5px; color: var(--text-3); margin-top: 2px; }
+  .status-note { margin-top: 18px; padding: 14px 18px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg-subtle); font-size: 13px; color: var(--text-2); line-height: 1.7; }
+  @media (max-width: 860px) { .status-grid { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="container">
+    <a class="brand" href="/">
+      <span class="brand-logo"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></span>
+      <span id="brand-name">AI 聚合中转站</span>
+    </a>
+    <nav class="site-nav">
+      <a href="/">首页</a>
+      <a href="/models">模型目录</a>
+      <a href="/status" class="active">服务状态</a>
+    </nav>
+    <div class="hdr-actions">
+      <a class="btn btn-ghost btn-sm" href="/console">登录</a>
+      <a class="btn btn-primary btn-sm" href="/console">进入控制台</a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="status-hero">
+    <div class="container">
+      <span class="eyebrow">服务状态</span>
+      <h1>服务状态</h1>
+      <p class="lead">实时展示本网关的渠道、模型与近 24 小时请求健康度。</p>
+      <div class="status-banner" id="status-banner">
+        <span class="dot op" id="status-dot"></span>
+        <span class="grow" id="status-text">加载中…</span>
+        <span class="ts" id="status-ts">-</span>
+      </div>
+      <div class="status-grid">
+        <div class="status-card"><div class="l">渠道（启用 / 总数）</div><div class="v" id="s-channels">-</div><div class="sub" id="s-channels-sub">-</div></div>
+        <div class="status-card"><div class="l">可用模型</div><div class="v" id="s-models">-</div><div class="sub">来自启用的渠道</div></div>
+        <div class="status-card"><div class="l">上游类型</div><div class="v" id="s-providers">-</div><div class="sub">OpenAI / Claude / Gemini 等</div></div>
+        <div class="status-card"><div class="l">近 24h 成功率</div><div class="v" id="s-rate">-</div><div class="sub" id="s-rate-sub">-</div></div>
+      </div>
+      <div class="status-note">
+        说明：本网关为<b>自托管学习版</b>，以上状态由本地渠道配置与近 24 小时请求日志实时计算。
+        渠道连通性可在控制台「<b>渠道管理</b>」页逐个测试；上游故障时，网关会按路由策略自动切换渠道（失败转移到下一条可用线路，价格不变）。
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="foot-bottom" style="margin-top:0;border-top:none;padding-top:0">
+      <span>© 2026 <span id="brand-name-foot">AI 聚合中转站</span> · 仅供学习与自用</span>
+      <a href="/" style="color:var(--text-3)">返回首页</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const nf = (n) => Number(n || 0).toLocaleString('zh-CN');
+(async () => {
+  try {
+    const res = await fetch('/api/public/status');
+    if (!res.ok) throw new Error(String(res.status));
+    const d = await res.json();
+    $('brand-name').textContent = d.siteName;
+    $('brand-name-foot').textContent = d.siteName;
+    document.title = '服务状态 · ' + d.siteName;
+
+    const dot = $('status-dot');
+    dot.className = 'dot ' + (d.status === 'operational' ? 'op' : d.status === 'degraded' ? 'deg' : 'off');
+    $('status-text').textContent = d.status === 'operational' ? '所有系统运行正常' : d.status === 'degraded' ? '部分请求异常（成功率低于 90%）' : '尚未配置启用的渠道';
+    $('status-ts').textContent = '更新于 ' + new Date(d.updatedAt).toLocaleString('zh-CN');
+    $('s-channels').textContent = `${d.channels.enabled} / ${d.channels.total}`;
+    $('s-channels-sub').textContent = `停用 ${d.channels.disabled} 个`;
+    $('s-models').textContent = nf(d.models);
+    $('s-providers').textContent = nf(d.providers);
+    $('s-rate').textContent = d.last24h.successRate == null ? '—' : d.last24h.successRate + '%';
+    $('s-rate-sub').textContent = d.last24h.requests ? `近 24h 请求 ${nf(d.last24h.requests)} · 失败 ${nf(d.last24h.errors)}` : '近 24h 暂无请求';
+  } catch (err) {
+    $('status-text').textContent = '状态加载失败：' + err.message;
+    $('status-dot').className = 'dot off';
+  }
+})();
+</script>
+</body>
+</html>

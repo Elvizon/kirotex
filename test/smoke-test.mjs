@@ -414,6 +414,23 @@ async function main() {
   // 恢复，避免影响清理
   await post(`${GW}/admin/api/users`, admin, { action: 'toggle', id: aliceId });
 
+  // 31. 借鉴 RelaySwitch 的新增能力：公开状态 / 模型白名单 / 充值赠送
+  r = await get(`${GW}/api/public/status`);
+  check('公开服务状态接口可用（渠道/模型/状态）', r.status === 200 && typeof r.data.channels.total === 'number' && typeof r.data.models === 'number' && ['operational', 'degraded', 'no_channels'].includes(r.data.status));
+
+  r = await post(`${GW}/admin/api/tokens`, admin, { action: 'add', name: '白名单令牌', channelIds: [], models: ['mock-gpt-4o'] });
+  check('令牌支持模型白名单', r.status === 200 && Array.isArray(r.data.token.models) && r.data.token.models.includes('mock-gpt-4o'));
+  const wlKey = r.data.token.key;
+  r = await post(`${GW}/v1/chat/completions`, { Authorization: 'Bearer ' + wlKey }, { model: 'mock-gpt-4o-mini', messages: [{ role: 'user', content: 'x' }] });
+  check('白名单外模型返回 403 model_not_allowed', r.status === 403 && r.data.error && r.data.error.code === 'model_not_allowed');
+  r = await post(`${GW}/v1/chat/completions`, { Authorization: 'Bearer ' + wlKey }, { model: 'mock-gpt-4o', messages: [{ role: 'user', content: 'x' }] });
+  check('白名单内模型正常调用', r.status === 200);
+
+  const beforeQuota = (await get(`${GW}/admin/api/overview`, admin)).data.users.find((u) => u.id === aliceId).quota;
+  r = await post(`${GW}/admin/api/quota`, admin, { action: 'add', amount: 100, bonus: 5, userId: aliceId, note: '套餐（含赠送）' });
+  const afterQuota = (await get(`${GW}/admin/api/overview`, admin)).data.users.find((u) => u.id === aliceId).quota;
+  check('充值含赠送按本金+赠送到账', r.status === 200 && afterQuota === beforeQuota + 105 && r.data.credited === 105 && r.data.bonus === 5);
+
   // 清理（先断开 keep-alive 连接，避免进程退出时 libuv 断言）
   if (typeof mockServer.closeAllConnections === 'function') mockServer.closeAllConnections();
   if (typeof gwServer.closeAllConnections === 'function') gwServer.closeAllConnections();

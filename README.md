@@ -126,10 +126,10 @@ OpenAI 定义的接口格式（`/v1/chat/completions` 等）成了行业事实�
 |---|---|---|
 | 概览 | 所有人 | 我的额度/今日消耗/今日请求/Token、额度燃烧进度条、7 日图表、模型分布、用量分析（按模型/渠道/令牌聚合+成本占比）、最近请求、CSV 导出 |
 | 模型价格 | 所有人 | 按渠道分组的倍率表、每百万 Token 价格、单模型自定义倍率 |
-| 令牌 | 所有人 | 创建/编辑/停用/删除自己的令牌；额度上限、重置周期、RPM/TPM、过期时间、渠道限制 |
+| 令牌 | 所有人 | 创建/编辑/停用/删除自己的令牌；额度上限、重置周期、RPM/TPM、过期时间、渠道限制、**模型白名单** |
 | Playground | 所有人 | 同一 Prompt 并发 2-4 个模型流式并排对比，单路停止，显示 TTFT/渠道/tokens（走真实计费） |
 | 兑换码 | 所有人 | 兑换卡密充值；管理员额外可生成/删除卡密 |
-| 充值管理 | 管理员 | 套餐/手动给任意用户加额度、全站充值流水 |
+| 充值管理 | 管理员 | 套餐（含 5–15% 赠送）/手动给任意用户加额度、全站充值流水 |
 | 使用明细 | 所有人 | 日志筛选分页、点击行看详情（概览/请求/响应）、TTFT/finish_reason/尝试次数 |
 | 渠道管理 | 管理员 | 渠道增删改、平台预设一键填充、连通性测试（自动补全模型） |
 | 路由策略 | 管理员 | 命名策略（failover/weighted）增删改 |
@@ -488,6 +488,7 @@ ai-gateway/
 - [docs/ENTERPRISE-DISTRIBUTION.md](./docs/ENTERPRISE-DISTRIBUTION.md) — 企业中转站分发光手册（含腾讯混元接入）
 - [docs/site-analysis.md](./docs/site-analysis.md) — 五个同类站点的模块分析报告与 P2 待办
 - [docs/design-system.md](./docs/design-system.md) — 界面设计系统：requesty.ai 设计 token 提取 → Apple / Vercel 浅色风格转换（字体 / 间距 / 圆角 / 动效 / 图像比例）
+- [docs/relayswitch-analysis.md](./docs/relayswitch-analysis.md) — RelaySwitch 服务分析与借鉴落地（模型白名单 / 公开状态页 / 充值套餐赠送 / 待办 P2）
 
 **扩展练习**（建议自己动手）：
 

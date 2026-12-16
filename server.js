@@ -126,6 +126,7 @@ export function createGateway(options = {}) {
     if (!t.usage) t.usage = null; // { periodStart, used }
     if (t.rpmLimit === undefined) t.rpmLimit = null; // 每分钟请求数上限
     if (t.tpmLimit === undefined) t.tpmLimit = null; // 每分钟 Token 数上限
+    if (t.models === undefined) t.models = null; // 模型白名单（null=全部模型可用）
     if (!t.userId) t.userId = 'u_admin';
   });
   if (typeof data.counters.quotaUsed !== 'number') data.counters.quotaUsed = 0;
@@ -578,6 +579,8 @@ export function createGateway(options = {}) {
     if (req.method === 'GET' && p === '/console') return sendHtml(res, 'index.html');
     // 公开模型目录页
     if (req.method === 'GET' && p === '/models') return sendHtml(res, 'models.html');
+    // 公开服务状态页（借鉴 RelaySwitch 的状态页 / 每日检测）
+    if (req.method === 'GET' && p === '/status') return sendHtml(res, 'status.html');
     // 公共设计系统样式
     if (req.method === 'GET' && p === '/app.css') return sendStatic(res, path.join(__dirname, 'public', 'app.css'));
     if (req.method === 'GET' && p === '/console.css') return sendStatic(res, path.join(__dirname, 'public', 'console.css'));
@@ -631,6 +634,35 @@ export function createGateway(options = {}) {
           successRate: totalLogs ? Math.round((okLogs / totalLogs) * 1000) / 10 : 100,
         },
         models,
+      });
+    }
+
+    // --- 公开服务状态（借鉴 RelaySwitch 的公开状态页/每日检测，供首页与 /status 展示）---
+    if (req.method === 'GET' && p === '/api/public/status') {
+      const totalChannels = data.channels.length;
+      const enabledChannels = data.channels.filter((c) => c.enabled);
+      const modelSet = new Set();
+      const providerSet = new Set();
+      for (const c of enabledChannels) {
+        providerSet.add(c.type || 'custom');
+        for (const m of c.models) modelSet.add(m);
+      }
+      const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
+      const last24h = data.logs.filter((l) => {
+        const t = new Date(l.time).getTime();
+        return Number.isFinite(t) && t >= dayAgo;
+      });
+      const errors24h = last24h.filter((l) => !l.ok).length;
+      const successRate = last24h.length ? Math.round(((last24h.length - errors24h) / last24h.length) * 1000) / 10 : null;
+      return json(res, 200, {
+        updatedAt: new Date().toISOString(),
+        siteName: data.meta.siteName,
+        channels: { total: totalChannels, enabled: enabledChannels.length, disabled: totalChannels - enabledChannels.length },
+        models: modelSet.size,
+        providers: providerSet.size,
+        last24h: { requests: last24h.length, errors: errors24h, successRate },
+        status: enabledChannels.length === 0 ? 'no_channels' : (successRate != null && successRate < 90 ? 'degraded' : 'operational'),
+        note: '渠道连通性可到控制台「渠道管理」逐个测试；本网关为自托管学习版，检测结果以本地配置为准。',
       });
     }
 
@@ -702,6 +734,11 @@ export function createGateway(options = {}) {
       const model = body.model;
       if (!model || typeof model !== 'string') {
         return json(res, 400, openaiError(400, '缺少 model 字段', 'invalid_request_error', 'model_missing'));
+      }
+
+      // 令牌模型白名单（借鉴 RelaySwitch「每密钥模型白名单」；空=全部模型可用）
+      if (Array.isArray(token.models) && token.models.length && !model.startsWith('policy/') && !token.models.includes(model)) {
+        return json(res, 403, openaiError(403, `当前令牌未授权访问模型「${model}」，请调整令牌的模型白名单`, 'permission_error', 'model_not_allowed'));
       }
 
       // 令牌级限额/过期检查（结构化错误，附 limit_source 与充值引导）
@@ -929,6 +966,7 @@ export function createGateway(options = {}) {
           key: JsonStore.genTokenKey(), enabled: true,
           userId: user.id, // 令牌归属当前登录用户
           channelIds: Array.isArray(body.channelIds) ? body.channelIds : [],
+          models: Array.isArray(body.models) ? [...new Set(body.models.map((m) => String(m).trim()).filter(Boolean))] : null,
           createdAt: Date.now(), note: body.note || '',
           quotaLimit, resetPeriod, expiresAt, usage: null,
           rpmLimit, tpmLimit,
@@ -977,6 +1015,9 @@ export function createGateway(options = {}) {
           }
           if (body.tpmLimit !== undefined) {
             tk.tpmLimit = body.tpmLimit === '' || body.tpmLimit === null ? null : Math.max(1, Math.round(Number(body.tpmLimit) || 0));
+          }
+          if (body.models !== undefined) {
+            tk.models = body.models === null || body.models === '' ? null : [...new Set((body.models || []).map((m) => String(m).trim()).filter(Boolean))];
           }
         });
         return json(res, 200, { ok: true });
@@ -1055,13 +1096,18 @@ export function createGateway(options = {}) {
       const target = data.users.find((u) => u.id === targetId);
       if (!target) return json(res, 404, { error: '目标用户不存在' });
       if (body.action === 'add') {
+        const bonus = Math.max(0, Math.round(Number(body.bonus) || 0));
+        const credited = amount + bonus;
         store.mutate((d) => {
           const u = d.users.find((x) => x.id === targetId);
-          u.quota += amount;
-          d.quotaLogs.unshift({ time: new Date().toISOString(), type: '手动充值', amount, code: '', note: body.note || '', userId: targetId, targetUser: target.username });
+          u.quota += credited;
+          d.quotaLogs.unshift({
+            time: new Date().toISOString(), type: bonus > 0 ? '充值（含赠送）' : '手动充值',
+            amount: credited, bonus: bonus || undefined, code: '', note: body.note || '', userId: targetId, targetUser: target.username,
+          });
           if (d.quotaLogs.length > 200) d.quotaLogs.length = 200;
         });
-        return json(res, 200, { ok: true, userQuota: target.quota });
+        return json(res, 200, { ok: true, userQuota: target.quota, credited, bonus });
       }
       if (body.action === 'set') {
         store.mutate((d) => {

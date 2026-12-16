@@ -358,6 +358,8 @@
     <label>备注（可选）</label><input id="tk-note" placeholder="" />
     <label id="tk-channels-label">限制可用渠道（不勾选 = 全部渠道可用）</label>
     <div id="tk-channels" style="max-height:140px;overflow:auto;border:1px solid var(--line);border-radius:9px;padding:6px 10px"></div>
+    <label>允许的模型（可选，每行一个；留空 = 全部模型可用）</label>
+    <textarea id="tk-models" rows="3" placeholder="deepseek-chat&#10;qwen-max&#10;policy/prod-chain"></textarea>
     <div class="row2">
       <div><label>额度上限（空 = 不限）</label><input id="tk-limit" type="number" min="0" placeholder="如 1000" /></div>
       <div><label>重置周期</label><select id="tk-period"><option value="none">不重置（累计）</option><option value="daily">每日</option><option value="weekly">每周</option><option value="monthly">每月</option></select></div>
@@ -793,6 +795,7 @@ function renderTokens() {
       <td><b>${esc(t.name)}</b>${t.note ? '<br><span class="muted">' + esc(t.note) + '</span>' : ''}</td>
       <td class="mono">${esc(t.key)} <button class="copy-btn" title="复制" onclick="copyKey('${t.id}')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></td>
       <td>${t.channelIds.length ? t.channelIds.map((id) => { const c = d.channels.find((x) => x.id === id); return `<span class="chip">${esc(c ? c.name : id)}</span>`; }).join('') : '<span class="muted">全部渠道</span>'}</td>
+      <td>${t.models && t.models.length ? t.models.slice(0, 3).map((m) => `<span class="chip gray">${esc(m)}</span>`).join('') + (t.models.length > 3 ? `<span class="chip gray">+${t.models.length - 3}</span>` : '') : '<span class="muted">全部模型</span>'}</td>
       <td>${limitTxt}</td>
       <td>${expiresTxt}</td>
       <td class="mono">${nf(st.requests)}</td>
@@ -805,7 +808,7 @@ function renderTokens() {
     </tr>`;
   }).join('');
   $('token-table').innerHTML = rows
-    ? `<table><thead><tr><th>令牌</th><th>Key</th><th>可用渠道</th><th>额度（已用/上限）</th><th>过期时间</th><th>请求数</th><th>状态</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table>`
+    ? `<table><thead><tr><th>令牌</th><th>Key</th><th>可用渠道</th><th>允许模型</th><th>额度（已用/上限）</th><th>过期时间</th><th>请求数</th><th>状态</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table>`
     : '<div class="empty">还没有令牌，点击右上角「添加令牌」创建一个吧</div>';
 
   $('tk-channels').innerHTML = d.channels.map((c) =>
@@ -825,7 +828,7 @@ function openTokenModal(editId) {
   S.editTokenId = editId || null;
   $('token-modal-title').textContent = editId ? '编辑令牌' : '添加令牌';
   $('tk-name').value = ''; $('tk-note').value = ''; $('tk-limit').value = ''; $('tk-period').value = 'none'; $('tk-expires').value = '';
-  $('tk-rpm').value = ''; $('tk-tpm').value = '';
+  $('tk-rpm').value = ''; $('tk-tpm').value = ''; $('tk-models').value = '';
   document.querySelectorAll('#tk-channels input').forEach((i) => (i.checked = false));
   $('tk-channels-label').style.display = editId ? 'none' : '';
   $('tk-channels').style.display = editId ? 'none' : '';
@@ -838,6 +841,7 @@ function openTokenModal(editId) {
       $('tk-period').value = t.resetPeriod || 'none';
       $('tk-rpm').value = t.rpmLimit == null ? '' : t.rpmLimit;
       $('tk-tpm').value = t.tpmLimit == null ? '' : t.tpmLimit;
+      $('tk-models').value = (t.models || []).join('\n');
       if (t.expiresAt) {
         const d = new Date(t.expiresAt);
         const p = (x) => String(x).padStart(2, '0');
@@ -855,6 +859,7 @@ $('btn-save-token').onclick = async () => {
   const name = $('tk-name').value.trim();
   if (!name) return toast('请填写令牌名称', false);
   const channelIds = [...document.querySelectorAll('#tk-channels input:checked')].map((i) => i.value);
+  const models = $('tk-models').value.split(/[\n,，]/).map((s) => s.trim()).filter(Boolean);
   const common = {
     name, note: $('tk-note').value.trim(),
     quotaLimit: $('tk-limit').value === '' ? null : parseInt($('tk-limit').value, 10),
@@ -862,6 +867,7 @@ $('btn-save-token').onclick = async () => {
     expiresAt: $('tk-expires').value || null,
     rpmLimit: $('tk-rpm').value === '' ? null : parseInt($('tk-rpm').value, 10),
     tpmLimit: $('tk-tpm').value === '' ? null : parseInt($('tk-tpm').value, 10),
+    models: models.length ? models : null,
   };
   if (S.editTokenId) {
     const { status, data } = await api('/admin/api/tokens', { action: 'update', id: S.editTokenId, ...common });
@@ -928,9 +934,16 @@ window.delCode = async function (id) {
 function renderRecharge() {
   const isAdmin = S.data.me && S.data.me.role === 'admin';
   if (!isAdmin) return;
-  const pkgs = [[10000, '基础包'], [50000, '进阶包'], [200000, '专业包'], [1000000, '旗舰包']];
-  $('pkg-list').innerHTML = pkgs.map(([amt, lab]) =>
-    `<div class="pkg" onclick="buyPkg(${amt})"><div class="amt">${nf(amt)}</div><div class="lab">额度 · ${lab}</div></div>`).join('');
+  const pkgs = [
+    [10000, 0.05, '基础包'], [50000, 0.08, '进阶包'], [200000, 0.12, '专业包'], [1000000, 0.15, '旗舰包'],
+  ];
+  $('pkg-list').innerHTML = pkgs.map(([amt, pct, lab]) => {
+    const bonus = Math.round(amt * pct);
+    return `<div class="pkg" onclick="buyPkg(${amt},${bonus},'${lab}')">
+      <div class="amt">${nf(amt)}</div>
+      <div class="lab">${lab} · 赠送 +${nf(bonus)}（${Math.round(pct * 100)}%）</div>
+    </div>`;
+  }).join('');
   $('manual-user').innerHTML = S.data.users.map((u) =>
     `<option value="${u.id}">${esc(u.username)}（${nf(u.quota)} 额度）</option>`).join('');
   const uname = {};
@@ -939,7 +952,7 @@ function renderRecharge() {
     <td class="mono">${fmtTime(l.time)}</td>
     <td>${esc(uname[l.userId] || l.userId || '-')}</td>
     <td>${esc(l.type)}</td>
-    <td class="mono">+${nf(l.amount)} 额度</td>
+    <td class="mono">+${nf(l.amount)} 额度${l.bonus ? `<br><span style="color:var(--green);font-size:11px">含赠送 +${nf(l.bonus)}</span>` : ''}</td>
     <td class="mono">${esc(l.code || '-')}</td>
   </tr>`).join('');
   $('quota-log-table').innerHTML = rows
@@ -947,12 +960,13 @@ function renderRecharge() {
     : '<div class="empty">暂无充值记录</div>';
 }
 
-window.buyPkg = async function (amt) {
+window.buyPkg = async function (amt, bonus = 0, lab = '套餐') {
   const userId = $('manual-user').value;
   const u = S.data.users.find((x) => x.id === userId);
-  if (!confirm(`学习演示：确认为用户「${u.username}」充值 ${nf(amt)} 额度？（直接到账，无真实支付）`)) return;
-  const { status } = await api('/admin/api/quota', { action: 'add', amount: amt, userId, note: '套餐充值（演示）' });
-  if (status === 200) { toast(`已为「${u.username}」到账 ${nf(amt)} 额度`); await load(); }
+  const credited = amt + bonus;
+  if (!confirm(`学习演示：确认为用户「${u.username}」充值 ${lab}？到账 ${nf(credited)} 额度（本金 ${nf(amt)} + 赠送 ${nf(bonus)}）。`)) return;
+  const { status } = await api('/admin/api/quota', { action: 'add', amount: amt, bonus, userId, note: `${lab}充值（演示）` });
+  if (status === 200) { toast(`已为「${u.username}」到账 ${nf(credited)} 额度`); await load(); }
 };
 $('btn-manual').onclick = async () => {
   const amount = parseInt($('manual-amount').value, 10);
