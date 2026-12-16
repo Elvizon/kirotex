@@ -402,6 +402,8 @@ ai-gateway/
 │   ├── index.html         # 管理控制台单页应用（13 个页面，/console，无构建）
 │   ├── app.css            # 公共设计系统（Geist 字体、浅色令牌、按钮/卡片/Mockup/动效）
 │   ├── console.css        # 控制台样式（登录/侧栏/面板/图表/Playground/Cmd+K/弹窗）
+│   ├── logo.png           # 品牌 Logo（蓝青渐变「1」形标记，透明 PNG）
+│   ├── favicon.png / favicon.ico / apple-touch-icon.png  # 站点图标
 │   └── fonts/             # 自托管 Geist / Geist Mono（woff2，本地加载，断网可用）
 ├── test/smoke-test.mjs    # 端到端冒烟测试（64 项断言，零依赖，10 秒内跑完）
 ├── tools/sim-browser.mjs  # 浏览器用户模拟脚本（CDP 直驱无头 Chrome，产出截图）

@@ -228,10 +228,7 @@ label { display: block; font-size: 12.5px; color: var(--text-3); margin: 12px 0 
 }
 .site-header .container { display: flex; align-items: center; gap: 18px; height: 100%; }
 .brand { display: flex; align-items: center; gap: 9px; font-size: 15px; font-weight: 600; letter-spacing: -.015em; color: var(--text); white-space: nowrap; }
-.brand-logo {
-  width: 28px; height: 28px; flex: none; border-radius: 8px; background: #0a0a0a; color: #fff;
-  display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow-xs);
-}
+.brand-logo { width: auto; height: 26px; flex: none; display: block; object-fit: contain; }
 .brand sub { font-size: 11px; font-weight: 500; color: var(--text-4); letter-spacing: 0; margin-left: 2px; }
 .site-nav { display: flex; align-items: center; gap: 2px; margin-left: 6px; }
 .site-nav a { padding: 6px 10px; border-radius: 8px; font-size: 13.5px; color: var(--text-2); transition: color var(--dur-fast), background-color var(--dur-fast); }
@@ -325,7 +322,8 @@ label { display: block; font-size: 12.5px; color: var(--text-3); margin: 12px 0 
 .mock-app { display: flex; height: calc(100% - 40px); min-height: 0; }
 .mock-side { width: 168px; flex: none; border-right: 1px solid var(--border); background: var(--bg-subtle); padding: 12px 10px; display: flex; flex-direction: column; gap: 2px; }
 .mock-side-brand { display: flex; align-items: center; gap: 7px; padding: 2px 6px 10px; font-size: 12px; font-weight: 600; color: #0a0a0a; }
-.mock-side-brand span { width: 20px; height: 20px; border-radius: 6px; background: #0a0a0a; color: #fff; display: flex; align-items: center; justify-content: center; }
+.mock-side-brand span { width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; }
+.mock-side-brand span img { width: 17px; height: auto; display: block; }
 .mock-nav-label { font-size: 9px; font-weight: 600; letter-spacing: .08em; color: var(--text-4); text-transform: uppercase; padding: 10px 6px 4px; }
 .mock-nav-item { display: flex; align-items: center; gap: 7px; padding: 6px 7px; border-radius: 7px; font-size: 11.5px; color: var(--text-2); white-space: nowrap; }
 .mock-nav-item svg { color: var(--text-4); flex: none; }

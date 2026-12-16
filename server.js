@@ -593,9 +593,9 @@ export function createGateway(options = {}) {
       }
       return sendStatic(res, path.join(__dirname, 'public', 'fonts', name), 86400);
     }
-    if (req.method === 'GET' && p === '/favicon.ico') {
-      res.writeHead(204);
-      return res.end();
+    // 站点图标与 Logo（蓝青渐变「1」形品牌标记）
+    if (req.method === 'GET' && ['/favicon.ico', '/favicon.png', '/apple-touch-icon.png', '/logo.png'].includes(p)) {
+      return sendStatic(res, path.join(__dirname, 'public', p.slice(1)), 86400);
     }
 
     // --- 公开站点信息（供落地页/模型目录使用，不含任何密钥）---
