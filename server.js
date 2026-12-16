@@ -152,7 +152,7 @@ export function createGateway(options = {}) {
       const buf = fs.readFileSync(filePath);
       res.writeHead(200, {
         'Content-Type': STATIC_MIME[path.extname(filePath).toLowerCase()] || 'application/octet-stream',
-        'Cache-Control': 'public, max-age=' + maxAge,
+        'Cache-Control': maxAge > 0 ? 'public, max-age=' + maxAge : 'no-cache',
       });
       res.end(buf);
     } catch {
@@ -582,8 +582,8 @@ export function createGateway(options = {}) {
     // 公开服务状态页（借鉴 RelaySwitch 的状态页 / 每日检测）
     if (req.method === 'GET' && p === '/status') return sendHtml(res, 'status.html');
     // 公共设计系统样式
-    if (req.method === 'GET' && p === '/app.css') return sendStatic(res, path.join(__dirname, 'public', 'app.css'));
-    if (req.method === 'GET' && p === '/console.css') return sendStatic(res, path.join(__dirname, 'public', 'console.css'));
+    if (req.method === 'GET' && p === '/app.css') return sendStatic(res, path.join(__dirname, 'public', 'app.css'), 0);
+    if (req.method === 'GET' && p === '/console.css') return sendStatic(res, path.join(__dirname, 'public', 'console.css'), 0);
     // 自托管字体（Geist / Geist Mono，文件名白名单）
     if (req.method === 'GET' && p.startsWith('/fonts/')) {
       const name = path.basename(decodeURIComponent(p));
