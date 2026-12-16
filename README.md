@@ -397,12 +397,16 @@ ai-gateway/
 │   ├── adapters.js        # 协议适配层：请求头/请求体转换、usage/finish_reason 提取（扩新协议的入口）
 │   └── mask.js            # PII 脱敏：邮箱/手机号/卡号 → 占位符
 ├── public/
-│   ├── home.html          # 公开落地首页（Hero/终端演示/统计/特性/省钱计算器/价格表/CTA）
+│   ├── home.html          # 公开落地首页（Apple/Vercel 浅色风格：Hero + 产品 Mockup + Logo 墙 + 特性/价格/省钱计算器/CTA）
 │   ├── models.html        # 公开模型目录（搜索/排序/收藏/详情抽屉）
-│   └── index.html         # 管理控制台单页应用（13 个页面，/console，无构建）
+│   ├── index.html         # 管理控制台单页应用（13 个页面，/console，无构建）
+│   ├── app.css            # 公共设计系统（Geist 字体、浅色令牌、按钮/卡片/Mockup/动效）
+│   ├── console.css        # 控制台样式（登录/侧栏/面板/图表/Playground/Cmd+K/弹窗）
+│   └── fonts/             # 自托管 Geist / Geist Mono（woff2，本地加载，断网可用）
 ├── test/smoke-test.mjs    # 端到端冒烟测试（64 项断言，零依赖，10 秒内跑完）
 ├── tools/sim-browser.mjs  # 浏览器用户模拟脚本（CDP 直驱无头 Chrome，产出截图）
-├── docs/                  # COLLABORATION（团队协作）/ ENTERPRISE-DISTRIBUTION（企业分发）/ site-analysis（五站点分析）
+├── tools/ui-check.mjs     # 界面验证脚本（字体/比例/交互/JS 异常检查 + 截图）
+├── docs/                  # COLLABORATION（团队协作）/ ENTERPRISE-DISTRIBUTION（企业分发）/ site-analysis（五站点分析）/ design-system（设计系统）
 ├── deploy/docker-compose.newapi.yml  # 生产环境部署原版 New-API 的参考配置
 ├── .github/workflows/ci.yml          # CI：push/PR 自动语法校验 + 冒烟测试
 ├── data/store.json        # 运行后生成：用户/令牌/渠道/额度/日志（勿提交、勿外传）
@@ -483,6 +487,7 @@ ai-gateway/
 - [docs/COLLABORATION.md](./docs/COLLABORATION.md) — 团队协作：分支/提交规范/审查清单/CI
 - [docs/ENTERPRISE-DISTRIBUTION.md](./docs/ENTERPRISE-DISTRIBUTION.md) — 企业中转站分发光手册（含腾讯混元接入）
 - [docs/site-analysis.md](./docs/site-analysis.md) — 五个同类站点的模块分析报告与 P2 待办
+- [docs/design-system.md](./docs/design-system.md) — 界面设计系统：requesty.ai 设计 token 提取 → Apple / Vercel 浅色风格转换（字体 / 间距 / 圆角 / 动效 / 图像比例）
 
 **扩展练习**（建议自己动手）：
 

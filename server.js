@@ -130,9 +130,35 @@ export function createGateway(options = {}) {
   });
   if (typeof data.counters.quotaUsed !== 'number') data.counters.quotaUsed = 0;
 
-  const indexHtml = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
-  const homeHtml = fs.readFileSync(path.join(__dirname, 'public', 'home.html'), 'utf8');
-  const modelsHtml = fs.readFileSync(path.join(__dirname, 'public', 'models.html'), 'utf8');
+  // 页面与静态资源按需读取：改完前端文件刷新即可生效，无需重启
+  const sendHtml = (res, fileName) => {
+    try {
+      const html = fs.readFileSync(path.join(__dirname, 'public', fileName), 'utf8');
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+      res.end(html);
+    } catch {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Not Found');
+    }
+  };
+  const STATIC_MIME = {
+    '.css': 'text/css; charset=utf-8', '.js': 'application/javascript; charset=utf-8',
+    '.woff2': 'font/woff2', '.woff': 'font/woff', '.svg': 'image/svg+xml', '.png': 'image/png',
+    '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.ico': 'image/x-icon', '.json': 'application/json; charset=utf-8',
+  };
+  const sendStatic = (res, filePath, maxAge = 3600) => {
+    try {
+      const buf = fs.readFileSync(filePath);
+      res.writeHead(200, {
+        'Content-Type': STATIC_MIME[path.extname(filePath).toLowerCase()] || 'application/octet-stream',
+        'Cache-Control': 'public, max-age=' + maxAge,
+      });
+      res.end(buf);
+    } catch {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Not Found');
+    }
+  };
 
   // ---- 计费：模型倍率 + 额度扣除 ----
   function getPricing(model) {
@@ -546,20 +572,23 @@ export function createGateway(options = {}) {
 
     // --- 健康检查 / 主页 / 静态 ---
     if (req.method === 'GET' && p === '/healthz') return json(res, 200, { ok: true });
-    // 公开落地首页（参照 New-API 默认首页设计）
-    if (req.method === 'GET' && (p === '/' || p === '/index.html' || p === '/home')) {
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-      return res.end(homeHtml);
-    }
-    // 管理控制台（原单页应用）
-    if (req.method === 'GET' && p === '/console') {
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-      return res.end(indexHtml);
-    }
+    // 公开落地首页
+    if (req.method === 'GET' && (p === '/' || p === '/index.html' || p === '/home')) return sendHtml(res, 'home.html');
+    // 管理控制台
+    if (req.method === 'GET' && p === '/console') return sendHtml(res, 'index.html');
     // 公开模型目录页
-    if (req.method === 'GET' && p === '/models') {
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-      return res.end(modelsHtml);
+    if (req.method === 'GET' && p === '/models') return sendHtml(res, 'models.html');
+    // 公共设计系统样式
+    if (req.method === 'GET' && p === '/app.css') return sendStatic(res, path.join(__dirname, 'public', 'app.css'));
+    if (req.method === 'GET' && p === '/console.css') return sendStatic(res, path.join(__dirname, 'public', 'console.css'));
+    // 自托管字体（Geist / Geist Mono，文件名白名单）
+    if (req.method === 'GET' && p.startsWith('/fonts/')) {
+      const name = path.basename(decodeURIComponent(p));
+      if (!/^[a-zA-Z0-9._-]+\.(woff2|woff)$/.test(name)) {
+        res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
+        return res.end('Bad Request');
+      }
+      return sendStatic(res, path.join(__dirname, 'public', 'fonts', name), 86400);
     }
     if (req.method === 'GET' && p === '/favicon.ico') {
       res.writeHead(204);
