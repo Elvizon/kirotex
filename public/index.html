@@ -48,6 +48,13 @@
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18"/></svg>
       </button>
     </div>
+    <div class="side-models" id="side-models">
+      <div class="side-models-head">
+        <span>主要模型</span>
+        <button class="side-models-all" onclick="goPage('pricing')" title="查看全部模型与价格">全部</button>
+      </div>
+      <div class="side-models-list" id="side-models-list"></div>
+    </div>
     <nav id="nav"></nav>
     <div class="side-tools" id="side-tools">
       <button class="side-tool" onclick="goPage('docs')" title="使用文档">
@@ -786,6 +793,7 @@ function goPage(id) {
   document.querySelectorAll('nav a').forEach((a) => a.classList.toggle('active', a.dataset.page === id));
   document.querySelectorAll('section.page').forEach((s) => s.classList.toggle('hidden', s.id !== 'page-' + id));
   $('page-title').textContent = TITLES[id] || '';
+  renderSideModels();
   if (id === 'overview') drawCharts();
   if (id === 'channels') renderChannels();
   main.scrollTo({ top: 0 });
@@ -1278,6 +1286,52 @@ function ckPlatformLabel(id) {
   return p ? p.name : id;
 }
 function ckTypeLabel(type) { return CK_TYPE_LABEL[type] || type || 'OpenAI 兼容'; }
+function ckModelPricing(model) {
+  const p = S.data.pricing && S.data.pricing[model];
+  const def = (S.data.defaultPricing || {})[model] || { input: 1, output: 1 };
+  return { inputRatio: p ? p.inputRatio : def.input, outputRatio: p ? p.outputRatio : def.output };
+}
+function sideModelsData() {
+  const map = new Map();
+  const reqs = {};
+  for (const l of (S.data.logs || [])) reqs[l.model] = (reqs[l.model] || 0) + 1;
+  for (const c of (S.data.channels || [])) {
+    if (!c.enabled) continue;
+    for (const m of c.models) {
+      if (!map.has(m)) map.set(m, { model: m, channels: [], providers: new Set() });
+      const e = map.get(m);
+      e.channels.push(c.name);
+      e.providers.add(c.provider || '');
+    }
+  }
+  return [...map.values()].map((e) => ({ ...e, providers: [...e.providers], requests: reqs[e.model] || 0, ...ckModelPricing(e.model) }))
+    .sort((a, b) => (b.requests - a.requests) || (b.channels.length - a.channels.length) || a.model.localeCompare(b.model));
+}
+function renderSideModels() {
+  const box = $('side-models-list');
+  if (!box) return;
+  if (!S.data) { box.innerHTML = ''; return; }
+  const top = sideModelsData().slice(0, 4);
+  if (!top.length) { box.innerHTML = '<div class="side-models-empty">暂无可用模型</div>'; return; }
+  const activeModel = S.page === 'channels' && S.ck.tab === 'models' ? S.ck.tag : '';
+  box.innerHTML = top.map((m) => {
+    const provider = m.providers.length > 1 ? '多平台' : ckPlatformLabel(m.providers[0]);
+    const title = `${m.model} · 提供渠道：${m.channels.join('、')} · 输入倍率 ×${m.inputRatio} / 输出倍率 ×${m.outputRatio}（每百万 Token ${nf(Math.round(m.inputRatio * 10000))} / ${nf(Math.round(m.outputRatio * 10000))} 额度）· 最近请求 ${m.requests}`;
+    return `<button class="side-model${activeModel === m.model ? ' on' : ''}" data-model="${esc(m.model)}" title="${esc(title)}">
+      <span class="sm-ico">${esc((m.model || '?').charAt(0).toUpperCase())}</span>
+      <span class="sm-text"><span class="sm-name">${esc(m.model)}</span><span class="sm-meta">${esc(provider)} · ×${m.inputRatio}/×${m.outputRatio} · ${m.channels.length} 渠道</span></span>
+      <span class="sm-dot"></span>
+    </button>`;
+  }).join('');
+  box.querySelectorAll('.side-model').forEach((b) => { b.onclick = () => openSideModel(b.dataset.model); });
+}
+function openSideModel(model) {
+  const isAdmin = S.data && S.data.me && S.data.me.role === 'admin';
+  if (!isAdmin) { goPage('pricing'); return; }
+  S.ck.tab = 'models'; S.ck.tag = model; S.ck.q = ''; S.ck.provider = 'all'; S.ck.filter = 'all'; S.ck.hideDisabled = false;
+  const q = $('ck-q'); if (q) q.value = '';
+  goPage('channels');
+}
 function ckPrefsLoad() {
   try {
     const p = JSON.parse(localStorage.getItem(CK_PREFS_KEY) || '{}');
@@ -1399,6 +1453,7 @@ function ckSyncControls() {
   if ($('ck-range')) $('ck-range').value = String(S.ck.range);
   if ($('ck-banner')) $('ck-banner').style.display = S.ck.bannerHidden ? 'none' : '';
   if ($('ck-policy-row')) $('ck-policy-row').style.display = S.ck.policyHidden ? 'none' : '';
+  renderSideModels();
   ckBadgeSync();
 }
 function ckTestBadge(id) {
