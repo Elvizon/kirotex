@@ -629,7 +629,6 @@
       </div>
     </div>
     <div class="foot-bottom">
-      <span>© 2026 <span id="brand-name-copy">MinMax AI</span> · 仅用于个人学习与自用</span>
       <span>接口地址：<span id="foot-base" class="mono">http://127.0.0.1:3000/v1</span></span>
     </div>
   </div>
@@ -725,7 +724,7 @@ async function loadSite() {
     const d = await res.json();
 
     document.title = d.siteName + ' · 统一 AI 模型网关';
-    ['brand-name', 'brand-name-foot', 'brand-name-copy'].forEach((id) => { if ($(id)) $(id).textContent = d.siteName; });
+    ['brand-name', 'brand-name-foot'].forEach((id) => { if ($(id)) $(id).textContent = d.siteName; });
     if ($('term-base')) $('term-base').textContent = d.baseUrl;
     if ($('term-url')) $('term-url').textContent = d.baseUrl + '/v1/chat/completions';
     if ($('foot-base')) $('foot-base').textContent = d.baseUrl + '/v1';
