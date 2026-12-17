@@ -127,27 +127,115 @@
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg></div>
             <div><div class="card-lab">今日 Token</div><div class="card-num" id="ov-tok">-</div><div class="card-sub">输入 + 输出</div></div></div>
         </div>
-        <div class="charts">
-          <div class="panel" style="margin-bottom:0"><h3>近 7 日请求</h3>
-            <canvas id="chart-daily" width="640" height="200" style="width:100%;height:200px"></canvas></div>
-          <div class="panel" style="margin-bottom:0"><h3>模型用量分布</h3>
-            <div class="donut-wrap">
-              <canvas id="chart-donut" width="170" height="170"></canvas>
-              <div id="donut-legend"></div>
-            </div></div>
+        <div class="ov-toolbar">
+          <div class="ov-tabs" id="ov-tabs">
+            <button class="ov-tab on" data-ovtab="general">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>常规
+            </button>
+            <button class="ov-tab" data-ovtab="advanced">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>高级
+            </button>
+            <button class="ov-tab" data-ovtab="security">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>安全
+            </button>
+          </div>
+          <div class="ov-range" id="ov-range">
+            <button class="on" data-ovrange="7d">近 7 天</button>
+            <button data-ovrange="30d">近 30 天</button>
+            <button data-ovrange="month">本月</button>
+          </div>
+        </div>
+        <div class="ov-panel" id="ov-panel-general">
+          <div class="ov-chart-grid">
+            <div class="ov-chart-card">
+              <div class="ov-chart-head"><span class="ov-chart-label">消耗额度</span><span class="ov-chart-value" id="ov-total-cost">—</span></div>
+              <div class="ov-chart-box"><canvas id="ov-chart-cost" aria-label="消耗趋势"></canvas></div>
+            </div>
+            <div class="ov-chart-card">
+              <div class="ov-chart-head"><span class="ov-chart-label">请求量</span><span class="ov-chart-value" id="ov-total-requests">—</span></div>
+              <div class="ov-chart-box"><canvas id="ov-chart-requests" aria-label="请求量趋势"></canvas></div>
+            </div>
+            <div class="ov-chart-card">
+              <div class="ov-chart-head"><span class="ov-chart-label">Tokens</span><span class="ov-chart-value" id="ov-total-tokens">—</span></div>
+              <div class="ov-chart-box"><canvas id="ov-chart-tokens" aria-label="Tokens 趋势"></canvas></div>
+            </div>
+            <div class="ov-chart-card">
+              <div class="ov-chart-head"><span class="ov-chart-label">平均耗时</span><span class="ov-chart-value" id="ov-total-latency">—</span></div>
+              <div class="ov-chart-box"><canvas id="ov-chart-latency" aria-label="平均耗时趋势"></canvas></div>
+            </div>
+          </div>
+          <div class="panel ov-usage-card">
+            <div class="panel-head"><h3 id="usage-title">模型用量</h3><button class="btn small" id="btn-export-csv">导出日志 CSV</button></div>
+            <div class="ptabs" id="usage-dims" style="margin-bottom:12px">
+              <button class="ptab active" data-usage-dim="model">按模型</button>
+              <button class="ptab" data-usage-dim="channel">按渠道</button>
+              <button class="ptab" data-usage-dim="token">按令牌</button>
+            </div>
+            <div id="usage-table"></div>
+          </div>
+        </div>
+        <div class="ov-panel hidden" id="ov-panel-advanced">
+          <div class="ov-filters">
+            <span class="ov-filter-title">筛选</span>
+            <label class="ov-filter">分组<select id="ov-adv-dim"><option value="model">模型</option><option value="channel">渠道</option><option value="token">令牌</option></select></label>
+            <label class="ov-filter">指标<select id="ov-adv-metric"><option value="cost">费用</option><option value="requests">请求数</option><option value="tokens">Tokens</option></select></label>
+            <span class="ov-filter static">计算<b>求和</b></span>
+            <span class="ov-filter static">粒度<b>按天</b></span>
+            <span class="ov-filter static">时间<b id="ov-adv-range-label">近 7 天</b></span>
+            <div class="ov-filter-actions"><button class="btn small" id="ov-adv-reset">重置</button><button class="btn small" id="ov-adv-refresh">刷新</button></div>
+          </div>
+          <div class="ov-chart-card">
+            <div class="ov-chart-head"><span class="ov-chart-label" id="ov-adv-title">费用 · 按模型</span><span class="ov-chart-value" id="ov-adv-total">—</span></div>
+            <div class="ov-chart-box ov-chart-box-wide"><canvas id="ov-chart-stacked" aria-label="分组趋势"></canvas></div>
+            <div class="ov-legend" id="ov-adv-legend"></div>
+          </div>
+          <div class="panel ov-summary-card">
+            <div class="panel-head"><h3>数据汇总</h3><button class="btn small" id="ov-export-summary">导出 CSV</button></div>
+            <div class="ov-summary-scroll" id="ov-summary-table"></div>
+          </div>
+        </div>
+        <div class="ov-panel hidden" id="ov-panel-security">
+          <div class="ov-sec-grid">
+            <div class="ov-sec-card">
+              <div class="ov-sec-ico" style="background:var(--green-soft);color:var(--green)">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+              </div>
+              <div><div class="ov-chart-label">日志脱敏</div><div class="ov-sec-value" id="ov-sec-pii">—</div><div class="ov-sec-note">邮箱 / 手机号 / 卡号自动替换</div></div>
+            </div>
+            <div class="ov-sec-card">
+              <div class="ov-sec-ico" style="background:#e8f0ff;color:#2f6bff">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
+              </div>
+              <div><div class="ov-chart-label">受限令牌</div><div class="ov-sec-value" id="ov-sec-tokens">—</div><div class="ov-sec-note">已配置白名单 / 渠道 / 限流</div></div>
+            </div>
+            <div class="ov-sec-card">
+              <div class="ov-sec-ico" style="background:var(--red-soft);color:#d93c41">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              </div>
+              <div><div class="ov-chart-label">失败请求</div><div class="ov-sec-value" id="ov-sec-errors">—</div><div class="ov-sec-note" id="ov-sec-errors-note">—</div></div>
+            </div>
+            <div class="ov-sec-card">
+              <div class="ov-sec-ico" style="background:#f0eaff;color:#7c3aed">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+              </div>
+              <div><div class="ov-chart-label">会话保护</div><div class="ov-sec-value" id="ov-sec-session">—</div><div class="ov-sec-note">签名 HttpOnly Cookie · 2FA 未启用</div></div>
+            </div>
+          </div>
+          <div class="panel ov-summary-card">
+            <div class="panel-head">
+              <h3>安全能力</h3>
+              <div class="ov-sec-actions"><button class="btn small" onclick="goPage('tokens')">令牌管理</button><button class="btn small" onclick="openSideTool('2fa')">2FA 说明</button></div>
+            </div>
+            <div class="ov-sec-list">
+              <div class="ov-sec-row"><b>PII 脱敏</b><span>日志写入前将邮箱、手机号、卡号替换为 [EMAIL] / [PHONE] / [CARD] 占位符。</span></div>
+              <div class="ov-sec-row"><b>令牌权限</b><span>支持模型白名单、渠道限制、RPM/TPM 限流与额度上限；上方统计已设置至少一项限制的令牌。</span></div>
+              <div class="ov-sec-row"><b>会话保护</b><span>控制台使用 HMAC 签名的 HttpOnly 会话 Cookie；TOTP 两步验证暂未内置，建议使用强密码并定期更换。</span></div>
+              <div class="ov-sec-row"><b>最小权限</b><span>仅管理员可管理账号、渠道、用户与路由策略；普通用户只能访问本人令牌与日志。</span></div>
+            </div>
+          </div>
         </div>
         <div class="panel" style="margin-top:18px"><h3>最近请求 <a class="more" onclick="goPage('logs')">查看全部 →</a></h3>
           <div id="ov-recent"></div></div>
-        <div class="panel">
-          <div class="panel-head"><h3>用量分析（按维度聚合）</h3>
-            <button class="btn small" id="btn-export-csv">导出日志 CSV</button></div>
-          <div class="ptabs" id="usage-dims" style="margin-bottom:12px">
-            <span class="ptab active" onclick="S.usageDim='model';renderUsageAnalysis()">按模型</span>
-            <span class="ptab" onclick="S.usageDim='channel';renderUsageAnalysis()">按渠道</span>
-            <span class="ptab" onclick="S.usageDim='token';renderUsageAnalysis()">按令牌</span>
-          </div>
-          <div id="usage-table"></div>
-        </div>
       </section>
 
       <!-- 模型价格 -->
@@ -664,6 +752,7 @@ const S = { data: null, page: 'overview', pricingTab: 'all', logPage: 0, logFilt
   ck: { tab: 'overview', q: '', provider: 'all', view: 'grid', filter: 'all', tag: 'all', sort: 'name', dir: 'asc', range: 30,
     capsule: true, hideDisabled: false, results: {}, testing: false, testedAt: 0, prefsLoaded: false, bannerHidden: false, policyHidden: false } };
 const PAGE_SIZE = 20;
+S.ov = { tab: 'general', range: '7d', data: null, loading: false, seq: 0, advDim: 'model', advMetric: 'cost' };
 
 /* ---------------- 工具 ---------------- */
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -836,7 +925,7 @@ async function load() {
   renderOverview(); renderPricing(); renderTokens(); renderRedeem(); renderRecharge(); renderLogs(); renderChannels(); renderPolicies(); renderDocs();
   renderPlayground();
   renderUsers(); renderInvites();
-  renderUsageAnalysis();
+  loadOverviewAnalytics();
   refreshStatusPill();
 }
 
@@ -869,76 +958,496 @@ function renderOverview() {
 
 const CHART_COLORS = ['#2f6bff', '#06b6d4', '#7c5cff', '#22c55e', '#f59e0b', '#ef4444', '#0ea5e9', '#64748b'];
 
-function drawCharts() {
-  const d = S.data; if (!d) return;
-  // 近 7 日请求柱状图
-  const cv = $('chart-daily');
-  const ctx = cv.getContext('2d');
-  const W = cv.width, H = cv.height, padL = 34, padB = 24, padT = 14;
-  ctx.clearRect(0, 0, W, H);
-  const days = d.dailyStats;
-  const maxReq = Math.max(1, ...days.map((x) => x.requests));
-  const bw = Math.min(46, (W - padL - 12) / days.length - 10);
-  const gap = (W - padL - 12) / days.length;
-  // 网格
-  ctx.strokeStyle = '#eef3fa'; ctx.fillStyle = '#94a3b8'; ctx.font = '10px Geist, sans-serif'; ctx.lineWidth = 1;
-  for (let i = 0; i <= 4; i++) {
-    const y = padT + ((H - padT - padB) * i) / 4;
-    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - 8, y); ctx.stroke();
-    const val = Math.round(maxReq * (1 - i / 4));
-    ctx.fillText(String(val), 6, y + 3);
-  }
-  days.forEach((day, i) => {
-    const x = padL + 6 + i * gap + (gap - bw) / 2;
-    const hOk = ((day.requests - day.errors) / maxReq) * (H - padT - padB);
-    const hErr = (day.errors / maxReq) * (H - padT - padB);
-    const y0 = H - padB;
-    ctx.fillStyle = '#bfd7ff';
-    ctx.fillRect(x, y0 - hOk - hErr, bw, hOk + hErr);
-    ctx.fillStyle = '#2f6bff';
-    ctx.fillRect(x, y0 - hOk - hErr, bw, hOk);
-    ctx.fillStyle = '#ef4444';
-    ctx.fillRect(x, y0 - hErr, bw, hErr);
-    ctx.fillStyle = '#7b8ba6'; ctx.textAlign = 'center';
-    ctx.fillText(day.label, x + bw / 2, H - 8);
-    ctx.fillStyle = '#13203a';
-    ctx.fillText(String(day.requests), x + bw / 2, y0 - hOk - hErr - 5);
+/* ---------------- 概览分析（参考 Analytics 布局） ---------------- */
+const OV_RANGES = { '7d': '近 7 天', '30d': '近 30 天', month: '本月' };
+const OV_DIMS = { model: '模型', channel: '渠道', token: '令牌' };
+const OV_METRICS = { cost: '费用', requests: '请求数', tokens: 'Tokens' };
+const OV_DIM_FIELD = { model: 'byModel', channel: 'byChannel', token: 'byToken' };
+const OV_ACCENTS = { cost: '#2f6bff', requests: '#20a464', tokens: '#7c5cff', latency: '#e59a17' };
+let ovRedrawTimer = null;
+
+function ovPct(part, total) {
+  return total ? ((part / total) * 100).toFixed(1) + '%' : '0%';
+}
+
+function ovAvgLatency(o) {
+  return o && o.latencyCount ? Math.round(o.latencySum / o.latencyCount) : 0;
+}
+
+function ovMetricText(metric, value, withUnit = false) {
+  if (metric === 'cost') return nf(value) + (withUnit ? ' 额度' : '');
+  if (metric === 'tokens') return tk(value);
+  return nf(value);
+}
+
+function ovMetricTick(metric, value) {
+  if (metric === 'tokens') return tk(Math.round(value));
+  return nf(Math.round(value));
+}
+
+function ovSummaryValue(metric, value) {
+  return nf(metric === 'tokens' ? Math.round(value || 0) : value || 0);
+}
+
+function ovDimensionRows(dim) {
+  const data = S.ov.data;
+  if (!data) return [];
+  const field = OV_DIM_FIELD[dim] || 'byModel';
+  const n = data.buckets.length;
+  const map = new Map();
+  data.buckets.forEach((bucket, idx) => {
+    const groups = bucket[field] || {};
+    for (const key of Object.keys(groups)) {
+      const m = groups[key] || {};
+      let row = map.get(key);
+      if (!row) {
+        row = {
+          key, requests: 0, tokens: 0, cost: 0, errors: 0, latencySum: 0, latencyCount: 0,
+          values: { cost: new Array(n).fill(0), requests: new Array(n).fill(0), tokens: new Array(n).fill(0) },
+        };
+        map.set(key, row);
+      }
+      row.requests += m.requests || 0;
+      row.tokens += m.tokens || 0;
+      row.cost += m.cost || 0;
+      row.errors += m.errors || 0;
+      row.latencySum += m.latencySum || 0;
+      row.latencyCount += m.latencyCount || 0;
+      row.values.requests[idx] += m.requests || 0;
+      row.values.tokens[idx] += m.tokens || 0;
+      row.values.cost[idx] += m.cost || 0;
+    }
   });
-  // 模型分布环形图
-  const dc = $('chart-donut');
-  const dctx = dc.getContext('2d');
-  dctx.clearRect(0, 0, dc.width, dc.height);
-  const byModel = {};
-  d.logs.forEach((l) => { const k = l.model || '未知'; byModel[k] = (byModel[k] || 0) + 1; });
-  const entries = Object.entries(byModel).sort((a, b) => b[1] - a[1]).slice(0, 6);
-  const other = Object.entries(byModel).slice(6).reduce((s, e) => s + e[1], 0);
-  if (other) entries.push(['其他', other]);
-  const total = entries.reduce((s, e) => s + e[1], 0);
-  const cx = dc.width / 2, cy = dc.height / 2, R = 66, r = 40;
-  if (total === 0) {
-    dctx.fillStyle = '#eef3fa';
-    dctx.beginPath(); dctx.arc(cx, cy, R, 0, Math.PI * 2); dctx.fill();
-    dctx.fillStyle = '#94a3b8'; dctx.font = '11px Geist, sans-serif'; dctx.textAlign = 'center';
-    dctx.fillText('暂无数据', cx, cy + 3);
-    $('donut-legend').innerHTML = '';
+  return [...map.values()];
+}
+
+function ovAdvancedSeries(dim, metric) {
+  const rows = ovDimensionRows(dim).sort((a, b) => (b[metric] || 0) - (a[metric] || 0));
+  const limit = 7;
+  const top = rows.slice(0, limit);
+  const rest = rows.slice(limit);
+  const series = top.map((r, i) => ({
+    key: r.key, color: CHART_COLORS[i % CHART_COLORS.length],
+    values: r.values[metric] || [], total: r[metric] || 0,
+  }));
+  if (rest.length) {
+    const values = new Array(S.ov.data ? S.ov.data.buckets.length : 0).fill(0);
+    let total = 0;
+    for (const r of rest) {
+      total += r[metric] || 0;
+      (r.values[metric] || []).forEach((v, i) => { values[i] += v || 0; });
+    }
+    series.push({ key: '其他', color: CHART_COLORS[limit % CHART_COLORS.length], values, total });
+  }
+  return { rows, series };
+}
+
+function syncOverviewControls() {
+  document.querySelectorAll('#ov-tabs .ov-tab').forEach((b) => b.classList.toggle('on', b.dataset.ovtab === S.ov.tab));
+  document.querySelectorAll('#ov-range button').forEach((b) => b.classList.toggle('on', b.dataset.ovrange === S.ov.range));
+  const general = $('ov-panel-general'), advanced = $('ov-panel-advanced'), security = $('ov-panel-security');
+  if (general) general.classList.toggle('hidden', S.ov.tab !== 'general');
+  if (advanced) advanced.classList.toggle('hidden', S.ov.tab !== 'advanced');
+  if (security) security.classList.toggle('hidden', S.ov.tab !== 'security');
+  const dim = $('ov-adv-dim'), metric = $('ov-adv-metric'), rangeLabel = $('ov-adv-range-label');
+  if (dim) dim.value = S.ov.advDim;
+  if (metric) metric.value = S.ov.advMetric;
+  if (rangeLabel) rangeLabel.textContent = OV_RANGES[S.ov.range] || '';
+}
+
+async function loadOverviewAnalytics() {
+  const seq = ++S.ov.seq;
+  S.ov.loading = true;
+  let next = null;
+  try {
+    const { status, data } = await api('/admin/api/analytics?range=' + encodeURIComponent(S.ov.range));
+    if (status === 200 && data && Array.isArray(data.buckets)) next = data;
+  } catch { next = null; }
+  if (seq !== S.ov.seq) return;
+  S.ov.data = next;
+  S.ov.loading = false;
+  renderOverviewAnalytics();
+}
+
+function renderOverviewAnalytics() {
+  syncOverviewControls();
+  const data = S.ov.data;
+  const totals = data && data.totals;
+  const put = (id, text) => { const el = $(id); if (el) el.textContent = text; };
+  if (!totals) {
+    const wait = S.ov.loading ? '…' : '—';
+    put('ov-total-cost', wait);
+    put('ov-total-requests', wait);
+    put('ov-total-tokens', wait);
+    put('ov-total-latency', wait);
+    renderUsageAnalysis();
+    renderOverviewAdvanced();
+    renderOverviewSecurity();
     return;
   }
-  let ang = -Math.PI / 2;
-  entries.forEach((e, i) => {
-    const a = (e[1] / total) * Math.PI * 2;
-    dctx.beginPath(); dctx.moveTo(cx, cy);
-    dctx.arc(cx, cy, R, ang, ang + a); dctx.closePath();
-    dctx.fillStyle = CHART_COLORS[i % CHART_COLORS.length]; dctx.fill();
-    ang += a;
-  });
-  dctx.beginPath(); dctx.arc(cx, cy, r, 0, Math.PI * 2); dctx.fillStyle = '#ffffff'; dctx.fill();
-  dctx.fillStyle = '#13203a'; dctx.font = 'bold 15px Geist, sans-serif'; dctx.textAlign = 'center';
-  dctx.fillText(String(total), cx, cy + 2);
-  dctx.fillStyle = '#94a3b8'; dctx.font = '10px Geist, sans-serif';
-  dctx.fillText('请求数', cx, cy + 14);
-  $('donut-legend').innerHTML = entries.map((e, i) =>
-    `<div class="legend-item"><span class="legend-dot" style="background:${CHART_COLORS[i % CHART_COLORS.length]}"></span>${esc(e[0])} · ${e[1]}</div>`).join('');
+  put('ov-total-cost', nf(totals.cost || 0));
+  put('ov-total-requests', nf(totals.requests || 0));
+  put('ov-total-tokens', tk(totals.tokens || 0));
+  put('ov-total-latency', ovAvgLatency(totals) + ' ms');
+  renderUsageAnalysis();
+  renderOverviewAdvanced();
+  renderOverviewSecurity();
+  if (S.page === 'overview') drawCharts();
 }
+
+function renderOverviewSecurity() {
+  const put = (id, text) => { const el = $(id); if (el) el.textContent = text; };
+  const tokens = (S.data && S.data.tokens) || [];
+  const restricted = tokens.filter((t) =>
+    (Array.isArray(t.models) && t.models.length) ||
+    (Array.isArray(t.channelIds) && t.channelIds.length) ||
+    t.rpmLimit || t.tpmLimit || t.quotaLimit != null || t.expiresAt).length;
+  const totals = S.ov.data && S.ov.data.totals;
+  const errors = totals ? totals.errors || 0 : 0;
+  const requests = totals ? totals.requests || 0 : 0;
+  put('ov-sec-pii', '已启用');
+  put('ov-sec-tokens', `${restricted}/${tokens.length}`);
+  put('ov-sec-errors', totals ? `${nf(errors)} 次` : (S.ov.loading ? '…' : '—'));
+  put('ov-sec-errors-note', totals
+    ? `${OV_RANGES[S.ov.range] || ''} · 错误率 ${requests ? ((errors / requests) * 100).toFixed(1) + '%' : '0.0%'}`
+    : '—');
+  put('ov-sec-session', '已启用');
+}
+
+function renderOverviewAdvanced() {
+  const metric = S.ov.advMetric, dim = S.ov.advDim;
+  const title = $('ov-adv-title');
+  if (title) title.textContent = `${OV_METRICS[metric] || '费用'} · 按${OV_DIMS[dim] || '模型'}`;
+  const totalEl = $('ov-adv-total'), legend = $('ov-adv-legend'), table = $('ov-summary-table');
+  const data = S.ov.data;
+  if (!data || !data.totals) {
+    if (totalEl) totalEl.textContent = S.ov.loading ? '…' : '—';
+    if (legend) legend.innerHTML = '';
+    if (table) table.innerHTML = `<div class="ov-summary-empty">${S.ov.loading ? '正在加载分析数据…' : '暂无数据'}</div>`;
+    return;
+  }
+  if (totalEl) totalEl.textContent = ovMetricText(metric, data.totals[metric] || 0, metric === 'cost');
+  if (totalEl) totalEl.style.color = OV_ACCENTS[metric] || '';
+  const { rows, series } = ovAdvancedSeries(dim, metric);
+  if (legend) {
+    legend.innerHTML = series.map((s) =>
+      `<span class="ov-legend-item"><span class="ov-legend-dot" style="background:${s.color}"></span>${esc(s.key)}</span>`).join('');
+  }
+  if (table) {
+    if (!rows.length) {
+      table.innerHTML = '<div class="ov-summary-empty">暂无汇总数据</div>';
+    } else {
+      const head = `<tr><th>${OV_DIMS[dim]}</th>${data.buckets.map((b) => `<th>${esc(b.label)}</th>`).join('')}<th>合计</th></tr>`;
+      const body = rows.map((r) =>
+        `<tr><td>${esc(r.key)}</td>${r.values[metric].map((v) => `<td class="mono">${ovSummaryValue(metric, v)}</td>`).join('')}<td class="mono"><b>${ovSummaryValue(metric, r[metric])}</b></td></tr>`).join('');
+      table.innerHTML = `<table><thead>${head}</thead><tbody>${body}</tbody></table>`;
+    }
+  }
+}
+
+function ovCanvas(cv) {
+  if (!cv) return null;
+  const r = cv.getBoundingClientRect();
+  if (r.width < 20 || r.height < 20) return null;
+  const dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+  cv.width = Math.round(r.width * dpr);
+  cv.height = Math.round(r.height * dpr);
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, W: r.width, H: r.height };
+}
+
+function ovEmpty(ctx, W, H, text = '暂无数据') {
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#9aa8bf';
+  ctx.font = '12px Geist, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, W / 2, H / 2);
+}
+
+function ovAlpha(hex, alpha) {
+  const raw = String(hex || '').replace('#', '');
+  const full = raw.length === 3 ? raw.split('').map((c) => c + c).join('') : raw;
+  const n = parseInt(full, 16);
+  if (Number.isNaN(n)) return hex;
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+}
+
+function ovNiceScale(max) {
+  if (!Number.isFinite(max) || max <= 0) return { max: 4, step: 1 };
+  const rough = max / 4;
+  const mag = Math.pow(10, Math.floor(Math.log10(rough)));
+  const norm = rough / mag;
+  const niceNorm = norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 5 ? 5 : 10;
+  let step = niceNorm * mag;
+  if (step < 1) step = 1;
+  if (Math.abs(step - Math.round(step)) > 1e-9) step = Math.ceil(step);
+  return { max: step * 4, step };
+}
+
+function ovTopRoundRect(ctx, x, y, w, h, r) {
+  r = Math.min(r, w / 2, h);
+  ctx.beginPath();
+  ctx.moveTo(x, y + h);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h);
+  ctx.closePath();
+}
+
+function ovDrawAxes(ctx, W, H, max, tickFmt) {
+  const pad = { l: 46, r: 12, t: 14, b: 26 };
+  const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b, base = H - pad.b;
+  ctx.strokeStyle = '#e8eff9';
+  ctx.lineWidth = 1;
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '10px Geist, sans-serif';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  for (let i = 0; i <= 4; i++) {
+    const y = pad.t + (ph * i) / 4;
+    ctx.beginPath();
+    ctx.moveTo(pad.l, y);
+    ctx.lineTo(W - pad.r, y);
+    ctx.stroke();
+    ctx.fillText(tickFmt(max * (1 - i / 4)), pad.l - 8, y);
+  }
+  return { pad, pw, ph, base };
+}
+
+function ovDrawXLabels(ctx, labels, pad, pw, H) {
+  const n = labels.length;
+  if (!n) return;
+  const maxLabels = Math.max(2, Math.floor(pw / 56));
+  const step = Math.max(1, Math.ceil(n / maxLabels));
+  ctx.fillStyle = '#8b9ab1';
+  ctx.font = '10px Geist, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  for (let i = 0; i < n; i += step) {
+    const x = pad.l + (pw / n) * (i + 0.5);
+    ctx.fillText(String(labels[i]), x, H - pad.b + 8);
+  }
+}
+
+function ovDrawBars(cv, buckets, values, color, tickFmt) {
+  const c = ovCanvas(cv);
+  if (!c) return;
+  const { ctx, W, H } = c;
+  const total = values.reduce((s, v) => s + (v || 0), 0);
+  if (!buckets.length || total <= 0) {
+    ovEmpty(ctx, W, H);
+    return;
+  }
+  const nice = ovNiceScale(Math.max(...values, 0));
+  const { pad, pw, ph, base } = ovDrawAxes(ctx, W, H, nice.max, tickFmt);
+  const n = buckets.length;
+  const slot = pw / n;
+  const bw = Math.min(38, Math.max(3, slot * 0.58));
+  const grad = ctx.createLinearGradient(0, pad.t, 0, base);
+  grad.addColorStop(0, color);
+  grad.addColorStop(1, ovAlpha(color, 0.35));
+  buckets.forEach((b, i) => {
+    const v = values[i] || 0;
+    if (v <= 0) return;
+    const h = (v / nice.max) * ph;
+    const x = pad.l + slot * (i + 0.5) - bw / 2;
+    ctx.fillStyle = grad;
+    ovTopRoundRect(ctx, x, base - h, bw, h, 5);
+    ctx.fill();
+  });
+  ovDrawXLabels(ctx, buckets.map((b) => b.label), pad, pw, H);
+}
+
+function ovDrawArea(cv, buckets, values, color, tickFmt) {
+  const c = ovCanvas(cv);
+  if (!c) return;
+  const { ctx, W, H } = c;
+  const total = values.reduce((s, v) => s + (v || 0), 0);
+  if (!buckets.length || total <= 0) {
+    ovEmpty(ctx, W, H);
+    return;
+  }
+  const nice = ovNiceScale(Math.max(...values, 0));
+  const { pad, pw, ph, base } = ovDrawAxes(ctx, W, H, nice.max, tickFmt);
+  const n = buckets.length;
+  const slot = pw / n;
+  const points = values.map((v, i) => ({ x: pad.l + slot * (i + 0.5), y: base - ((v || 0) / nice.max) * ph }));
+  const grad = ctx.createLinearGradient(0, pad.t, 0, base);
+  grad.addColorStop(0, ovAlpha(color, 0.22));
+  grad.addColorStop(1, ovAlpha(color, 0.02));
+  ctx.beginPath();
+  ctx.moveTo(points[0].x, base);
+  points.forEach((p) => ctx.lineTo(p.x, p.y));
+  ctx.lineTo(points[points.length - 1].x, base);
+  ctx.closePath();
+  ctx.fillStyle = grad;
+  ctx.fill();
+  ctx.beginPath();
+  points.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.stroke();
+  if (n <= 16) {
+    ctx.fillStyle = '#fff';
+    points.forEach((p) => { ctx.beginPath(); ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2); ctx.fill(); });
+    ctx.fillStyle = color;
+    points.forEach((p) => { ctx.beginPath(); ctx.arc(p.x, p.y, 2.2, 0, Math.PI * 2); ctx.fill(); });
+  }
+  ovDrawXLabels(ctx, buckets.map((b) => b.label), pad, pw, H);
+}
+
+function ovDrawStacked(cv, buckets, series, tickFmt) {
+  const c = ovCanvas(cv);
+  if (!c) return;
+  const { ctx, W, H } = c;
+  const totals = buckets.map((_, i) => series.reduce((s, x) => s + ((x.values && x.values[i]) || 0), 0));
+  if (!buckets.length || totals.reduce((s, v) => s + v, 0) <= 0) {
+    ovEmpty(ctx, W, H);
+    return;
+  }
+  const nice = ovNiceScale(Math.max(...totals, 0));
+  const { pad, pw, ph, base } = ovDrawAxes(ctx, W, H, nice.max, tickFmt);
+  const n = buckets.length;
+  const slot = pw / n;
+  const bw = Math.min(38, Math.max(3, slot * 0.58));
+  buckets.forEach((b, i) => {
+    const x = pad.l + slot * (i + 0.5) - bw / 2;
+    const segs = [];
+    for (const s of series) {
+      const v = (s.values && s.values[i]) || 0;
+      if (v > 0) segs.push({ v, color: s.color });
+    }
+    let y = base;
+    segs.forEach((seg, idx) => {
+      const h = (seg.v / nice.max) * ph;
+      y -= h;
+      ctx.fillStyle = seg.color;
+      if (idx === segs.length - 1) {
+        ovTopRoundRect(ctx, x, y, bw, h, 5);
+        ctx.fill();
+      } else {
+        ctx.fillRect(x, y, bw, h);
+      }
+    });
+  });
+  ovDrawXLabels(ctx, buckets.map((b) => b.label), pad, pw, H);
+}
+
+function drawCharts() {
+  if (S.page !== 'overview') return;
+  const data = S.ov.data;
+  if (!data) return;
+  if (S.ov.tab === 'general') {
+    const bs = data.buckets;
+    ovDrawBars($('ov-chart-cost'), bs, bs.map((b) => b.cost || 0), OV_ACCENTS.cost, (v) => nf(Math.round(v)));
+    ovDrawBars($('ov-chart-requests'), bs, bs.map((b) => b.requests || 0), OV_ACCENTS.requests, (v) => nf(Math.round(v)));
+    ovDrawArea($('ov-chart-tokens'), bs, bs.map((b) => b.tokens || 0), OV_ACCENTS.tokens, (v) => tk(Math.round(v)));
+    ovDrawArea($('ov-chart-latency'), bs, bs.map((b) => ovAvgLatency(b)), OV_ACCENTS.latency, (v) => Math.round(v) + 'ms');
+  } else if (S.ov.tab === 'advanced') {
+    const { series } = ovAdvancedSeries(S.ov.advDim, S.ov.advMetric);
+    ovDrawStacked($('ov-chart-stacked'), data.buckets, series, (v) => ovMetricTick(S.ov.advMetric, v));
+  }
+}
+
+function ovDownloadCsv(filename, rows) {
+  const csv = '\uFEFF' + rows.map((row) =>
+    row.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function setOverviewTab(tab) {
+  if (!['general', 'advanced', 'security'].includes(tab)) return;
+  S.ov.tab = tab;
+  syncOverviewControls();
+  if (!S.ov.data && !S.ov.loading) loadOverviewAnalytics();
+  renderOverviewAnalytics();
+}
+
+function setOverviewRange(range) {
+  if (!OV_RANGES[range] || S.ov.range === range) return;
+  S.ov.range = range;
+  syncOverviewControls();
+  loadOverviewAnalytics();
+}
+
+function scheduleOverviewRedraw() {
+  clearTimeout(ovRedrawTimer);
+  ovRedrawTimer = setTimeout(() => {
+    if (S.page === 'overview') drawCharts();
+  }, 140);
+}
+
+document.querySelectorAll('#ov-tabs .ov-tab').forEach((b) => {
+  b.addEventListener('click', () => setOverviewTab(b.dataset.ovtab));
+});
+document.querySelectorAll('#ov-range button').forEach((b) => {
+  b.addEventListener('click', () => setOverviewRange(b.dataset.ovrange));
+});
+document.querySelectorAll('#usage-dims [data-usage-dim]').forEach((b) => {
+  b.addEventListener('click', () => {
+    S.usageDim = b.dataset.usageDim;
+    renderUsageAnalysis();
+  });
+});
+const ovAdvDim = $('ov-adv-dim'), ovAdvMetric = $('ov-adv-metric');
+if (ovAdvDim) {
+  ovAdvDim.addEventListener('change', () => {
+    S.ov.advDim = ovAdvDim.value;
+    renderOverviewAdvanced();
+    if (S.page === 'overview') drawCharts();
+  });
+}
+if (ovAdvMetric) {
+  ovAdvMetric.addEventListener('change', () => {
+    S.ov.advMetric = ovAdvMetric.value;
+    renderOverviewAdvanced();
+    if (S.page === 'overview') drawCharts();
+  });
+}
+const ovAdvReset = $('ov-adv-reset');
+if (ovAdvReset) {
+  ovAdvReset.addEventListener('click', () => {
+    S.ov.advDim = 'model';
+    S.ov.advMetric = 'cost';
+    syncOverviewControls();
+    if (S.ov.range !== '7d') setOverviewRange('7d');
+    else {
+      renderOverviewAdvanced();
+      if (S.page === 'overview') drawCharts();
+    }
+  });
+}
+const ovAdvRefresh = $('ov-adv-refresh');
+if (ovAdvRefresh) ovAdvRefresh.addEventListener('click', () => loadOverviewAnalytics());
+const ovExportSummary = $('ov-export-summary');
+if (ovExportSummary) {
+  ovExportSummary.addEventListener('click', () => {
+    if (!S.ov.data) return toast('暂无可导出的数据', false);
+    const { rows } = ovAdvancedSeries(S.ov.advDim, S.ov.advMetric);
+    if (!rows.length) return toast('暂无可导出的数据', false);
+    const metric = S.ov.advMetric;
+    const head = [OV_DIMS[S.ov.advDim], ...S.ov.data.buckets.map((b) => b.label), '合计'];
+    const body = rows.map((r) => [r.key, ...r.values[metric], r[metric]]);
+    ovDownloadCsv(`overview-${S.ov.range}-${S.ov.advDim}-${metric}.csv`, [head, ...body]);
+  });
+}
+window.addEventListener('resize', scheduleOverviewRedraw);
+const collapseBtn = $('btn-collapse');
+if (collapseBtn) collapseBtn.addEventListener('click', () => setTimeout(scheduleOverviewRedraw, 320));
 
 /* ---------------- 日志表格（复用） ---------------- */
 function logsHtml(logs) {
@@ -1924,28 +2433,32 @@ $('btn-save-policy').onclick = async () => {
 };
 
 /* ---------------- 用量分析（多维聚合） ---------------- */
-async function renderUsageAnalysis() {
-  const { status, data } = await api('/admin/api/stats');
-  if (status !== 200) return;
-  const list = S.usageDim === 'channel' ? data.byChannel : S.usageDim === 'token' ? data.byToken : data.byModel;
-  if (!list.length) {
-    $('usage-table').innerHTML = '<div class="empty">暂无数据，先通过网关发几个请求试试</div>';
+function renderUsageAnalysis() {
+  const box = $('usage-table');
+  if (!box) return;
+  document.querySelectorAll('#usage-dims [data-usage-dim]').forEach((b) => {
+    b.classList.toggle('active', b.dataset.usageDim === S.usageDim);
+  });
+  const title = $('usage-title');
+  if (title) title.textContent = (OV_DIMS[S.usageDim] || '模型') + '用量';
+  if (!S.ov.data) {
+    box.innerHTML = `<div class="empty">${S.ov.loading ? '正在加载分析数据…' : '暂无数据，先通过网关发几个请求试试'}</div>`;
     return;
   }
-  const totalC = list.reduce((s, x) => s + (x.cost || 0), 0) || 1;
-  const maxC = Math.max(...list.map((x) => x.cost || 0), 1);
-  const label = S.usageDim === 'channel' ? '渠道' : S.usageDim === 'token' ? '令牌' : '模型';
-  $('usage-table').innerHTML = `<table><thead><tr><th>${label}</th><th>请求数</th><th>Tokens</th><th>费用</th><th>成本占比</th><th>平均耗时</th><th>失败</th></tr></thead><tbody>` +
-    list.map((x) => `<tr>
-      <td class="mono">${esc(x.key)}</td>
-      <td class="mono">${nf(x.requests)}</td>
-      <td class="mono">${tk(x.tokens)}</td>
-      <td class="mono">${nf(x.cost)} 额度</td>
-      <td style="min-width:150px"><div style="display:flex;align-items:center;gap:8px">
-        <div style="flex:1;height:7px;background:var(--line);border-radius:4px;overflow:hidden"><div style="height:100%;width:${Math.max(2, Math.round(x.cost / maxC * 100))}%;background:var(--primary)"></div></div>
-        <span class="mono" style="font-size:12px">${Math.round(x.cost / totalC * 100)}%</span></div></td>
-      <td class="mono">${x.avgLatency}ms</td>
-      <td class="${x.errors ? 'bad' : 'muted'}">${x.errors}</td>
+  const rows = ovDimensionRows(S.usageDim).sort((a, b) => b.requests - a.requests);
+  if (!rows.length) {
+    box.innerHTML = '<div class="empty">暂无数据，先通过网关发几个请求试试</div>';
+    return;
+  }
+  const totalReq = rows.reduce((s, r) => s + r.requests, 0);
+  const totalTok = rows.reduce((s, r) => s + r.tokens, 0);
+  box.innerHTML = `<table><thead><tr><th>${OV_DIMS[S.usageDim]}</th><th>请求数</th><th>Tokens</th><th>费用</th><th>平均耗时</th></tr></thead><tbody>` +
+    rows.map((r, i) => `<tr>
+      <td><span class="ov-dot" style="background:${CHART_COLORS[i % CHART_COLORS.length]}"></span>${esc(r.key)}</td>
+      <td class="mono">${nf(r.requests)} <span class="ov-pct" style="color:#20a464">(${ovPct(r.requests, totalReq)})</span></td>
+      <td class="mono">${tk(r.tokens)} <span class="ov-pct" style="color:#2f6bff">(${ovPct(r.tokens, totalTok)})</span></td>
+      <td class="mono">${nf(r.cost)} 额度</td>
+      <td class="mono">${ovAvgLatency(r)}ms</td>
     </tr>`).join('') + '</tbody></table>';
 }
 

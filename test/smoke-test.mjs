@@ -431,6 +431,19 @@ async function main() {
   const afterQuota = (await get(`${GW}/admin/api/overview`, admin)).data.users.find((u) => u.id === aliceId).quota;
   check('充值含赠送按本金+赠送到账', r.status === 200 && afterQuota === beforeQuota + 105 && r.data.credited === 105 && r.data.bonus === 5);
 
+  // 32. 概览 Analytics 聚合接口
+  r = await get(`${GW}/admin/api/analytics?range=7d`, admin);
+  check('analytics 7d 返回 7 个日桶和总量',
+    r.status === 200 && r.data.range === '7d' && r.data.buckets.length === 7 &&
+    r.data.totals && typeof r.data.totals.requests === 'number' && typeof r.data.totals.cost === 'number' &&
+    r.data.buckets.every((b) => b.byModel && b.byChannel && b.byToken && typeof b.requests === 'number'));
+  r = await get(`${GW}/admin/api/analytics?range=30d`, admin);
+  check('analytics 支持近 30 天', r.status === 200 && r.data.range === '30d' && r.data.buckets.length === 30);
+  r = await get(`${GW}/admin/api/analytics?range=month`, admin);
+  check('analytics 支持本月范围', r.status === 200 && r.data.range === 'month' && r.data.buckets.length >= 1);
+  r = await get(`${GW}/admin/api/analytics?range=7d`);
+  check('analytics 需要登录', r.status === 401);
+
   // 清理（先断开 keep-alive 连接，避免进程退出时 libuv 断言）
   if (typeof mockServer.closeAllConnections === 'function') mockServer.closeAllConnections();
   if (typeof gwServer.closeAllConnections === 'function') gwServer.closeAllConnections();

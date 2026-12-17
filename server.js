@@ -317,6 +317,50 @@ export function createGateway(options = {}) {
     return { byModel: fmt(agg.byModel), byChannel: fmt(agg.byChannel), byToken: fmt(agg.byToken) };
   }
 
+  // 概览分析：按 7d / 30d / month 聚合每日、按模型/渠道/令牌的指标（费用、请求、Tokens、错误、耗时）
+  function buildAnalytics(logsList = data.logs, range = '7d') {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    let start;
+    if (range === '30d') start = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 29);
+    else if (range === 'month') start = new Date(today.getFullYear(), today.getMonth(), 1);
+    else start = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 6);
+    const pad2 = (n) => String(n).padStart(2, '0');
+    const dayKey = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+    const buckets = [];
+    for (let t = new Date(start); t <= today; t.setDate(t.getDate() + 1)) {
+      buckets.push({
+        key: dayKey(t), label: `${t.getMonth() + 1}/${t.getDate()}`,
+        requests: 0, tokens: 0, cost: 0, errors: 0, latencySum: 0, latencyCount: 0,
+        byModel: {}, byChannel: {}, byToken: {},
+      });
+    }
+    const bucketMap = new Map(buckets.map((b) => [b.key, b]));
+    const zero = () => ({ requests: 0, tokens: 0, cost: 0, errors: 0, latencySum: 0, latencyCount: 0 });
+    const add = (target, l) => {
+      target.requests += 1;
+      target.tokens += (l.promptTokens || 0) + (l.completionTokens || 0);
+      target.cost += l.cost || 0;
+      if (!l.ok) target.errors += 1;
+      if (l.latencyMs) { target.latencySum += l.latencyMs; target.latencyCount += 1; }
+    };
+    const totals = zero();
+    for (const l of logsList) {
+      const t = new Date(l.time);
+      if (Number.isNaN(t.getTime())) continue;
+      const bucket = bucketMap.get(dayKey(t));
+      if (!bucket) continue;
+      add(totals, l);
+      add(bucket, l);
+      for (const [field, name] of [['byModel', l.model || '未知'], ['byChannel', l.channelName || '未知'], ['byToken', l.tokenName || '未知']]) {
+        const map = bucket[field];
+        const e = map[name] || (map[name] = zero());
+        add(e, l);
+      }
+    }
+    return { range, buckets, totals };
+  }
+
   // 每模型轮询游标（内存态，重启归零）
   const rrCursor = new Map();
   function pickChannelCandidates(token, model) {
@@ -858,6 +902,12 @@ export function createGateway(options = {}) {
     const userTokenIds = new Set(data.tokens.filter((t) => t.userId === user.id).map((t) => t.id));
     const scopeLogs = () => (isAdminUser ? data.logs : data.logs.filter((l) => userTokenIds.has(l.tokenId)));
     const scopeTokens = () => (isAdminUser ? data.tokens : data.tokens.filter((t) => t.userId === user.id));
+
+    if (p === '/admin/api/analytics' && req.method === 'GET') {
+      const requested = new URL(req.url, 'http://127.0.0.1').searchParams.get('range');
+      const range = ['7d', '30d', 'month'].includes(requested) ? requested : '7d';
+      return json(res, 200, buildAnalytics(scopeLogs(), range));
+    }
 
     if (p === '/admin/api/overview' && req.method === 'GET') {
       const tokens = scopeTokens();
