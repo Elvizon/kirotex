@@ -162,7 +162,7 @@ strong, b { font-weight: 600; }
 .section-head h2 { font-size: clamp(26px, 3.2vw, 38px); line-height: 1.2; margin-top: 14px; }
 .section-head .lead { margin-top: 14px; color: var(--text-2); font-size: 16px; line-height: 1.65; }
 .grad {
-  background: linear-gradient(92deg, #0071e3 0%, #4f46e5 55%, #7c3aed 100%);
+  background: linear-gradient(92deg, #06b6d4 0%, #2f6bff 100%);
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 
