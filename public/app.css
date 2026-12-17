@@ -1,7 +1,7 @@
 /* ==========================================================================
    MinMaxAI · Apple / Vercel 风格浅色设计系统
    设计来源：requesty.ai 扫描（Geist 字体 / 8px 基准圆角 / 0.4–0.7s ease-out 动效 /
-   1.95、1.65、0.96 比例的 Dashboard Mockup / 3.125 比例 Logo 墙）
+   1.95、1.65 比例的 Dashboard Mockup / 3.125 比例 Logo 墙；用量看板按内容自适应高度）
    转换方向：深色主题 → 浅色（白底 + 深色文字 + Apple 蓝点缀）
    ========================================================================== */
 
@@ -387,13 +387,13 @@ label { display: block; font-size: 12.5px; color: var(--text-3); margin: 12px 0 
   .mock-window-bar { height: 34px; } .mock-app { height: calc(100% - 34px); }
 }
 
-/* 通用图像卡（功能区块视觉，Requesty 的 1.65 与 0.96 比例） */
+/* 通用图像卡（功能区块视觉，Requesty 的 1.65 比例；用量看板按内容自适应高度） */
 .visual-card {
   position: relative; background: var(--bg-subtle); border: 1px solid var(--border);
   border-radius: 16px; box-shadow: var(--shadow-sm); overflow: hidden;
   aspect-ratio: 568 / 345; display: flex; align-items: stretch; justify-content: stretch;
 }
-.visual-card.tall { aspect-ratio: 568 / 590; }
+.visual-card.tall { aspect-ratio: auto; }
 @media (max-width: 900px) { .visual-card { aspect-ratio: auto; min-height: 280px; } .visual-card.tall { aspect-ratio: auto; min-height: 320px; } }
 
 /* 代码窗口（功能区块：接入示例） */
@@ -427,7 +427,7 @@ label { display: block; font-size: 12.5px; color: var(--text-3); margin: 12px 0 
 .route-flow .route-center b { font-weight: 600; color: var(--text); }
 .route-flow .route-center .badge { margin-left: auto; }
 
-/* 费用/日志视觉（0.96 竖版卡片） */
+/* 费用/日志视觉（按内容自适应高度，避免底部大片留白） */
 .usage-visual { padding: 20px; width: 100%; display: flex; flex-direction: column; gap: 10px; font-size: 12px; }
 .usage-visual .uv-head { display: flex; align-items: center; gap: 8px; margin-bottom: 2px; }
 .usage-visual .uv-head b { font-size: 12.5px; font-weight: 600; }

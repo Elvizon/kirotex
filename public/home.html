@@ -59,7 +59,7 @@
   .stat span { margin-top: 4px; font-size: 12.5px; color: var(--text-3); }
   @media (max-width: 700px) { .stats-grid { grid-template-columns: repeat(2, 1fr); gap: 20px 16px; } }
 
-  /* 功能区块（左右交替，视觉卡保持 Requesty 的 1.65 / 0.96 比例） */
+  /* 功能区块（左右交替，视觉卡采用 Requesty 1.65 比例；用量看板按内容自适应高度） */
   .feature-row { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; }
   .feature-row + .feature-row { margin-top: 88px; }
   .feature-row.reverse .feature-text { order: 2; }
@@ -427,7 +427,7 @@
         </div>
       </div>
 
-      <!-- 功能 3：可观测（0.96 竖版视觉） -->
+      <!-- 功能 3：可观测（用量看板按内容自适应高度） -->
       <div class="feature-row">
         <div class="feature-text reveal">
           <span class="eyebrow">可观测性与计费</span>
