@@ -579,6 +579,45 @@
 
       <!-- 使用文档 -->
       <section class="page hidden" id="page-docs">
+        <div class="panel role-guide" id="role-guide">
+          <div class="panel-head">
+            <h3>角色操作指南（新手先看）</h3>
+            <span class="badge info" id="role-guide-current">当前角色：—</span>
+          </div>
+          <p class="hint">未登录访客可在官网浏览首页、模型目录、服务状态；拿到邀请码注册后成为普通用户，邀请码由管理员在控制台生成。下面按角色列出最短操作路径，更完整说明见项目 <code class="mono">README.md</code> 第五章。</p>
+          <div class="role-guide-grid">
+            <div class="role-card">
+              <div class="role-card-head"><span class="badge info">普通用户</span><span class="role-card-sub">第一次调用</span></div>
+              <ol class="role-steps">
+                <li><b>登录：</b>管理员已建号就直接登录；有邀请码则在登录页点「使用邀请码注册」。</li>
+                <li><b>看自己的用量：</b>「概览」→ 常规 / 高级 / 安全 + 近 7 天 / 近 30 天 / 本月；普通用户只统计本人数据。</li>
+                <li><b>创建令牌：</b>「令牌」→「添加令牌」→ 填名称与限额 →「保存」，弹窗里的 <code>sk-...</code> 立即保存。</li>
+                <li><b>开始调用：</b>「Playground」选令牌、勾 2–4 个模型试跑；外部客户端按本页下方 Base URL + 令牌接入。</li>
+                <li><b>充值：</b>收到管理员发的兑换码后，到「兑换码」页兑换到本人账户；管理员也可在「充值管理」给你直充。</li>
+                <li><b>对账与安全：</b>「使用明细」看每次请求；「设置」改密码；「2FA」目前只有签名会话保护说明。</li>
+              </ol>
+              <p class="role-hint">普通用户不会看到：账号管理、用户管理、邀请码、充值管理、路由策略；模型价格页只能查看，倍率调整由管理员完成。</p>
+            </div>
+            <div class="role-card">
+              <div class="role-card-head"><span class="badge ok">管理员</span><span class="role-card-sub">建站与日常运营</span></div>
+              <ol class="role-steps">
+                <li><b>先改密码：</b>首次用 admin 登录（初始密码见启动终端或 <code>ADMIN_PASSWORD</code>），到「设置 → 修改我的密码」修改初始密码。</li>
+                <li><b>加上游渠道：</b>「账号管理」→「+」→ 选平台预设 → 填 Base URL 与上游 API Key → 测试连通性 → 保存。</li>
+                <li><b>开本站账号：</b>「用户管理」直接创建用户；或用「邀请码」生成一次性注册码发给对方。</li>
+                <li><b>定价格：</b>「模型价格」查看并按需调整输入/输出倍率（普通用户只读）。</li>
+                <li><b>发额度：</b>「充值管理」给指定用户充值（演示包 / 手动）；或在「兑换码」生成卡密让对方自助兑换。</li>
+                <li><b>路由与站点：</b>「路由策略」配 failover / weighted；「设置」改站点名称、清空日志；侧栏平台卡片与「模型配置」的配置动作由管理员完成。</li>
+              </ol>
+              <p class="role-hint">管理员在「概览」「使用明细」看到全站用量（顶部「剩余额度」仍是本人额度）；令牌按当前登录账号创建，给用户使用时请让用户本人创建自己的令牌。</p>
+            </div>
+          </div>
+          <div class="role-guide-note">
+            <b>先分清三个名字：</b><span>「账号管理」管上游平台渠道，不是本站用户；「用户管理」才是本站账号。上游 API Key 填在账号管理；客户端接入用的是本站「令牌」生成的 <code>sk-...</code>。「用户额度」是账户总余额，「令牌额度」是单个令牌的周期上限。</span>
+          </div>
+          <div class="role-guide-note">
+            <b>遇到报错先这样查：</b><span><code>401</code> 多为令牌 Key 填错/过期或误填上游 API Key；<code>402</code> 是账户额度不足；<code>403</code> 是模型不在令牌白名单；<code>429</code> 是 RPM/TPM 限流或令牌周期额度用尽；<code>404</code> 是模型未接入或名称写错。</span>
+          </div>
+        </div>
         <div class="panel">
           <h3>统一入口地址</h3>
           <code class="block" id="gateway-base"></code>
@@ -1473,6 +1512,7 @@ function logsHtml(logs) {
 /* ---------------- 模型价格 ---------------- */
 function renderPricing() {
   const d = S.data;
+  const canEditPricing = d.me && d.me.role === 'admin';
   const tabs = [{ id: 'all', label: '全部模型' }].concat(d.channels.map((c) => ({ id: c.id, label: c.name })));
   if (!tabs.some((t) => t.id === S.pricingTab)) S.pricingTab = 'all';
   $('pricing-tabs').innerHTML = tabs.map((t) =>
@@ -1503,7 +1543,9 @@ function renderPricing() {
         <td class="mono">${nf(Math.round(r.ir * 10000))}</td>
         <td class="mono">${nf(Math.round(r.or * 10000))}</td>
         <td>${r.custom ? '<span class="badge warn">自定义</span>' : '<span class="chip gray">默认</span>'}</td>
-        <td><button class="btn small" onclick="editPricing('${esc(r.model).replace(/'/g, "\\'")}')">调整倍率</button></td>
+        <td>${canEditPricing
+          ? `<button class="btn small" onclick="editPricing('${esc(r.model).replace(/'/g, "\\'")}')">调整倍率</button>`
+          : '<span style="color:var(--text-4);font-size:12px">仅管理员可调</span>'}</td>
       </tr>`).join('') + '</tbody></table>'
     : '<div class="empty">当前筛选下没有模型，请先在「账号管理」添加渠道</div>';
 }
@@ -2605,6 +2647,12 @@ window.delInvite = async function (id) {
 
 /* ---------------- 使用文档 ---------------- */
 function renderDocs() {
+  const roleBadge = $('role-guide-current');
+  if (roleBadge && S.data && S.data.me) {
+    const isAdmin = S.data.me.role === 'admin';
+    roleBadge.textContent = '当前角色：' + (isAdmin ? '管理员' : '普通用户');
+    roleBadge.className = 'badge ' + (isAdmin ? 'ok' : 'info');
+  }
   const base = location.origin + '/v1';
   $('gateway-base').textContent = base;
   const keyRef = 'sk-你创建的令牌Key';
