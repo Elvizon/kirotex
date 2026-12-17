@@ -334,6 +334,13 @@ async function main() {
   // 30. 模型目录页
   const cat = await fetch(`${GW}/models`);
   check('模型目录页可访问', cat.status === 200 && (await cat.text()).includes('模型目录'));
+  const catalogRes = await fetch(`${GW}/api/public/model-catalog`);
+  const catalog = await catalogRes.json();
+  const sampleCatalogModel = Array.isArray(catalog.models) ? catalog.models[0] || {} : {};
+  check('公开模型目录数据可访问且不含价格字段',
+    catalogRes.status === 200 && Array.isArray(catalog.models) && catalog.models.length > 0 &&
+    !('inputRatio' in sampleCatalogModel) && !('outputRatio' in sampleCatalogModel) &&
+    !('model_ratio' in sampleCatalogModel) && !('completion_ratio' in sampleCatalogModel));
 
   // 30b. P1 前端标记：省钱计算器 / Playground / 接入指南 / Cmd+K
   const homeText = await (await fetch(`${GW}/`)).text();

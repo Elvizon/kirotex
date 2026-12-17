@@ -11,7 +11,7 @@
 <style>
   .catalog-hero { padding: 64px 0 36px; }
   .catalog-hero h1 { font-size: clamp(30px, 4vw, 46px); margin: 12px 0 12px; line-height: 1.1; }
-  .catalog-hero .lead { max-width: 680px; color: var(--text-2); font-size: 15.5px; line-height: 1.65; }
+  .catalog-hero .lead { max-width: 700px; color: var(--text-2); font-size: 15.5px; line-height: 1.65; }
   .stats-line { display: flex; flex-wrap: wrap; gap: 22px; margin-top: 20px; font-size: 13.5px; color: var(--text-3); }
   .stats-line b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
   .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 16px; }
@@ -23,29 +23,24 @@
   .fav-filter:hover { color: var(--text); border-color: var(--border-2); }
   .fav-filter.on { color: var(--amber); border-color: #f1d09a; background: var(--amber-soft); }
   .result-count { font-size: 12.5px; color: var(--text-3); margin-left: auto; }
-  .model-table { overflow: hidden; }
-  .model-row { display: grid; grid-template-columns: 32px 1.5fr 1.2fr 90px 90px 86px 86px; gap: 14px; align-items: center; padding: 13px 18px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background-color var(--dur-fast); }
+  .model-table { overflow: hidden; overflow: clip; }
+  .model-row { display: grid; grid-template-columns: 32px minmax(0, 1.7fr) 120px minmax(0, 1.25fr) 20px; gap: 14px; align-items: center; padding: 13px 18px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background-color var(--dur-fast); }
   .model-row:last-child { border-bottom: none; }
   .model-row:hover { background: var(--bg-subtle); }
   .model-row.head { cursor: default; background: var(--bg-subtle); font-size: 11.5px; color: var(--text-3); padding: 11px 18px; position: sticky; top: var(--header-h); z-index: 2; }
   .model-row.head:hover { background: var(--bg-subtle); }
-  @media (max-width: 1000px) {
-    .model-row { grid-template-columns: 32px 1.5fr 1fr 80px 80px 80px; }
-    .m-hide { display: none !important; }
-  }
-  @media (max-width: 720px) {
-    .model-row { grid-template-columns: 28px 1.5fr 70px 70px; }
-    .c-hide { display: none !important; }
-  }
   .star { border: none; background: none; padding: 2px; cursor: pointer; font-size: 17px; line-height: 1; color: #d4d4d8; transition: color var(--dur-fast), transform var(--dur-fast); }
   .star:hover { transform: scale(1.1); }
   .star.on { color: #f59e0b; }
   .m-name { font-family: var(--font-mono); font-size: 13px; font-weight: 500; color: var(--text); word-break: break-all; }
   .m-copy { border: none; background: none; color: var(--text-3); padding: 0 3px; cursor: pointer; vertical-align: -1px; }
   .m-copy:hover { color: var(--primary); }
-  .model-channels { display: flex; flex-wrap: wrap; gap: 2px; }
-  .num { font-variant-numeric: tabular-nums; text-align: right; font-family: var(--font-mono); font-size: 12.5px; color: var(--text-2); }
+  .m-vendor { font-size: 12.5px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .iface-list { display: flex; flex-wrap: wrap; gap: 4px 2px; min-width: 0; }
+  .row-arrow { text-align: right; color: var(--text-3); font-size: 18px; line-height: 1; transition: color var(--dur-fast), transform var(--dur-fast); }
+  .model-row:hover .row-arrow { color: var(--primary); transform: translateX(2px); }
   .empty-row { padding: 56px 18px; text-align: center; color: var(--text-3); font-size: 13.5px; }
+  .catalog-foot { margin: 14px 2px 0; color: var(--text-3); font-size: 12px; line-height: 1.6; }
   /* 抽屉 */
   .drawer-mask { position: fixed; inset: 0; z-index: 90; background: rgba(2, 6, 23, .35); backdrop-filter: blur(3px); opacity: 0; pointer-events: none; transition: opacity var(--dur-fast); }
   .drawer-mask.open { opacity: 1; pointer-events: auto; }
@@ -59,13 +54,21 @@
   .drawer h3 { margin: 18px 0 8px; font-size: 12px; font-weight: 600; color: var(--text-4); letter-spacing: .06em; text-transform: uppercase; }
   .drawer h3:first-child { margin-top: 0; }
   .kv-row { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; }
-  .kv-row span:first-child { color: var(--text-3); }
-  .kv-row span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  .kv-row span:first-child { color: var(--text-3); flex: none; }
+  .kv-row span:last-child { text-align: right; word-break: break-word; }
   .drawer-foot { display: flex; gap: 10px; margin-top: 20px; }
   .drawer-foot .btn { flex: 1; }
   .drawer-curl { display: block; background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; white-space: pre-wrap; word-break: break-all; font-family: var(--font-mono); font-size: 11.5px; line-height: 1.7; color: var(--text-2); margin-top: 6px; }
-  .drawer-channels { display: flex; flex-direction: column; gap: 6px; }
-  .drawer-channel { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; border: 1px solid var(--border); border-radius: 10px; background: #fff; font-size: 13px; }
+  .drawer-note { margin: 10px 0 0; color: var(--text-3); font-size: 12px; line-height: 1.65; }
+  @media (max-width: 1000px) {
+    .model-row { grid-template-columns: 32px minmax(0, 1.7fr) 120px 20px; }
+    .e-hide { display: none !important; }
+  }
+  @media (max-width: 720px) {
+    .model-row { grid-template-columns: 28px minmax(0, 1fr) 20px; gap: 10px; }
+    .v-hide { display: none !important; }
+    .toolbar select { flex: 1 1 140px; }
+  }
 </style>
 </head>
 <body>
@@ -95,11 +98,12 @@
     <div class="container">
       <span class="eyebrow">模型目录</span>
       <h1>模型目录</h1>
-      <p class="lead">当前网关已接入的全部模型 · 计费口径：每百万 Token = 倍率 × 10,000 额度（1 额度 = 100 tokens）</p>
+      <p class="lead">平台模型目录，按厂商与接口能力检索模型。模型名称可直接复制；调用前请在控制台配置对应的上游渠道。</p>
       <div class="stats-line">
         <span><b id="st-models">-</b> 个模型</span>
-        <span><b id="st-channels">-</b> 个渠道</span>
-        <span><b id="st-policies">-</b> 个路由策略</span>
+        <span><b id="st-vendors">-</b> 个厂商</span>
+        <span><b id="st-endpoints">-</b> 类接口</span>
+        <span>更新于 <b id="st-updated">-</b></span>
       </div>
     </div>
   </section>
@@ -108,14 +112,17 @@
     <div class="toolbar">
       <div class="search">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-        <input id="q" placeholder="搜索模型名或渠道…" />
+        <input id="q" placeholder="搜索模型名、厂商或接口…" />
       </div>
-      <select id="sort">
+      <select id="vendor" title="按厂商筛选">
+        <option value="all">全部厂商</option>
+      </select>
+      <select id="endpoint" title="按接口能力筛选">
+        <option value="all">全部接口</option>
+      </select>
+      <select id="sort" title="排序方式">
         <option value="name">按名称排序</option>
-        <option value="input_asc">输入价格 从低到高</option>
-        <option value="input_desc">输入价格 从高到低</option>
-        <option value="output_asc">输出价格 从低到高</option>
-        <option value="channels_desc">渠道数 从多到少</option>
+        <option value="vendor">按厂商排序</option>
       </select>
       <div class="fav-filter" id="fav-toggle">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
@@ -124,6 +131,7 @@
       <span class="result-count" id="result-count"></span>
     </div>
     <div class="card model-table" id="table"></div>
+    <p class="catalog-foot">目录为平台清单收录，不代表当前网关已接入全部模型；实际可调用性以控制台渠道配置为准。</p>
   </div>
 </main>
 
@@ -154,13 +162,13 @@ const brandHtml = (name) => {
   const text = String(name || 'MinMaxAI');
   return /AI$/.test(text) ? esc(text.slice(0, -2)) + '<span class="brand-ai">AI</span>' : esc(text);
 };
-const nf = (n) => Number(n || 0).toLocaleString('zh-CN');
 
-let SITE = null;
-let q = '', sort = 'name', favOnly = false;
+let CATALOG = null;
+let q = '', sort = 'name', favOnly = false, vendorFilter = 'all', endpointFilter = 'all';
 const FAV_KEY = 'ai-gateway-favs';
 const getFavs = () => { try { return new Set(JSON.parse(localStorage.getItem(FAV_KEY) || '[]')); } catch { return new Set(); } };
 const saveFavs = (s) => localStorage.setItem(FAV_KEY, JSON.stringify([...s]));
+const endpointLabel = (type) => (CATALOG && CATALOG.endpointLabels && CATALOG.endpointLabels[type]) || type;
 
 async function copyText(t) {
   try { await navigator.clipboard.writeText(t); return true; }
@@ -174,12 +182,29 @@ function toast(msg) {
   clearTimeout(t._h); t._h = setTimeout(() => (t.style.display = 'none'), 2200);
 }
 
+function fillFilters() {
+  const vendor = $('vendor');
+  vendor.innerHTML = '<option value="all">全部厂商</option>' +
+    (CATALOG.vendors || []).map((name) => `<option value="${esc(name)}">${esc(name)}</option>`).join('');
+  const endpoint = $('endpoint');
+  endpoint.innerHTML = '<option value="all">全部接口</option>' +
+    Object.keys(CATALOG.endpointLabels || {}).map((type) => `<option value="${esc(type)}">${esc(endpointLabel(type))}</option>`).join('');
+}
+
 function applyUrlState() {
   const u = new URL(location.href);
   q = u.searchParams.get('q') || '';
-  sort = u.searchParams.get('sort') || 'name';
+  const sortParam = u.searchParams.get('sort');
+  sort = ['name', 'vendor'].includes(sortParam) ? sortParam : 'name';
   favOnly = u.searchParams.get('fav') === '1';
-  $('q').value = q; $('sort').value = sort;
+  const vendorParam = u.searchParams.get('vendor') || 'all';
+  vendorFilter = (CATALOG.vendors || []).includes(vendorParam) ? vendorParam : 'all';
+  const endpointParam = u.searchParams.get('endpoint') || 'all';
+  endpointFilter = Object.prototype.hasOwnProperty.call(CATALOG.endpointLabels || {}, endpointParam) ? endpointParam : 'all';
+  $('q').value = q;
+  $('sort').value = sort;
+  $('vendor').value = vendorFilter;
+  $('endpoint').value = endpointFilter;
   $('fav-toggle').classList.toggle('on', favOnly);
   render();
 }
@@ -188,42 +213,48 @@ function setUrlState() {
   q ? u.searchParams.set('q', q) : u.searchParams.delete('q');
   sort !== 'name' ? u.searchParams.set('sort', sort) : u.searchParams.delete('sort');
   favOnly ? u.searchParams.set('fav', '1') : u.searchParams.delete('fav');
+  vendorFilter !== 'all' ? u.searchParams.set('vendor', vendorFilter) : u.searchParams.delete('vendor');
+  endpointFilter !== 'all' ? u.searchParams.set('endpoint', endpointFilter) : u.searchParams.delete('endpoint');
   history.replaceState(null, '', u);
 }
 function render() {
-  if (!SITE) return;
+  if (!CATALOG) return;
   const favs = getFavs();
-  let list = SITE.models.slice();
+  let list = (CATALOG.models || []).slice();
   const kw = q.trim().toLowerCase();
-  if (kw) list = list.filter((m) => m.model.toLowerCase().includes(kw) || (m.channels || []).some((c) => c.toLowerCase().includes(kw)));
-  if (favOnly) list = list.filter((m) => favs.has(m.model));
-  const byIn = (a, b) => a.inputRatio - b.inputRatio;
-  const byOut = (a, b) => a.outputRatio - b.outputRatio;
+  if (kw) {
+    list = list.filter((m) => {
+      const hay = [m.name, m.vendor, ...(m.endpoints || []).map(endpointLabel)].join(' ').toLowerCase();
+      return hay.includes(kw);
+    });
+  }
+  if (vendorFilter !== 'all') list = list.filter((m) => m.vendor === vendorFilter);
+  if (endpointFilter !== 'all') list = list.filter((m) => (m.endpoints || []).includes(endpointFilter));
+  if (favOnly) list = list.filter((m) => favs.has(m.name));
+  const byName = (a, b) => a.name.localeCompare(b.name, 'en', { numeric: true, sensitivity: 'base' });
   const sorters = {
-    name: (a, b) => a.model.localeCompare(b.model),
-    input_asc: byIn, input_desc: (a, b) => byIn(b, a), output_asc: byOut,
-    channels_desc: (a, b) => (b.channels || []).length - (a.channels || []).length,
+    name: byName,
+    vendor: (a, b) => a.vendor.localeCompare(b.vendor, 'zh-CN') || byName(a, b),
   };
   list.sort(sorters[sort] || sorters.name);
   $('result-count').textContent = `共 ${list.length} 个结果`;
-  $('table').innerHTML = list.length ? `<div class="model-row head"><span></span><span>模型</span><span class="c-hide">所属渠道</span><span class="num">输入倍率</span><span class="num">输出倍率</span><span class="num m-hide">输入 额度/1M</span><span class="num m-hide">输出 额度/1M</span></div>` + list.map((m) => {
-    const on = favs.has(m.model);
-    const channels = m.channels || [];
-    return `<div class="model-row" data-model="${esc(m.model)}">
-      <button class="star ${on ? 'on' : ''}" data-model="${esc(m.model)}" title="收藏">★</button>
-      <span class="m-name">${esc(m.model)}
-        <button class="m-copy" data-model="${esc(m.model)}" title="复制模型名"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
-        ${m.customPricing ? '<span class="chip">自定义</span>' : ''}
+  $('table').innerHTML = list.length ? `<div class="model-row head"><span></span><span>模型</span><span class="v-hide">厂商</span><span class="e-hide">接口能力</span><span></span></div>` + list.map((m) => {
+    const on = favs.has(m.name);
+    const interfaces = (m.endpoints || []).map((type) => `<span class="chip gray" title="${esc(type)}">${esc(endpointLabel(type))}</span>`).join('');
+    return `<div class="model-row" data-model="${esc(m.name)}">
+      <button class="star ${on ? 'on' : ''}" data-model="${esc(m.name)}" title="收藏" aria-label="收藏">★</button>
+      <span class="m-name">${esc(m.name)}
+        <button class="m-copy" data-model="${esc(m.name)}" title="复制模型名" aria-label="复制模型名"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
       </span>
-      <span class="model-channels c-hide">${channels.slice(0, 3).map((c) => `<span class="chip gray">${esc(c)}</span>`).join('')}${channels.length > 3 ? `<span class="chip gray">+${channels.length - 3}</span>` : ''}</span>
-      <span class="num">× ${m.inputRatio}</span>
-      <span class="num">× ${m.outputRatio}</span>
-      <span class="num m-hide">${nf(Math.round(m.inputRatio * 10000))}</span>
-      <span class="num m-hide">${nf(Math.round(m.outputRatio * 10000))}</span>
+      <span class="m-vendor v-hide">${esc(m.vendor || '未分类')}</span>
+      <span class="iface-list e-hide">${interfaces}</span>
+      <span class="row-arrow" aria-hidden="true">›</span>
     </div>`;
-  }).join('') : '<div class="empty-row">没有匹配的模型。调整搜索词，或到控制台添加渠道。</div>';
+  }).join('') : '<div class="empty-row">没有匹配的模型。调整搜索词或筛选条件。</div>';
   $('table').querySelectorAll('.star').forEach((s) => s.addEventListener('click', (e) => { e.stopPropagation(); toggleFav(s.dataset.model); }));
-  $('table').querySelectorAll('.model-row:not(.head)').forEach((r) => r.addEventListener('click', () => openDrawer(SITE.models.find((m) => m.model === r.dataset.model))));
+  $('table').querySelectorAll('.model-row:not(.head)').forEach((row) => row.addEventListener('click', () => {
+    openDrawer((CATALOG.models || []).find((m) => m.name === row.dataset.model));
+  }));
   $('table').querySelectorAll('.m-copy').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); copyText(b.dataset.model).then((ok) => toast(ok ? '已复制模型名' : '复制失败')); }));
 }
 function toggleFav(model) {
@@ -234,25 +265,29 @@ function toggleFav(model) {
 
 function openDrawer(m) {
   if (!m) return;
-  $('d-model').textContent = m.model;
-  const base = SITE.baseUrl;
-  const curl = `curl ${base}/v1/chat/completions \\\n  -H "Authorization: Bearer sk-你的令牌Key" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model": "${m.model}", "messages": [{"role": "user", "content": "你好"}]}'`;
+  $('d-model').textContent = m.name;
+  const labels = (m.endpoints || []).map(endpointLabel);
+  const supportsOpenAI = (m.endpoints || []).includes('openai');
+  const curl = `curl ${location.origin}/v1/chat/completions \\\n  -H "Authorization: Bearer sk-你的令牌Key" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model": "${m.name}", "messages": [{"role": "user", "content": "你好"}]}'`;
   $('d-body').innerHTML = `
-    <h3>价格（倍率计费）</h3>
-    <div class="kv-row"><span>输入倍率</span><span>× ${m.inputRatio}</span></div>
-    <div class="kv-row"><span>输出倍率</span><span>× ${m.outputRatio}</span></div>
-    <div class="kv-row"><span>输入价格</span><span>${nf(Math.round(m.inputRatio * 10000))} 额度 / 百万 Token</span></div>
-    <div class="kv-row"><span>输出价格</span><span>${nf(Math.round(m.outputRatio * 10000))} 额度 / 百万 Token</span></div>
-    <div class="kv-row"><span>定价来源</span><span>${m.customPricing ? '自定义倍率' : '默认倍率'}</span></div>
-    <h3>提供渠道（${(m.channels || []).length}）</h3>
-    <div class="drawer-channels">${(m.channels || []).map((c) => `<div class="drawer-channel"><span>${esc(c)}</span><span class="badge ok">可用</span></div>`).join('')}</div>
-    <h3>调用示例</h3>
-    <code class="drawer-curl">${esc(curl)}</code>
-    <div class="drawer-foot">
-      <button class="btn btn-outline" id="d-copy">复制示例</button>
-      <a class="btn btn-primary" href="/console?try=${encodeURIComponent(m.model)}">试试此模型 →</a>
-    </div>`;
-  $('d-copy').onclick = () => copyText(curl).then((ok) => toast(ok ? '已复制' : '复制失败'));
+    <h3>模型信息</h3>
+    <div class="kv-row"><span>厂商</span><span>${esc(m.vendor || '未分类')}</span></div>
+    <div class="kv-row"><span>接口能力</span><span>${labels.length ? labels.map(esc).join('、') : '-'}</span></div>
+    ${supportsOpenAI
+      ? `<h3>OpenAI 兼容调用示例</h3>
+        <code class="drawer-curl">${esc(curl)}</code>
+        <p class="drawer-note">示例仅供说明；调用前请在控制台配置对应渠道，实际可用接口以网关与渠道配置为准。</p>
+        <div class="drawer-foot">
+          <button class="btn btn-outline" id="d-copy">复制示例</button>
+          <a class="btn btn-primary" href="/console?try=${encodeURIComponent(m.name)}">去控制台 →</a>
+        </div>`
+      : `<p class="drawer-note">该模型标注的接口不是 OpenAI 兼容对话接口；目录仅展示模型信息，调用前请确认网关与渠道的实际支持情况。</p>
+        <div class="drawer-foot">
+          <a class="btn btn-primary" href="/console?try=${encodeURIComponent(m.name)}">去控制台 →</a>
+        </div>`}`;
+  if (supportsOpenAI) {
+    $('d-copy').onclick = () => copyText(curl).then((ok) => toast(ok ? '已复制' : '复制失败'));
+  }
   $('mask').classList.add('open');
   $('drawer').classList.add('open');
 }
@@ -262,20 +297,34 @@ $('mask').onclick = closeDrawer;
 let debounceTimer = null;
 $('q').addEventListener('input', () => { clearTimeout(debounceTimer); debounceTimer = setTimeout(() => { q = $('q').value; setUrlState(); render(); }, 250); });
 $('sort').addEventListener('change', () => { sort = $('sort').value; setUrlState(); render(); });
+$('vendor').addEventListener('change', () => { vendorFilter = $('vendor').value; setUrlState(); render(); });
+$('endpoint').addEventListener('change', () => { endpointFilter = $('endpoint').value; setUrlState(); render(); });
 $('fav-toggle').addEventListener('click', () => { favOnly = !favOnly; $('fav-toggle').classList.toggle('on', favOnly); setUrlState(); render(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrawer(); });
 
 (async () => {
   try {
-    const res = await fetch('/api/public/site');
-    if (!res.ok) throw new Error(String(res.status));
-    SITE = await res.json();
-    document.title = '模型目录 · ' + SITE.siteName;
-    $('brand-name').innerHTML = brandHtml(SITE.siteName);
-    $('brand-name-foot').innerHTML = brandHtml(SITE.siteName);
-    $('st-models').textContent = SITE.stats.models;
-    $('st-channels').textContent = SITE.stats.channels;
-    $('st-policies').textContent = SITE.stats.policies;
+    const [catalogResult, configResult] = await Promise.allSettled([
+      fetch('/api/public/model-catalog', { cache: 'no-store' }),
+      fetch('/api/auth/config'),
+    ]);
+    if (catalogResult.status !== 'fulfilled' || !catalogResult.value.ok) {
+      const status = catalogResult.status === 'fulfilled' ? catalogResult.value.status : '';
+      throw new Error(status ? String(status) : '网络错误');
+    }
+    CATALOG = await catalogResult.value.json();
+    let siteName = 'MinMaxAI';
+    if (configResult.status === 'fulfilled' && configResult.value.ok) {
+      try { siteName = (await configResult.value.json()).siteName || siteName; } catch {}
+    }
+    document.title = '模型目录 · ' + siteName;
+    $('brand-name').innerHTML = brandHtml(siteName);
+    $('brand-name-foot').innerHTML = brandHtml(siteName);
+    $('st-models').textContent = CATALOG.stats?.models ?? (CATALOG.models || []).length;
+    $('st-vendors').textContent = CATALOG.stats?.vendors ?? (CATALOG.vendors || []).length;
+    $('st-endpoints').textContent = CATALOG.stats?.endpoints ?? Object.keys(CATALOG.endpointLabels || {}).length;
+    $('st-updated').textContent = CATALOG.updatedAt || '-';
+    fillFilters();
     applyUrlState();
   } catch (err) {
     $('table').innerHTML = '<div class="empty-row">数据加载失败（' + esc(err.message) + '），请确认网关正在运行</div>';

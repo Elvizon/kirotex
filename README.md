@@ -117,8 +117,10 @@ OpenAI 定义的接口格式（`/v1/chat/completions` 等）成了行业事实�
 | 页面 | 地址 | 面向 | 内容 |
 |---|---|---|---|
 | **公开落地首页** | `/` | 所有人（免登录） | Hero 大标题、终端演示、品牌指标带（官方渠道 / 可用模型 / 请求成功率 / 必需月费）、特性栅格、**省钱计算器**、实时模型价格表、三步接入、CTA |
-| **公开模型目录** | `/models` | 所有人 | 模型搜索/排序/收藏（URL 可分享）、详情抽屉（渠道价格 + curl 示例 + 试试此模型） |
+| **公开模型目录** | `/models` | 所有人 | 静态收录的模型目录：搜索/厂商与接口筛选/排序/收藏（URL 可分享）、详情抽屉（模型信息与调用示例），**不含价格** |
 | **管理控制台** | `/console` | 登录用户 | 13 个功能页，见下表 |
+
+> 模型目录数据保存在 `public/model-catalog.json`（仅模型名、厂商与接口能力，不含价格）；可用 `npm run catalog` 刷新目录快照。目录不代表当前网关已接入全部模型，实际可用性以控制台渠道配置为准。
 
 ### 3.2 控制台页面一览
 
@@ -417,6 +419,7 @@ Playground → 选令牌 → 勾 2-4 个模型 → 输入同一段 Prompt → �
 | `/v1/embeddings` | POST | Bearer 令牌 | 向量嵌入透传 |
 | `/v1/models` | GET | Bearer 令牌 | 当前令牌可用的模型+策略列表 |
 | `/api/public/site` | GET | 无 | 站点名/统计/模型价格（落地页数据源，无密钥） |
+| `/api/public/model-catalog` | GET | 无 | 公开模型目录快照（模型名/厂商/接口能力，无价格） |
 | `/api/auth/config` | GET | 无 | 注册方式配置 |
 | `/api/auth/register` | POST | 无 | 邀请码注册（自动登录） |
 | `/admin/api/*` | POST/GET | 会话 Cookie | 管理接口（登录/用户/令牌/渠道/策略/充值…） |
@@ -482,16 +485,18 @@ ai-gateway/
 │   └── mask.js            # PII 脱敏：邮箱/手机号/卡号 → 占位符
 ├── public/
 │   ├── home.html          # 公开落地首页（Apple/Vercel 浅色风格：Hero + 产品 Mockup + Logo 墙 + 特性/价格/省钱计算器/CTA）
-│   ├── models.html        # 公开模型目录（搜索/排序/收藏/详情抽屉）
+│   ├── models.html        # 公开模型目录（静态模型清单，不含价格；搜索/筛选/收藏/详情）
+│   ├── model-catalog.json # 公开模型目录数据（模型名/厂商/接口能力）
 │   ├── index.html         # 管理控制台单页应用（13 个页面，/console，无构建）
 │   ├── app.css            # 公共设计系统（Geist / Geist Mono 字体、Sora 品牌字标、浅色令牌、按钮/卡片/Mockup/动效）
 │   ├── console.css        # 控制台样式（登录/侧栏/面板/图表/Playground/Cmd+K/弹窗）
 │   ├── logo.png           # 品牌 Logo（蓝色对话气泡 + 白色闪电，透明 PNG）
 │   ├── favicon.png / favicon.ico / apple-touch-icon.png  # 站点图标
 │   └── fonts/             # 自托管 Geist / Geist Mono / Sora（woff2，本地加载，断网可用；Sora 附 OFL 许可证）
-├── test/smoke-test.mjs    # 端到端冒烟测试（73 项断言，零依赖，10 秒内跑完）
+├── test/smoke-test.mjs    # 端到端冒烟测试（74 项断言，零依赖，10 秒内跑完）
 ├── tools/sim-browser.mjs  # 浏览器用户模拟脚本（CDP 直驱无头 Chrome，产出截图）
 ├── tools/ui-check.mjs     # 界面验证脚本（字体/比例/交互/JS 异常检查 + 截图）
+├── tools/update-model-catalog.mjs # 从参考模型清单刷新 model-catalog.json（不含价格）
 ├── docs/                  # COLLABORATION（团队协作）/ ENTERPRISE-DISTRIBUTION（企业分发）/ site-analysis（五站点分析）/ design-system（设计系统）
 ├── deploy/docker-compose.newapi.yml  # 生产环境部署原版 New-API 的参考配置
 ├── .github/workflows/ci.yml          # CI：push/PR 自动语法校验 + 冒烟测试
@@ -551,7 +556,7 @@ ai-gateway/
 
 **Q: 没有真实 Key 想先学习？** `node mock-upstream.js` 起本地假服务，渠道填 `http://127.0.0.1:11434/v1`、Key 随便、模型 `mock-gpt-4o`，全链路可跑通。
 
-**Q: 怎么跑测试？** `node test/smoke-test.mjs`（73 项断言、无需网络与真实 Key）。
+**Q: 怎么跑测试？** `node test/smoke-test.mjs`（74 项断言、无需网络与真实 Key）。
 
 ---
 

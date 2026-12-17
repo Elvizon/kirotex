@@ -655,7 +655,7 @@ export function createGateway(options = {}) {
       return sendStatic(res, path.join(__dirname, 'public', p.slice(1)), 86400);
     }
 
-    // --- 公开站点信息（供落地页/模型目录使用，不含任何密钥）---
+    // --- 公开站点信息（供落地页使用，不含任何密钥）---
     if (req.method === 'GET' && p === '/api/public/site') {
       const byModel = new Map();
       for (const c of data.channels) {
@@ -692,6 +692,11 @@ export function createGateway(options = {}) {
         },
         models,
       });
+    }
+
+    // --- 公开模型目录（静态收录，不含价格）---
+    if (req.method === 'GET' && p === '/api/public/model-catalog') {
+      return sendStatic(res, path.join(__dirname, 'public', 'model-catalog.json'), 0);
     }
 
     // --- 公开服务状态（借鉴 RelaySwitch 的公开状态页/每日检测，供首页与 /status 展示）---
