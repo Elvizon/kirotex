@@ -49,32 +49,29 @@
       </button>
     </div>
     <div class="side-models" id="side-models">
-      <div class="side-models-head">
-        <span>主要模型</span>
-        <button class="side-models-all" onclick="goPage('pricing')" title="查看全部模型与价格">全部</button>
-      </div>
+      <div class="side-models-head"><span>主要模型</span></div>
       <div class="side-models-list" id="side-models-list"></div>
     </div>
     <nav id="nav"></nav>
     <div class="side-tools" id="side-tools">
-      <button class="side-tool" onclick="goPage('docs')" title="使用文档">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span>文档</span>
+      <button class="side-tool" onclick="openSideTool('mcp')" title="MCP 服务">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg><span>MCP</span>
       </button>
-      <button class="side-tool" onclick="openCmk()" title="命令面板（Ctrl+K）">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 17 6-6-6-6"/><path d="M12 19h8"/></svg><span>命令</span>
+      <button class="side-tool" onclick="openSideTool('skills')" title="技能">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg><span>技能</span>
       </button>
-      <button class="side-tool" onclick="load()" title="刷新数据">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg><span>刷新</span>
+      <button class="side-tool" onclick="openSideTool('proxy')" title="代理与路由策略">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><ellipse cx="12" cy="12" rx="4" ry="9"/></svg><span>代理</span>
+      </button>
+      <button class="side-tool" onclick="openSideTool('2fa')" title="两步验证（2FA）">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg><span>2FA</span>
       </button>
       <button class="side-tool" onclick="goPage('logs')" title="使用明细">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>日志</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg><span>日志</span>
       </button>
       <button class="side-tool" onclick="goPage('settings')" title="设置">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg><span>设置</span>
       </button>
-      <a class="side-tool" href="/" target="_blank" rel="noopener" title="打开前台首页">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg><span>前台</span>
-      </a>
     </div>
     <div class="side-foot">v1.0 · 仅供个人学习使用</div>
   </aside>
@@ -101,7 +98,9 @@
           <div class="avatar" id="btn-user">用</div>
           <div class="user-menu hidden" id="user-menu">
             <a id="menu-me" style="cursor:default">👤 <span id="menu-username">-</span></a>
+            <a onclick="openCmk()">⌘ 命令面板</a>
             <a onclick="goPage('settings')">⚙ 设置</a>
+            <a href="/" target="_blank" rel="noopener">↗ 打开前台</a>
             <a id="btn-logout">⏻ 退出登录</a>
           </div>
         </div>
@@ -561,6 +560,11 @@
 </div>
 
 <!-- ===================== 弹窗 ===================== -->
+<div class="modal-mask hidden" id="modal-tool"><div class="modal" style="width:580px">
+  <div class="modal-head"><h3 id="tool-modal-title">工具</h3><button class="modal-x" onclick="closeModal('modal-tool')">✕</button></div>
+  <div class="modal-body" id="tool-modal-body"></div>
+</div></div>
+
 <div class="modal-mask hidden" id="modal-token-add"><div class="modal">
   <div class="modal-head"><h3 id="token-modal-title">添加令牌</h3><button class="modal-x" onclick="closeModal('modal-token-add')">✕</button></div>
   <div class="modal-body">
@@ -657,7 +661,7 @@
 <script>
 'use strict';
 const $ = (id) => document.getElementById(id);
-const S = { data: null, page: 'overview', pricingTab: 'all', logPage: 0, logFilter: { model: '', status: '' }, editChannelId: null, editModel: null, editTokenId: null, usageDim: 'model',
+const S = { data: null, page: 'overview', pricingTab: 'all', logPage: 0, logFilter: { model: '', status: '' }, editChannelId: null, editModel: null, editTokenId: null, usageDim: 'model', sideMore: false,
   ck: { tab: 'overview', q: '', provider: 'all', view: 'grid', filter: 'all', tag: 'all', sort: 'name', dir: 'asc', range: 30,
     capsule: true, hideDisabled: false, results: {}, testing: false, testedAt: 0, prefsLoaded: false, bannerHidden: false, policyHidden: false } };
 const PAGE_SIZE = 20;
@@ -767,17 +771,12 @@ const NAV = [
   { id: 'docs', label: '使用文档', admin: false, svg: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>' },
   { id: 'settings', label: '设置', admin: false, svg: '<line x1="21" y1="4" x2="14" y2="4"/><line x1="10" y1="4" x2="3" y2="4"/><line x1="21" y1="12" x2="12" y2="12"/><line x1="8" y1="12" x2="3" y2="12"/><line x1="21" y1="20" x2="16" y2="20"/><line x1="12" y1="20" x2="3" y2="20"/><line x1="14" y1="2" x2="14" y2="6"/><line x1="8" y1="10" x2="8" y2="14"/><line x1="16" y1="18" x2="16" y2="22"/>' },
 ];
-const NAV_GROUP = { overview: '运营', channels: '运营', users: '运营', invites: '运营', pricing: '计费', tokens: '计费', redeem: '计费', recharge: '计费', playground: '工具', logs: '工具', policies: '工具', docs: '系统', settings: '系统' };
 const TITLES = { overview: '概览', pricing: '模型价格', tokens: '令牌', playground: 'Playground', redeem: '兑换码', recharge: '充值管理', logs: '使用明细', channels: '账号管理', policies: '路由策略', users: '用户管理', invites: '邀请码', docs: '使用文档', settings: '设置' };
 
 function buildNav() {
   const isAdmin = S.data && S.data.me && S.data.me.role === 'admin';
-  let lastGroup = '';
   $('nav').innerHTML = NAV.filter((n) => !n.admin || isAdmin).map((n) => {
-    const g = NAV_GROUP[n.id] || '';
-    const head = g && g !== lastGroup ? `<div class="nav-group">${g}</div>` : '';
-    lastGroup = g;
-    return `${head}<a data-page="${n.id}" title="${esc(n.label)}">
+    return `<a data-page="${n.id}" title="${esc(n.label)}">
     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${n.svg}</svg><span class="nav-label">${n.label}</span></a>`;
   }).join('');
   document.querySelectorAll('nav a').forEach((a) => {
@@ -1276,9 +1275,16 @@ function applyPreset() {
 const CK_PREFS_KEY = 'console-ck-prefs';
 const CK_TYPE_LABEL = { openai: 'OpenAI 兼容', ollama: 'Ollama 本地', claude: 'Claude', gemini: 'Gemini' };
 const CK_PLATFORM_LABEL = {
-  hunyuan: '腾讯混元', deepseek: 'DeepSeek', dashscope: '阿里百炼', moonshot: 'Moonshot Kimi',
-  siliconflow: '硅基流动', zhipu: '智谱 AI', openrouter: 'OpenRouter', ollama: 'Ollama', custom: '自定义接口',
+  hunyuan: '腾讯混元', deepseek: 'DeepSeek', dashscope: '通义千问', moonshot: 'Kimi',
+  siliconflow: '硅基流动', zhipu: '智谱 GLM', openrouter: 'OpenRouter', ollama: 'Ollama', custom: '自定义接口',
 };
+const CK_PLATFORM_LOGO = {
+  hunyuan: '/brands/hunyuan.svg', deepseek: '/brands/deepseek.svg', dashscope: '/brands/qwen.svg',
+  moonshot: '/brands/kimi.svg', siliconflow: '/brands/siliconflow.png', zhipu: '/brands/zhipu.png',
+  openrouter: '/brands/openrouter.svg', ollama: '/brands/ollama.svg', custom: '/brands/custom.svg',
+};
+const CK_MAIN_PLATFORMS = ['deepseek', 'hunyuan', 'dashscope', 'moonshot'];
+const CK_MORE_PLATFORMS = ['zhipu', 'siliconflow', 'openrouter', 'ollama', 'custom'];
 function ckPlatformLabel(id) {
   if (!id) return '未分组';
   if (CK_PLATFORM_LABEL[id]) return CK_PLATFORM_LABEL[id];
@@ -1291,46 +1297,120 @@ function ckModelPricing(model) {
   const def = (S.data.defaultPricing || {})[model] || { input: 1, output: 1 };
   return { inputRatio: p ? p.inputRatio : def.input, outputRatio: p ? p.outputRatio : def.output };
 }
-function sideModelsData() {
-  const map = new Map();
-  const reqs = {};
-  for (const l of (S.data.logs || [])) reqs[l.model] = (reqs[l.model] || 0) + 1;
-  for (const c of (S.data.channels || [])) {
-    if (!c.enabled) continue;
-    for (const m of c.models) {
-      if (!map.has(m)) map.set(m, { model: m, channels: [], providers: new Set() });
-      const e = map.get(m);
-      e.channels.push(c.name);
-      e.providers.add(c.provider || '');
-    }
-  }
-  return [...map.values()].map((e) => ({ ...e, providers: [...e.providers], requests: reqs[e.model] || 0, ...ckModelPricing(e.model) }))
-    .sort((a, b) => (b.requests - a.requests) || (b.channels.length - a.channels.length) || a.model.localeCompare(b.model));
+function ckPlatformChannelCount(id) {
+  return (S.data.channels || []).filter((c) => (c.provider || '') === id).length;
+}
+function ckPresetById(id) {
+  return (S.data.presets || []).find((p) => p.id === id) || null;
 }
 function renderSideModels() {
   const box = $('side-models-list');
   if (!box) return;
   if (!S.data) { box.innerHTML = ''; return; }
-  const top = sideModelsData().slice(0, 4);
-  if (!top.length) { box.innerHTML = '<div class="side-models-empty">暂无可用模型</div>'; return; }
-  const activeModel = S.page === 'channels' && S.ck.tab === 'models' ? S.ck.tag : '';
-  box.innerHTML = top.map((m) => {
-    const provider = m.providers.length > 1 ? '多平台' : ckPlatformLabel(m.providers[0]);
-    const title = `${m.model} · 提供渠道：${m.channels.join('、')} · 输入倍率 ×${m.inputRatio} / 输出倍率 ×${m.outputRatio}（每百万 Token ${nf(Math.round(m.inputRatio * 10000))} / ${nf(Math.round(m.outputRatio * 10000))} 额度）· 最近请求 ${m.requests}`;
-    return `<button class="side-model${activeModel === m.model ? ' on' : ''}" data-model="${esc(m.model)}" title="${esc(title)}">
-      <span class="sm-ico">${esc((m.model || '?').charAt(0).toUpperCase())}</span>
-      <span class="sm-text"><span class="sm-name">${esc(m.model)}</span><span class="sm-meta">${esc(provider)} · ×${m.inputRatio}/×${m.outputRatio} · ${m.channels.length} 渠道</span></span>
-      <span class="sm-dot"></span>
+  const known = new Set((S.data.presets || []).map((p) => p.id));
+  const main = CK_MAIN_PLATFORMS.filter((id) => known.has(id));
+  const more = CK_MORE_PLATFORMS.filter((id) => known.has(id));
+  const visible = S.sideMore ? [...main, ...more] : main;
+  const activeProvider = S.page === 'channels' && S.ck.provider !== 'all' ? S.ck.provider : '';
+  const row = (id) => {
+    const label = ckPlatformLabel(id);
+    const preset = ckPresetById(id);
+    const count = ckPlatformChannelCount(id);
+    const models = (preset && preset.models) || [];
+    const meta = count ? `已配置 ${count} 个渠道` : (models.length ? models.slice(0, 2).join(' / ') : '点击配置渠道');
+    const title = `${label} · ${count ? '已配置 ' + count + ' 个渠道' : '未配置，点击添加渠道'}${models.length ? ' · 模型：' + models.join('、') : ''}`;
+    const logo = CK_PLATFORM_LOGO[id];
+    return `<button class="side-model${activeProvider === id ? ' on' : ''}" data-provider="${esc(id)}" title="${esc(title)}">
+      <span class="sm-logo">${logo ? `<img src="${logo}" alt="" loading="lazy" />` : `<span class="sm-ico">${esc(label.charAt(0))}</span>`}</span>
+      <span class="sm-text"><span class="sm-name">${esc(label)}</span><span class="sm-meta">${esc(meta)}</span></span>
+      <span class="sm-dot${count ? '' : ' off'}"></span>
     </button>`;
-  }).join('');
-  box.querySelectorAll('.side-model').forEach((b) => { b.onclick = () => openSideModel(b.dataset.model); });
+  };
+  let html = visible.map(row).join('');
+  if (more.length) {
+    html += `<button class="side-model side-model-more" data-more="1" title="${S.sideMore ? '收起更多模型' : '展开更多模型'}">
+      <span class="sm-ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg></span>
+      <span class="sm-text"><span class="sm-name">${S.sideMore ? '收起更多模型' : '更多模型'}</span><span class="sm-meta">${S.sideMore ? '收起平台列表' : '展开 5 个平台'}</span></span>
+    </button>`;
+  }
+  html += `<button class="side-model side-model-config" onclick="goPage('pricing')" title="模型配置：价格倍率与模型列表">
+    <span class="sm-ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg></span>
+    <span class="sm-text"><span class="sm-name">模型配置</span><span class="sm-meta">价格倍率 · 模型列表</span></span>
+  </button>`;
+  box.innerHTML = html;
+  box.querySelectorAll('.side-model[data-provider]').forEach((b) => { b.onclick = () => openPlatformConfig(b.dataset.provider); });
+  const moreBtn = box.querySelector('[data-more]');
+  if (moreBtn) moreBtn.onclick = () => { S.sideMore = !S.sideMore; renderSideModels(); };
 }
-function openSideModel(model) {
-  const isAdmin = S.data && S.data.me && S.data.me.role === 'admin';
+function openPlatformConfig(providerId) {
+  if (!S.data) return;
+  const isAdmin = S.data.me && S.data.me.role === 'admin';
   if (!isAdmin) { goPage('pricing'); return; }
-  S.ck.tab = 'models'; S.ck.tag = model; S.ck.q = ''; S.ck.provider = 'all'; S.ck.filter = 'all'; S.ck.hideDisabled = false;
-  const q = $('ck-q'); if (q) q.value = '';
-  goPage('channels');
+  if (ckPlatformChannelCount(providerId) > 0) {
+    S.ck.tab = 'overview'; S.ck.provider = providerId; S.ck.q = ''; S.ck.filter = 'all'; S.ck.tag = 'all'; S.ck.hideDisabled = false;
+    const q = $('ck-q'); if (q) q.value = '';
+    goPage('channels');
+  } else {
+    openAddChannel(providerId);
+  }
+}
+function openSideTool(kind) {
+  const title = $('tool-modal-title');
+  const body = $('tool-modal-body');
+  if (!title || !body) return;
+  if (kind === 'proxy') {
+    const isAdmin = S.data && S.data.me && S.data.me.role === 'admin';
+    if (isAdmin) goPage('policies');
+    else toast('路由与代理策略仅管理员可配置', false);
+    return;
+  }
+  if (kind === 'mcp') {
+    const base = location.origin + '/v1';
+    const models = [...new Set((S.data.channels || []).filter((c) => c.enabled).flatMap((c) => c.models))];
+    title.textContent = 'MCP 服务';
+    body.innerHTML = `<p class="hint" style="margin-bottom:12px">MCP（Model Context Protocol）客户端如果支持自定义 OpenAI 兼容 Provider，可以使用下面的地址与密钥接入本网关，共享已配置的模型、额度与计费。原生 MCP Server 暂未内置。</p>
+      <label>OpenAI 兼容 Base URL</label>
+      <div class="key-box"><code>${esc(base)}</code><button class="btn small" id="tool-copy-base">复制</button></div>
+      <label>API Key</label>
+      <div class="key-box"><code>sk-...（在「令牌」页创建）</code><button class="btn small" onclick="closeModal('modal-tool');goPage('tokens')">去创建</button></div>
+      <label>可用模型</label>
+      <div style="display:flex;flex-wrap:wrap;gap:2px">${models.length ? models.map((m) => `<span class="chip">${esc(m)}</span>`).join('') : '<span class="muted" style="font-size:12px">暂无已启用模型</span>'}</div>
+      <div class="modal-foot"><button class="btn" onclick="closeModal('modal-tool');goPage('docs')">接入文档</button><button class="btn primary" onclick="closeModal('modal-tool')">关闭</button></div>`;
+    const cb = $('tool-copy-base');
+    if (cb) cb.onclick = async () => { const ok = await copyText(base); toast(ok ? '已复制 Base URL' : '复制失败', ok); };
+    openModal('modal-tool');
+    return;
+  }
+  if (kind === 'skills') {
+    const items = [
+      { icon: '<path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/>', title: '多模型并排对比', desc: '同一段 Prompt 并发对比 2-4 个模型', action: "closeModal('modal-tool');goPage('playground')" },
+      { icon: '<rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/>', title: '渠道一键检测', desc: '批量测试上游连通性与模型列表', action: "closeModal('modal-tool');goPage('channels')" },
+      { icon: '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5"/>', title: '模型价格与倍率', desc: '查看实时价格，设置单模型倍率', action: "closeModal('modal-tool');goPage('pricing')" },
+      { icon: '<path d="M16 3h1a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-1"/><path d="M8 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h1"/><path d="M12 8v8"/><path d="m9 11 3-3 3 3"/>', title: '路由与故障转移', desc: '配置 failover / weighted 命名策略', action: "closeModal('modal-tool');goPage('policies')" },
+      { icon: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', title: '省钱计算器', desc: '打开前台省钱计算器，对比官方参考价', action: "window.open('/#savings','_blank')" },
+    ];
+    title.textContent = '技能';
+    body.innerHTML = `<p class="hint" style="margin-bottom:12px">常用能力快捷入口</p><div class="skill-list">` +
+      items.map((it) => `<button class="skill-item" onclick="${it.action}">
+        <span class="skill-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${it.icon}</svg></span>
+        <span class="skill-text"><b>${it.title}</b><span>${it.desc}</span></span>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+      </button>`).join('') + '</div>';
+    openModal('modal-tool');
+    return;
+  }
+  if (kind === '2fa') {
+    const me = S.data && S.data.me;
+    title.textContent = '两步验证（2FA）';
+    body.innerHTML = `<div class="kv-row"><span>当前账号</span><span>${esc(me ? me.username : '-')}${me && me.role === 'admin' ? '（管理员）' : ''}</span></div>
+      <div class="kv-row"><span>登录保护</span><span><span class="badge neutral">用户名 + 密码 + 签名会话 Cookie</span></span></div>
+      <div class="kv-row"><span>TOTP 两步验证</span><span><span class="badge warn">未启用</span></span></div>
+      <p class="hint" style="margin-top:14px">当前学习版通过签名 HttpOnly Cookie 保护控制台会话；TOTP 两步验证（Google Authenticator 等）暂未内置。建议使用强密码，并在「设置」中定期修改密码。</p>
+      <div class="modal-foot"><button class="btn" onclick="closeModal('modal-tool');goPage('settings')">前往设置</button><button class="btn primary" onclick="closeModal('modal-tool')">关闭</button></div>`;
+    openModal('modal-tool');
+    return;
+  }
+  openModal('modal-tool');
 }
 function ckPrefsLoad() {
   try {
@@ -1680,15 +1760,19 @@ window.testChannel = async function (channelId) {
   }
 };
 
-$('btn-add-channel').onclick = () => {
+function openAddChannel(presetId) {
   S.editChannelId = null;
   $('channel-modal-title').textContent = '添加渠道';
   ['ch-name', 'ch-baseurl', 'ch-apikey', 'ch-note'].forEach((i) => ($(i).value = ''));
   $('ch-apikey').placeholder = 'sk-...';
   $('ch-models').value = ''; $('ch-enabled').value = '1'; $('ch-test-result').textContent = '';
-  fillPresets(); applyPreset();
+  fillPresets();
+  const psel = $('ch-preset');
+  if (presetId && [...psel.options].some((o) => o.value === presetId)) psel.value = presetId;
+  applyPreset();
   openModal('modal-channel');
-};
+}
+$('btn-add-channel').onclick = () => openAddChannel(null);
 
 window.editChannel = function (id) {
   const c = S.data.channels.find((x) => x.id === id);

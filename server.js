@@ -597,6 +597,15 @@ export function createGateway(options = {}) {
       }
       return sendStatic(res, path.join(__dirname, 'public', 'fonts', name), 86400);
     }
+    // 模型平台品牌 Logo（DeepSeek / 混元 / 通义千问 / Kimi / 智谱 / 硅基流动 / OpenRouter / Ollama / 自定义）
+    if (req.method === 'GET' && p.startsWith('/brands/')) {
+      const name = path.basename(decodeURIComponent(p));
+      if (!/^[a-zA-Z0-9._-]+\.(svg|png|ico|webp)$/.test(name)) {
+        res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
+        return res.end('Bad Request');
+      }
+      return sendStatic(res, path.join(__dirname, 'public', 'brands', name), 86400);
+    }
     // 站点图标与 Logo（蓝青渐变「1」形品牌标记）
     if (req.method === 'GET' && ['/favicon.ico', '/favicon.png', '/apple-touch-icon.png', '/logo.png'].includes(p)) {
       return sendStatic(res, path.join(__dirname, 'public', p.slice(1)), 86400);
