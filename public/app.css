@@ -273,7 +273,7 @@ label { display: block; font-size: 12.5px; color: var(--text-3); margin: 12px 0 
 
 /* ==========================================================================
    动效（Requesty：fade-in / slide-in / slide-in-stagger / bar-grow / stat-count /
-   reveal-up / shimmer / ping / pulse）
+   reveal-up / shimmer / logo-scroll 30s linear / ping / pulse）
    ========================================================================== */
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes slide-up { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
@@ -285,6 +285,7 @@ label { display: block; font-size: 12.5px; color: var(--text-3); margin: 12px 0 
 @keyframes shimmer { 100% { transform: translateX(100%); } }
 @keyframes ping { 75%, 100% { transform: scale(2.4); opacity: 0; } }
 @keyframes pulse-soft { 50% { opacity: .5; } }
+@keyframes logo-scroll { to { transform: translateX(-50%); } }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes draw-line { to { stroke-dashoffset: 0; } }
 
@@ -298,19 +299,26 @@ label { display: block; font-size: 12.5px; color: var(--text-3); margin: 12px 0 
 .pulse-dot::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: currentColor; animation: ping 1.8s var(--ease-linear) infinite; }
 .pulse-dot::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: currentColor; }
 
-/* Logo 墙：使用各工具官方图标，静态均匀分布 */
-.logo-grid {
-  display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 14px 8px;
-  align-items: center; justify-items: center;
+/* Logo 墙：使用各工具官方图标，等间距无限滚动 */
+.logo-marquee {
+  position: relative; overflow: hidden; padding: 6px 0;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
 }
+.logo-track { display: flex; align-items: center; width: max-content; animation: logo-scroll 30s linear infinite; }
+.logo-marquee:hover .logo-track { animation-play-state: paused; }
+.logo-group { display: flex; align-items: center; gap: 44px; padding-right: 44px; flex: none; }
 .logo-item {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  min-width: 0; height: 24px; white-space: nowrap;
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  min-width: 0; height: 30px; white-space: nowrap;
   color: #52525b; font-size: 14px; font-weight: 600; letter-spacing: -.01em;
 }
-.logo-item img { width: 18px; height: 18px; object-fit: contain; flex: none; display: block; }
-@media (max-width: 1279px) { .logo-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
-@media (max-width: 700px) { .logo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.logo-item img { width: 22px; height: 22px; object-fit: contain; flex: none; display: block; }
+@media (prefers-reduced-motion: reduce) {
+  .logo-track { animation: none; }
+  .logo-group[aria-hidden="true"] { display: none; }
+  .logo-marquee { -webkit-mask-image: none; mask-image: none; overflow-x: auto; overflow-y: hidden; }
+}
 
 /* ==========================================================================
    产品 Mockup（严格对照 Requesty 仪表盘图像：1198×614 = 1.95 比例，12px 圆角，
