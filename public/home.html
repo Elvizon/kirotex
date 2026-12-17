@@ -105,7 +105,8 @@
   .price-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 18px; border-top: 1px solid var(--border); background: var(--bg-subtle); font-size: 12.5px; color: var(--text-3); }
 
   /* 省钱计算器 */
-  .calc-grid { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 20px; align-items: start; }
+  .calc-grid { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 20px; align-items: stretch; }
+  .calc-side { display: flex; flex-direction: column; justify-content: space-between; }
   .calc-form { padding: 20px; }
   .calc-form label { margin-top: 14px; }
   .calc-form label:first-child { margin-top: 0; }
@@ -118,13 +119,13 @@
   .usage-presets button:hover { color: var(--text); border-color: var(--border-2); }
   .usage-presets button.on { background: var(--primary-soft); border-color: rgba(0, 113, 227, .3); color: var(--primary); }
   .calc-result { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
-  .calc-card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 16px; box-shadow: var(--shadow-xs); }
+  .calc-card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 20px 16px; box-shadow: var(--shadow-xs); }
   .calc-card .lab { font-size: 12px; color: var(--text-3); }
   .calc-card .val { font-size: 22px; font-weight: 600; letter-spacing: -.02em; margin-top: 5px; font-variant-numeric: tabular-nums; }
   .calc-card .val.save { color: var(--green); }
-  .calc-note { margin-top: 12px; font-size: 12px; color: var(--text-3); line-height: 1.7; }
-  .compare-table-wrap { margin-top: 16px; border: 1px solid var(--border); border-radius: 12px; background: #fff; overflow: hidden; box-shadow: var(--shadow-xs); }
-  .compare-row { display: grid; grid-template-columns: 1.6fr 1fr 1fr .7fr .8fr; gap: 10px; align-items: center; padding: 11px 16px; border-bottom: 1px solid var(--border); font-size: 12.5px; }
+  .calc-note { margin-top: 16px; font-size: 12px; color: var(--text-3); line-height: 1.7; }
+  .compare-table-wrap { margin-top: 20px; border: 1px solid var(--border); border-radius: 12px; background: #fff; overflow: hidden; box-shadow: var(--shadow-xs); }
+  .compare-row { display: grid; grid-template-columns: 1.6fr 1fr 1fr .7fr .8fr; gap: 10px; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--border); font-size: 12.5px; }
   .compare-row:last-child { border-bottom: none; }
   .compare-row.head { background: var(--bg-subtle); color: var(--text-3); font-size: 11.5px; font-weight: 500; }
   .compare-row .m { font-family: var(--font-mono); font-size: 11.5px; word-break: break-all; color: var(--text); }
@@ -534,7 +535,7 @@
             <button data-in="2000" data-out="400">超重度</button>
           </div>
         </div>
-        <div>
+        <div class="calc-side">
           <div class="calc-result">
             <div class="calc-card"><div class="lab">官方参考月费</div><div class="val" id="calc-official">-</div></div>
             <div class="calc-card"><div class="lab">本站月费</div><div class="val" id="calc-ours">-</div></div>
