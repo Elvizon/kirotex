@@ -48,32 +48,30 @@
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18"/></svg>
       </button>
     </div>
+    <div class="side-scroll">
     <div class="nav-section">平台管理</div>
     <nav id="nav"></nav>
     <div class="nav-section">模型管理</div>
     <div class="side-models" id="side-models">
-      <div class="side-models-head"><span>主要模型</span></div>
       <div class="side-models-list" id="side-models-list"></div>
     </div>
     <div class="side-tools" id="side-tools">
       <button class="side-tool" onclick="openSideTool('mcp')" title="MCP 服务">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg><span>MCP</span>
+        <span class="sm-logo"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg></span><span class="sm-name">MCP</span>
       </button>
       <button class="side-tool" onclick="openSideTool('skills')" title="技能">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg><span>技能</span>
+        <span class="sm-logo"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg></span><span class="sm-name">技能</span>
       </button>
       <button class="side-tool" onclick="openSideTool('proxy')" title="代理与路由策略">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><ellipse cx="12" cy="12" rx="4" ry="9"/></svg><span>代理</span>
+        <span class="sm-logo"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><ellipse cx="12" cy="12" rx="4" ry="9"/></svg></span><span class="sm-name">代理</span>
       </button>
       <button class="side-tool" onclick="openSideTool('2fa')" title="两步验证（2FA）">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg><span>2FA</span>
+        <span class="sm-logo"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></span><span class="sm-name">2FA</span>
       </button>
       <button class="side-tool" onclick="goPage('logs')" title="使用明细">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg><span>日志</span>
+        <span class="sm-logo"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg></span><span class="sm-name">日志</span>
       </button>
-      <button class="side-tool" onclick="goPage('settings')" title="设置">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg><span>设置</span>
-      </button>
+    </div>
     </div>
     <div class="side-foot">v1.0 · 仅供个人学习使用</div>
   </aside>
@@ -1288,10 +1286,11 @@ const CK_PLATFORM_LOGO = {
 const CK_MAIN_PLATFORMS = ['deepseek', 'hunyuan', 'dashscope', 'moonshot'];
 const CK_MORE_PLATFORMS = ['zhipu', 'siliconflow', 'openrouter', 'ollama', 'custom'];
 const CK_FEATURED = [
-  { id: 'claude', label: 'Claude', logo: '/brands/anthropic.svg', meta: 'Anthropic' },
+  { id: 'claude', label: 'Claude', logo: '/brands/claude.svg', meta: 'Anthropic' },
   { id: 'codex', label: 'Codex', logo: '/brands/openai.svg', meta: 'OpenAI' },
   { id: 'antigravity', label: 'Antigravity', logo: '/brands/antigravity.svg', meta: 'Google' },
 ];
+const CK_BRAND_VER = '?v=2';
 function ckPlatformLabel(id) {
   if (!id) return '未分组';
   if (CK_PLATFORM_LABEL[id]) return CK_PLATFORM_LABEL[id];
@@ -1327,13 +1326,13 @@ function renderSideModels() {
     const title = `${label} · ${count ? '已配置 ' + count + ' 个渠道' : '未配置，点击添加渠道'}${models.length ? ' · 模型：' + models.join('、') : ''}`;
     const logo = CK_PLATFORM_LOGO[id];
     return `<button class="side-model${activeProvider === id ? ' on' : ''}" data-provider="${esc(id)}" title="${esc(title)}">
-      <span class="sm-logo">${logo ? `<img src="${logo}" alt="" loading="lazy" />` : `<span class="sm-ico">${esc(label.charAt(0))}</span>`}</span>
+      <span class="sm-logo">${logo ? `<img src="${logo}${CK_BRAND_VER}" alt="" loading="lazy" />` : `<span class="sm-ico">${esc(label.charAt(0))}</span>`}</span>
       <span class="sm-text"><span class="sm-name">${esc(label)}</span><span class="sm-meta">${esc(meta)}</span></span>
       <span class="sm-dot${count ? '' : ' off'}"></span>
     </button>`;
   };
   const featuredRow = (f) => `<button class="side-model" data-featured="${esc(f.id)}" title="${esc(f.label + ' · ' + f.meta + ' · 通过自定义 OpenAI 兼容接口接入')}">
-    <span class="sm-logo"><img src="${f.logo}" alt="" loading="lazy" /></span>
+    <span class="sm-logo"><img src="${f.logo}${CK_BRAND_VER}" alt="" loading="lazy" /></span>
     <span class="sm-text"><span class="sm-name">${esc(f.label)}</span><span class="sm-meta">${esc(f.meta)}</span></span>
     <span class="sm-dot off"></span>
   </button>`;
