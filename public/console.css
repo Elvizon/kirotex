@@ -102,7 +102,6 @@ aside {
   background: #fff; border: 1px solid #e4ebf7; box-shadow: 0 1px 2px rgba(20, 40, 90, .05); overflow: hidden;
 }
 .sm-logo img { width: 18px; height: 18px; object-fit: contain; display: block; }
-.sm-logo svg { width: 15px; height: 15px; color: #4f6b94; }
 .sm-ico {
   width: 26px; height: 26px; border-radius: 8px; flex: none; display: flex; align-items: center; justify-content: center;
   font-size: 11px; font-weight: 700; color: #2563eb; border: 1px solid #e0ebfa;
@@ -138,24 +137,27 @@ nav a.active svg { color: #2255e6; }
   display: flex; flex-direction: column; gap: 2px; padding: 0 10px 4px;
 }
 .side-tool {
-  display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 9px; border: none; border-radius: 9px;
-  background: transparent; cursor: pointer; text-align: left; text-decoration: none; white-space: nowrap;
-  font-family: inherit; transition: background-color .16s ease;
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 11px; border: none; border-radius: 10px;
+  background: transparent; color: #5b6b87; font-size: 13px; font-weight: 500; line-height: inherit; cursor: pointer;
+  text-align: left; text-decoration: none; white-space: nowrap; font-family: inherit; user-select: none;
+  transition: background-color .18s ease, color .18s ease;
 }
-.side-tool:hover { background: rgba(255, 255, 255, .72); text-decoration: none; }
+.side-tool svg { width: 17px; height: 17px; flex: none; color: #8493ab; transition: color .18s; }
+.side-tool:hover { background: rgba(255, 255, 255, .72); color: #22345a; text-decoration: none; }
+.side-tool:hover svg { color: #4f6a94; }
 .side-foot { padding: 6px 16px 14px; color: #9aa8bf; font-size: 10.5px; }
 
 /* 侧栏折叠 */
 #app.side-collapsed aside { width: 72px; }
 #app.side-collapsed .brand { padding: 14px 8px 10px; gap: 4px; justify-content: center; }
 #app.side-collapsed .brand-logo { width: 24px; height: 24px; }
-#app.side-collapsed .brand-text, #app.side-collapsed .side-foot, #app.side-collapsed .side-tool .sm-name,
+#app.side-collapsed .brand-text, #app.side-collapsed .side-foot,
 #app.side-collapsed .nav-group, #app.side-collapsed .nav-section, #app.side-collapsed .nav-label, #app.side-collapsed .side-models { display: none; }
 #app.side-collapsed .collapse-btn { width: 24px; height: 24px; }
 #app.side-collapsed nav { padding: 4px 8px; }
 #app.side-collapsed nav a { justify-content: center; padding: 9px 6px; }
 #app.side-collapsed .side-tools { padding: 8px 6px 2px; gap: 2px; }
-#app.side-collapsed .side-tool { justify-content: center; padding: 7px 4px; }
+#app.side-collapsed .side-tool { justify-content: center; padding: 9px 6px; }
 
 .wrap {
   flex: 1; min-width: 0; height: 100vh; display: flex; flex-direction: column;
@@ -619,12 +621,12 @@ code.block {
   aside { width: 64px; }
   .brand { padding: 14px 8px 10px; justify-content: center; gap: 4px; }
   .brand-logo { width: 24px; height: 24px; }
-  .brand-text, .side-foot, .side-tool .sm-name, .nav-group, .nav-section, .nav-label, .collapse-btn { display: none; }
+  .brand-text, .side-foot, .nav-group, .nav-section, .nav-label, .collapse-btn { display: none; }
   .side-models { display: none; }
   nav { padding: 4px 8px; }
   nav a { justify-content: center; padding: 9px 6px; }
   .side-tools { padding: 8px 6px 2px; gap: 2px; }
-  .side-tool { justify-content: center; padding: 7px 4px; }
+  .side-tool { justify-content: center; padding: 9px 6px; }
   main { padding: 6px 16px 40px; }
   header { padding: 8px 16px 0; }
   .row2 { grid-template-columns: 1fr; }

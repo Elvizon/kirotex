@@ -57,19 +57,19 @@
     </div>
     <div class="side-tools" id="side-tools">
       <button class="side-tool" onclick="openSideTool('mcp')" title="MCP 服务">
-        <span class="sm-logo"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg></span><span class="sm-name">MCP</span>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg><span class="nav-label">MCP</span>
       </button>
       <button class="side-tool" onclick="openSideTool('skills')" title="技能">
-        <span class="sm-logo"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg></span><span class="sm-name">技能</span>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg><span class="nav-label">技能</span>
       </button>
       <button class="side-tool" onclick="openSideTool('proxy')" title="代理与路由策略">
-        <span class="sm-logo"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><ellipse cx="12" cy="12" rx="4" ry="9"/></svg></span><span class="sm-name">代理</span>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><ellipse cx="12" cy="12" rx="4" ry="9"/></svg><span class="nav-label">代理</span>
       </button>
       <button class="side-tool" onclick="openSideTool('2fa')" title="两步验证（2FA）">
-        <span class="sm-logo"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></span><span class="sm-name">2FA</span>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg><span class="nav-label">2FA</span>
       </button>
       <button class="side-tool" onclick="goPage('logs')" title="使用明细">
-        <span class="sm-logo"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg></span><span class="sm-name">日志</span>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg><span class="nav-label">日志</span>
       </button>
     </div>
     </div>
@@ -1283,8 +1283,8 @@ const CK_PLATFORM_LOGO = {
   moonshot: '/brands/kimi.svg', siliconflow: '/brands/siliconflow.png', zhipu: '/brands/zhipu.png',
   openrouter: '/brands/openrouter.svg', ollama: '/brands/ollama.svg', custom: '/brands/custom.svg',
 };
-const CK_MAIN_PLATFORMS = ['deepseek', 'hunyuan', 'dashscope', 'moonshot'];
-const CK_MORE_PLATFORMS = ['zhipu', 'siliconflow', 'openrouter', 'ollama', 'custom'];
+const CK_TOP_PLATFORMS = ['deepseek'];
+const CK_MORE_PLATFORMS = ['hunyuan', 'dashscope', 'moonshot', 'zhipu', 'siliconflow', 'openrouter', 'ollama', 'custom'];
 const CK_FEATURED = [
   { id: 'claude', label: 'Claude', logo: '/brands/claude.svg', meta: 'Anthropic' },
   { id: 'codex', label: 'Codex', logo: '/brands/openai.svg', meta: 'OpenAI' },
@@ -1314,8 +1314,9 @@ function renderSideModels() {
   if (!box) return;
   if (!S.data) { box.innerHTML = ''; return; }
   const known = new Set((S.data.presets || []).map((p) => p.id));
-  const main = CK_MAIN_PLATFORMS.filter((id) => known.has(id));
+  const top = CK_TOP_PLATFORMS.filter((id) => known.has(id));
   const more = CK_MORE_PLATFORMS.filter((id) => known.has(id));
+  const moreMeta = more.slice(0, 3).map(ckPlatformLabel).join(' / ') + (more.length > 3 ? ' 等' : '');
   const activeProvider = S.page === 'channels' && S.ck.provider !== 'all' ? S.ck.provider : '';
   const row = (id) => {
     const label = ckPlatformLabel(id);
@@ -1336,12 +1337,12 @@ function renderSideModels() {
     <span class="sm-text"><span class="sm-name">${esc(f.label)}</span><span class="sm-meta">${esc(f.meta)}</span></span>
     <span class="sm-dot off"></span>
   </button>`;
-  let html = CK_FEATURED.map(featuredRow).join('') + main.map(row).join('');
+  let html = CK_FEATURED.map(featuredRow).join('') + top.map(row).join('');
   if (S.sideMore) html += more.map(row).join('');
   if (more.length) {
     html += `<button class="side-model side-model-more" data-more="1" title="${S.sideMore ? '收起更多模型' : '展开更多模型'}">
       <span class="sm-ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg></span>
-      <span class="sm-text"><span class="sm-name">${S.sideMore ? '收起更多模型' : '更多模型'}</span><span class="sm-meta">${S.sideMore ? '收起平台列表' : '智谱 / 硅基流动 / OpenRouter 等'}</span></span>
+      <span class="sm-text"><span class="sm-name">${S.sideMore ? '收起更多模型' : '更多模型'}</span><span class="sm-meta">${S.sideMore ? '收起平台列表' : esc(moreMeta)}</span></span>
     </button>`;
   }
   html += `<button class="side-model side-model-config" onclick="goPage('pricing')" title="模型配置：价格倍率与模型列表">
