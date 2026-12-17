@@ -459,7 +459,8 @@ code.block {
   background: #f7faff; border: 1px dashed #cddbf2; border-radius: 12px;
 }
 .key-box code { flex: 1; word-break: break-all; font-family: var(--font-mono); color: var(--text); font-size: 12.5px; }
-.warn {
+/* 通用提示框；排除 .badge.warn，避免覆盖状态徽章的尺寸 */
+.warn:not(.badge) {
   background: var(--amber-soft); border: 1px solid #f5dfbd; color: var(--amber);
   border-radius: 10px; padding: 9px 12px; font-size: 12.5px; line-height: 1.6; margin-top: 12px;
 }
