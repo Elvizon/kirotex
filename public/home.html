@@ -6,7 +6,7 @@
 <link rel="icon" type="image/png" href="/favicon.png?v=4" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4" />
 
-<title>MinMax AI · 统一 AI 模型网关</title>
+<title>MinMaxAI · 统一 AI 模型网关</title>
 <meta name="description" content="通过标准统一的 API 协议访问海量大模型：一个 Key 调用所有模型，支持 OpenAI 兼容接口，渠道管理、倍率计费、用量监控。" />
 <link rel="stylesheet" href="/app.css?v=2" />
 <style>
@@ -169,7 +169,7 @@
   <div class="container">
     <a class="brand" href="/">
       <img class="brand-logo" src="/logo.png?v=4" alt="Logo" />
-      <span id="brand-name">MinMax AI</span>
+      <span id="brand-name">MinMax<span class="brand-ai">AI</span></span>
     </a>
     <nav class="site-nav">
       <a href="/" class="active">首页</a>
@@ -603,9 +603,9 @@
       <div class="foot-brand">
         <a class="brand" href="/">
           <img class="brand-logo" src="/logo.png?v=4" alt="Logo" />
-          <span id="brand-name-foot">MinMax AI</span>
+          <span id="brand-name-foot">MinMax<span class="brand-ai">AI</span></span>
         </a>
-        <p>MinMax AI：统一的 AI 模型聚合与分发网关，支持将各类大语言模型转换为 OpenAI 兼容接口。</p>
+        <p>MinMax<span class="brand-ai">AI</span>：统一的 AI 模型聚合与分发网关，支持将各类大语言模型转换为 OpenAI 兼容接口。</p>
       </div>
       <div class="foot-col">
         <b>产品</b>
@@ -639,6 +639,10 @@
 const $ = (id) => document.getElementById(id);
 const nf = (n) => Number(n || 0).toLocaleString('zh-CN');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const brandHtml = (name) => {
+  const text = String(name || 'MinMaxAI');
+  return /AI$/.test(text) ? esc(text.slice(0, -2)) + '<span class="brand-ai">AI</span>' : esc(text);
+};
 
 /* ---- 滚动进入视口动画 ---- */
 const io = new IntersectionObserver((entries) => {
@@ -724,7 +728,7 @@ async function loadSite() {
     const d = await res.json();
 
     document.title = d.siteName + ' · 统一 AI 模型网关';
-    ['brand-name', 'brand-name-foot'].forEach((id) => { if ($(id)) $(id).textContent = d.siteName; });
+    ['brand-name', 'brand-name-foot'].forEach((id) => { if ($(id)) $(id).innerHTML = brandHtml(d.siteName); });
     if ($('term-base')) $('term-base').textContent = d.baseUrl;
     if ($('term-url')) $('term-url').textContent = d.baseUrl + '/v1/chat/completions';
     if ($('foot-base')) $('foot-base').textContent = d.baseUrl + '/v1';

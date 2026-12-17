@@ -1,5 +1,5 @@
 /* ==========================================================================
-   MinMax AI · 控制台（Cockpit Tools 风格 / 浅灰蓝 SaaS 浅色主题）
+   MinMaxAI · 控制台（Cockpit Tools 风格 / 浅灰蓝 SaaS 浅色主题）
    布局：左侧固定导航 + 右侧主内容；强调色：皇家蓝 → 青色渐变
    依赖 app.css；本文件覆盖控制台所需的全部组件类名
    ========================================================================== */
@@ -80,6 +80,7 @@ aside {
 .brand-logo img { height: 100%; width: auto; display: block; }
 .brand-text { min-width: 0; flex: 1; }
 .brand-name { font-size: 15.5px; font-weight: 700; letter-spacing: -.02em; color: #0e1a33; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.brand-ai { color: var(--primary); }
 .brand-sub { font-size: 11px; color: #8d9bb3; margin-top: 1px; white-space: nowrap; }
 .collapse-btn {
   width: 26px; height: 26px; border-radius: 8px; border: 1px solid #d5e0f1; background: #fff; flex: none;

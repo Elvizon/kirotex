@@ -6,7 +6,7 @@
 <link rel="icon" type="image/png" href="/favicon.png?v=4" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4" />
 
-<title>模型目录 · MinMax AI</title>
+<title>模型目录 · MinMaxAI</title>
 <link rel="stylesheet" href="/app.css?v=2" />
 <style>
   .catalog-hero { padding: 64px 0 36px; }
@@ -74,7 +74,7 @@
   <div class="container">
     <a class="brand" href="/">
       <img class="brand-logo" src="/logo.png?v=4" alt="Logo" />
-      <span id="brand-name">MinMax AI</span>
+      <span id="brand-name">MinMax<span class="brand-ai">AI</span></span>
     </a>
     <nav class="site-nav">
       <a href="/">首页</a>
@@ -139,7 +139,7 @@
 <footer class="site-footer">
   <div class="container">
     <div class="foot-bottom" style="margin-top:0;border-top:none;padding-top:0">
-      <span>© 2026 <span id="brand-name-foot">MinMax AI</span> · 仅供学习与自用</span>
+      <span>© 2026 <span id="brand-name-foot">MinMax<span class="brand-ai">AI</span></span> · 仅供学习与自用</span>
       <a href="/" style="color:var(--text-3)">返回首页</a>
     </div>
   </div>
@@ -150,6 +150,10 @@
 'use strict';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const brandHtml = (name) => {
+  const text = String(name || 'MinMaxAI');
+  return /AI$/.test(text) ? esc(text.slice(0, -2)) + '<span class="brand-ai">AI</span>' : esc(text);
+};
 const nf = (n) => Number(n || 0).toLocaleString('zh-CN');
 
 let SITE = null;
@@ -267,8 +271,8 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrawe
     if (!res.ok) throw new Error(String(res.status));
     SITE = await res.json();
     document.title = '模型目录 · ' + SITE.siteName;
-    $('brand-name').textContent = SITE.siteName;
-    $('brand-name-foot').textContent = SITE.siteName;
+    $('brand-name').innerHTML = brandHtml(SITE.siteName);
+    $('brand-name-foot').innerHTML = brandHtml(SITE.siteName);
     $('st-models').textContent = SITE.stats.models;
     $('st-channels').textContent = SITE.stats.channels;
     $('st-policies').textContent = SITE.stats.policies;

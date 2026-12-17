@@ -1,5 +1,5 @@
 // ============================================================================
-//  MinMax AI —— 主程序
+//  MinMaxAI —— 主程序
 //
 //  功能：
 //   1. OpenAI 兼容统一入口：/v1/chat/completions、/v1/embeddings、/v1/models
@@ -77,7 +77,7 @@ export function createGateway(options = {}) {
 
   // ---- 老数据文件平滑升级：补齐新字段 ----
   if (typeof data.meta.userQuota !== 'number') data.meta.userQuota = 20000;
-  if (!data.meta.siteName || data.meta.siteName === 'AI 聚合中转站') data.meta.siteName = 'MinMax AI';
+  if (!data.meta.siteName || data.meta.siteName === 'AI 聚合中转站' || data.meta.siteName === 'MinMax AI') data.meta.siteName = 'MinMaxAI';
   data.pricing ||= {};
   data.redemptions ||= [];
   data.quotaLogs ||= [];
@@ -1439,7 +1439,7 @@ if (process.argv[1] && import.meta.url === new URL(`file:///${process.argv[1].re
   });
   server.listen(port, host, () => {
     console.log('==============================================================');
-    console.log('  MinMax AI 已启动（统一 AI 模型网关）');
+    console.log('  MinMaxAI 已启动（统一 AI 模型网关）');
     console.log(`  管理后台: http://${host}:${port}/`);
     console.log(`  统一 API 地址: http://${host}:${port}/v1`);
     const admin = data.users.find((u) => u.username === 'admin');
