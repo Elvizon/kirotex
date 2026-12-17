@@ -273,7 +273,7 @@ label { display: block; font-size: 12.5px; color: var(--text-3); margin: 12px 0 
 
 /* ==========================================================================
    动效（Requesty：fade-in / slide-in / slide-in-stagger / bar-grow / stat-count /
-   reveal-up / shimmer / logo-scroll 30s linear / ping / pulse）
+   reveal-up / shimmer / ping / pulse）
    ========================================================================== */
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes slide-up { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
@@ -285,7 +285,6 @@ label { display: block; font-size: 12.5px; color: var(--text-3); margin: 12px 0 
 @keyframes shimmer { 100% { transform: translateX(100%); } }
 @keyframes ping { 75%, 100% { transform: scale(2.4); opacity: 0; } }
 @keyframes pulse-soft { 50% { opacity: .5; } }
-@keyframes logo-scroll { to { transform: translateX(-50%); } }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes draw-line { to { stroke-dashoffset: 0; } }
 
@@ -299,22 +298,19 @@ label { display: block; font-size: 12.5px; color: var(--text-3); margin: 12px 0 
 .pulse-dot::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: currentColor; animation: ping 1.8s var(--ease-linear) infinite; }
 .pulse-dot::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: currentColor; }
 
-/* Logo 墙（保持 Requesty 的 24px 高、3.125 比例、30s 线性滚动、透明度 0.65→1） */
-.logo-marquee {
-  position: relative; overflow: hidden; padding: 6px 0;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+/* Logo 墙：使用各工具官方图标，静态均匀分布 */
+.logo-grid {
+  display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 14px 8px;
+  align-items: center; justify-items: center;
 }
-.logo-track { display: flex; align-items: center; gap: 44px; width: max-content; animation: logo-scroll 30s linear infinite; }
-.logo-marquee:hover .logo-track { animation-play-state: paused; }
 .logo-item {
-  display: inline-flex; align-items: center; gap: 7px; height: 24px; white-space: nowrap;
-  color: #52525b; opacity: .65; font-size: 14px; font-weight: 600; letter-spacing: -.01em;
-  transition: opacity var(--dur) ease-in-out; min-width: 75px; justify-content: center;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-width: 0; height: 24px; white-space: nowrap;
+  color: #52525b; font-size: 14px; font-weight: 600; letter-spacing: -.01em;
 }
-.logo-item:hover { opacity: 1; }
-.logo-item svg { color: #52525b; }
-@media (prefers-reduced-motion: reduce) { .logo-track { animation: none; } }
+.logo-item img { width: 18px; height: 18px; object-fit: contain; flex: none; display: block; }
+@media (max-width: 1279px) { .logo-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .logo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* ==========================================================================
    产品 Mockup（严格对照 Requesty 仪表盘图像：1198×614 = 1.95 比例，12px 圆角，
