@@ -5,6 +5,7 @@ data/
 screenshots/
 .edge-profile/
 .chrome-profile/
+.chrome-*/
 .playwright-py/
 .ssh-known-hosts
 *known-hosts*
