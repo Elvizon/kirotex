@@ -48,11 +48,13 @@
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18"/></svg>
       </button>
     </div>
+    <div class="nav-section">平台管理</div>
+    <nav id="nav"></nav>
+    <div class="nav-section">模型管理</div>
     <div class="side-models" id="side-models">
       <div class="side-models-head"><span>主要模型</span></div>
       <div class="side-models-list" id="side-models-list"></div>
     </div>
-    <nav id="nav"></nav>
     <div class="side-tools" id="side-tools">
       <button class="side-tool" onclick="openSideTool('mcp')" title="MCP 服务">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg><span>MCP</span>
@@ -1285,6 +1287,11 @@ const CK_PLATFORM_LOGO = {
 };
 const CK_MAIN_PLATFORMS = ['deepseek', 'hunyuan', 'dashscope', 'moonshot'];
 const CK_MORE_PLATFORMS = ['zhipu', 'siliconflow', 'openrouter', 'ollama', 'custom'];
+const CK_FEATURED = [
+  { id: 'claude', label: 'Claude', logo: '/brands/anthropic.svg', meta: 'Anthropic' },
+  { id: 'codex', label: 'Codex', logo: '/brands/openai.svg', meta: 'OpenAI' },
+  { id: 'antigravity', label: 'Antigravity', logo: '/brands/antigravity.svg', meta: 'Google' },
+];
 function ckPlatformLabel(id) {
   if (!id) return '未分组';
   if (CK_PLATFORM_LABEL[id]) return CK_PLATFORM_LABEL[id];
@@ -1310,7 +1317,6 @@ function renderSideModels() {
   const known = new Set((S.data.presets || []).map((p) => p.id));
   const main = CK_MAIN_PLATFORMS.filter((id) => known.has(id));
   const more = CK_MORE_PLATFORMS.filter((id) => known.has(id));
-  const visible = S.sideMore ? [...main, ...more] : main;
   const activeProvider = S.page === 'channels' && S.ck.provider !== 'all' ? S.ck.provider : '';
   const row = (id) => {
     const label = ckPlatformLabel(id);
@@ -1326,11 +1332,17 @@ function renderSideModels() {
       <span class="sm-dot${count ? '' : ' off'}"></span>
     </button>`;
   };
-  let html = visible.map(row).join('');
+  const featuredRow = (f) => `<button class="side-model" data-featured="${esc(f.id)}" title="${esc(f.label + ' · ' + f.meta + ' · 通过自定义 OpenAI 兼容接口接入')}">
+    <span class="sm-logo"><img src="${f.logo}" alt="" loading="lazy" /></span>
+    <span class="sm-text"><span class="sm-name">${esc(f.label)}</span><span class="sm-meta">${esc(f.meta)}</span></span>
+    <span class="sm-dot off"></span>
+  </button>`;
+  let html = CK_FEATURED.map(featuredRow).join('') + main.map(row).join('');
+  if (S.sideMore) html += more.map(row).join('');
   if (more.length) {
     html += `<button class="side-model side-model-more" data-more="1" title="${S.sideMore ? '收起更多模型' : '展开更多模型'}">
       <span class="sm-ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg></span>
-      <span class="sm-text"><span class="sm-name">${S.sideMore ? '收起更多模型' : '更多模型'}</span><span class="sm-meta">${S.sideMore ? '收起平台列表' : '展开 5 个平台'}</span></span>
+      <span class="sm-text"><span class="sm-name">${S.sideMore ? '收起更多模型' : '更多模型'}</span><span class="sm-meta">${S.sideMore ? '收起平台列表' : '智谱 / 硅基流动 / OpenRouter 等'}</span></span>
     </button>`;
   }
   html += `<button class="side-model side-model-config" onclick="goPage('pricing')" title="模型配置：价格倍率与模型列表">
@@ -1338,6 +1350,13 @@ function renderSideModels() {
     <span class="sm-text"><span class="sm-name">模型配置</span><span class="sm-meta">价格倍率 · 模型列表</span></span>
   </button>`;
   box.innerHTML = html;
+  box.querySelectorAll('.side-model[data-featured]').forEach((b) => {
+    b.onclick = () => {
+      const isAdmin = S.data.me && S.data.me.role === 'admin';
+      if (isAdmin) openAddChannel('custom');
+      else toast('仅管理员可配置渠道', false);
+    };
+  });
   box.querySelectorAll('.side-model[data-provider]').forEach((b) => { b.onclick = () => openPlatformConfig(b.dataset.provider); });
   const moreBtn = box.querySelector('[data-more]');
   if (moreBtn) moreBtn.onclick = () => { S.sideMore = !S.sideMore; renderSideModels(); };

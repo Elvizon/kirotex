@@ -90,7 +90,7 @@ aside {
 /* 侧栏主要模型 */
 .side-models { flex: none; padding: 0 10px 8px; border-bottom: 1px solid #dbe5f4; }
 .side-models-head { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px 5px; }
-.side-models-head span { font-size: 10.5px; font-weight: 600; letter-spacing: .08em; color: #98a6bd; }
+.side-models-head span { font-size: 13px; font-weight: 600; letter-spacing: 0; color: #33415c; }
 .side-models-all { border: none; background: none; color: #2563eb; font-size: 10.5px; font-weight: 600; cursor: pointer; padding: 2px 5px; border-radius: 6px; font-family: inherit; }
 .side-models-all:hover { background: #e3ecff; }
 .side-models-list { display: flex; flex-direction: column; gap: 2px; }
@@ -119,6 +119,7 @@ aside {
 .side-models-empty { padding: 2px 10px 6px; font-size: 11px; color: #98a6bd; }
 nav { flex: 1; overflow-y: auto; padding: 4px 10px 8px; }
 .nav-group { font-size: 10.5px; font-weight: 600; letter-spacing: .08em; color: #98a6bd; padding: 12px 10px 5px; }
+.nav-section { font-size: 11px; font-weight: 600; letter-spacing: .06em; color: #8a99b1; padding: 10px 14px 4px; }
 nav a {
   display: flex; align-items: center; gap: 10px; padding: 7px 11px; margin-bottom: 2px; border-radius: 10px;
   color: #5b6b87; font-size: 13px; font-weight: 500; user-select: none; text-decoration: none;
@@ -150,7 +151,7 @@ nav a.active svg { color: #2255e6; }
 #app.side-collapsed .brand { padding: 14px 8px 10px; gap: 4px; justify-content: center; }
 #app.side-collapsed .brand-logo { width: 24px; height: 24px; }
 #app.side-collapsed .brand-text, #app.side-collapsed .side-foot, #app.side-collapsed .side-tool span,
-#app.side-collapsed .nav-group, #app.side-collapsed .nav-label, #app.side-collapsed .side-models { display: none; }
+#app.side-collapsed .nav-group, #app.side-collapsed .nav-section, #app.side-collapsed .nav-label, #app.side-collapsed .side-models { display: none; }
 #app.side-collapsed .collapse-btn { width: 24px; height: 24px; }
 #app.side-collapsed nav { padding: 4px 8px; }
 #app.side-collapsed nav a { justify-content: center; padding: 9px 6px; }
@@ -619,7 +620,7 @@ code.block {
   aside { width: 64px; }
   .brand { padding: 14px 8px 10px; justify-content: center; gap: 4px; }
   .brand-logo { width: 24px; height: 24px; }
-  .brand-text, .side-foot, .side-tool span, .nav-group, .nav-label, .collapse-btn { display: none; }
+  .brand-text, .side-foot, .side-tool span, .nav-group, .nav-section, .nav-label, .collapse-btn { display: none; }
   .side-models { display: none; }
   nav { padding: 4px 8px; }
   nav a { justify-content: center; padding: 9px 6px; }
