@@ -9,7 +9,7 @@
 ### 1. 字体
 | 项 | 提取值 |
 |---|---|
-| 字体家族 | **Geist**（正文/标题）、**Geist Mono**（等宽）；回退 `-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, …` |
+| 字体家族 | **Geist**（正文/标题）、**Geist Mono**（等宽）、**Sora**（品牌字标）；回退 `-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, …` |
 | 正文字号/行高 | 16px / 24px |
 | H1 | 48px / 48px，字重 700，`letter-spacing: -1.2px`（-0.025em） |
 | 区块 H2 | 30px / 37.5px，字重 700，`letter-spacing: -0.75px` |
@@ -87,7 +87,8 @@
 | 阴影 | 基本无 | 多层柔和阴影：`0 1px 2px` + `0 8–24px` 低透明度 |
 
 ### 2. 字体与排版
-- 保留 **Geist / Geist Mono**（4 个 woff2 已下载到 `public/fonts/`，**本地自托管**）；中文回退 `PingFang SC / Hiragino Sans GB / Microsoft YaHei`。
+- 保留 **Geist / Geist Mono**（4 个 woff2）+ **Sora**（品牌字标，2 个 woff2），均下载到 `public/fonts/` 并本地自托管；中文回退 `PingFang SC / Hiragino Sans GB / Microsoft YaHei`。
+- 品牌字标使用 `.brand-word`（Sora），其中 `AI` 两字母在字标中使用主题品牌蓝；页脚说明文字中的品牌名保持正文默认色。
 - H1：`clamp(36px, 5.4vw, 64px)`、字重 700、`letter-spacing -0.035em`、行高 1.06（对应原站 48px/700/-1.2px，放大到 Apple 首页尺度）。
 - 区块 H2：`clamp(26px, 3.2vw, 38px)`；正文 16/1.6；小字 12.5–13.5px。
 - 顶部导航 56px 毛玻璃（`backdrop-filter: blur(16px)`、背景 80% 白）；全站 `container` 1280px。

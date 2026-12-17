@@ -202,7 +202,10 @@ async function main() {
   // 18. 主页可访问（公开落地页）+ 控制台入口 + 公开站点接口
   const home = await fetch(`${GW}/`);
   const homeHtml = await home.text();
-  check('公开首页可访问', home.status === 200 && homeHtml.includes('MinMaxAI') && homeHtml.includes('brand-ai') && !homeHtml.includes('MinMax AI'));
+  check('公开首页可访问',
+    home.status === 200 && homeHtml.includes('MinMaxAI') && homeHtml.includes('brand-ai') &&
+    homeHtml.includes('brand-word') && !homeHtml.includes('MinMax AI') &&
+    !homeHtml.includes('<span class="brand-ai">AI</span>：统一的 AI 模型'));
   const consolePage = await fetch(`${GW}/console`);
   check('控制台入口 /console 可访问', consolePage.status === 200 && (await consolePage.text()).includes('控制台'));
   const pub = await get(`${GW}/api/public/site`);

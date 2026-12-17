@@ -402,11 +402,11 @@ ai-gateway/
 │   ├── home.html          # 公开落地首页（Apple/Vercel 浅色风格：Hero + 产品 Mockup + Logo 墙 + 特性/价格/省钱计算器/CTA）
 │   ├── models.html        # 公开模型目录（搜索/排序/收藏/详情抽屉）
 │   ├── index.html         # 管理控制台单页应用（13 个页面，/console，无构建）
-│   ├── app.css            # 公共设计系统（Geist 字体、浅色令牌、按钮/卡片/Mockup/动效）
+│   ├── app.css            # 公共设计系统（Geist / Geist Mono 字体、Sora 品牌字标、浅色令牌、按钮/卡片/Mockup/动效）
 │   ├── console.css        # 控制台样式（登录/侧栏/面板/图表/Playground/Cmd+K/弹窗）
 │   ├── logo.png           # 品牌 Logo（蓝色对话气泡 + 白色闪电，透明 PNG）
 │   ├── favicon.png / favicon.ico / apple-touch-icon.png  # 站点图标
-│   └── fonts/             # 自托管 Geist / Geist Mono（woff2，本地加载，断网可用）
+│   └── fonts/             # 自托管 Geist / Geist Mono / Sora（woff2，本地加载，断网可用；Sora 附 OFL 许可证）
 ├── test/smoke-test.mjs    # 端到端冒烟测试（73 项断言，零依赖，10 秒内跑完）
 ├── tools/sim-browser.mjs  # 浏览器用户模拟脚本（CDP 直驱无头 Chrome，产出截图）
 ├── tools/ui-check.mjs     # 界面验证脚本（字体/比例/交互/JS 异常检查 + 截图）

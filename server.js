@@ -632,7 +632,7 @@ export function createGateway(options = {}) {
     // 公共设计系统样式
     if (req.method === 'GET' && p === '/app.css') return sendStatic(res, path.join(__dirname, 'public', 'app.css'), 0);
     if (req.method === 'GET' && p === '/console.css') return sendStatic(res, path.join(__dirname, 'public', 'console.css'), 0);
-    // 自托管字体（Geist / Geist Mono，文件名白名单）
+    // 自托管字体（Geist / Geist Mono / Sora，文件名白名单）
     if (req.method === 'GET' && p.startsWith('/fonts/')) {
       const name = path.basename(decodeURIComponent(p));
       if (!/^[a-zA-Z0-9._-]+\.(woff2|woff)$/.test(name)) {
