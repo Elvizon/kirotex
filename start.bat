@@ -1,5 +1,5 @@
 @echo off
-rem AI 聚合中转站 一键启动（Windows 双击运行）
+rem MinMax AI 一键启动（Windows 双击运行）
 cd /d "%~dp0"
 where node >nul 2>nul
 if errorlevel 1 (
@@ -7,6 +7,6 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-echo 正在启动 AI 聚合中转站...
+echo 正在启动 MinMax AI...
 node server.js
 pause

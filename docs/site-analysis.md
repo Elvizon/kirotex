@@ -1,7 +1,7 @@
 # 五站点前端模块移植分析报告
 
 > 分析对象：vercel.com / openrouter.ai / gptproto.com / requesty.ai / edenai.co
-> 目标站点：本工作区 `ai-gateway`（零依赖 Node.js 学习用 AI 聚合中转站）
+> 目标站点：本工作区 `ai-gateway`（零依赖 Node.js 学习用 AI 聚合网关）
 > 分析方法：5 个并行子代理实际抓取各站首页/关键子页/文档站 + 官方文档佐证；主站为 JS SPA 时用文档站与搜索快照交叉还原，并逐项标注了证据等级。
 > 生成时间：2026-12-14
 

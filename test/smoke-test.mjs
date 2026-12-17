@@ -53,7 +53,7 @@ async function get(url, headers) {
 }
 
 async function main() {
-  console.log('== AI 聚合中转站 冒烟测试 ==');
+  console.log('== MinMax AI 冒烟测试 ==');
 
   // 1. 启动 Mock 上游
   const mockServer = createMockUpstream();
@@ -201,7 +201,7 @@ async function main() {
 
   // 18. 主页可访问（公开落地页）+ 控制台入口 + 公开站点接口
   const home = await fetch(`${GW}/`);
-  check('公开首页可访问', home.status === 200 && (await home.text()).includes('AI 聚合中转站'));
+  check('公开首页可访问', home.status === 200 && (await home.text()).includes('MinMax AI'));
   const consolePage = await fetch(`${GW}/console`);
   check('控制台入口 /console 可访问', consolePage.status === 200 && (await consolePage.text()).includes('控制台'));
   const pub = await get(`${GW}/api/public/site`);

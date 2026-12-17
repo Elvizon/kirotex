@@ -1,5 +1,5 @@
 // ============================================================================
-//  AI 聚合中转站（学习用迷你 New-API）—— 主程序
+//  MinMax AI —— 主程序
 //
 //  功能：
 //   1. OpenAI 兼容统一入口：/v1/chat/completions、/v1/embeddings、/v1/models
@@ -77,7 +77,7 @@ export function createGateway(options = {}) {
 
   // ---- 老数据文件平滑升级：补齐新字段 ----
   if (typeof data.meta.userQuota !== 'number') data.meta.userQuota = 20000;
-  if (!data.meta.siteName) data.meta.siteName = 'AI 聚合中转站';
+  if (!data.meta.siteName || data.meta.siteName === 'AI 聚合中转站') data.meta.siteName = 'MinMax AI';
   data.pricing ||= {};
   data.redemptions ||= [];
   data.quotaLogs ||= [];
@@ -606,7 +606,7 @@ export function createGateway(options = {}) {
       }
       return sendStatic(res, path.join(__dirname, 'public', 'brands', name), 86400);
     }
-    // 站点图标与 Logo（蓝青渐变「1」形品牌标记）
+    // 站点图标与 Logo（蓝色对话气泡 + 白色闪电）
     if (req.method === 'GET' && ['/favicon.ico', '/favicon.png', '/apple-touch-icon.png', '/logo.png'].includes(p)) {
       return sendStatic(res, path.join(__dirname, 'public', p.slice(1)), 86400);
     }
@@ -1389,7 +1389,7 @@ if (process.argv[1] && import.meta.url === new URL(`file:///${process.argv[1].re
   });
   server.listen(port, host, () => {
     console.log('==============================================================');
-    console.log('  AI 聚合中转站已启动（学习用迷你 New-API）');
+    console.log('  MinMax AI 已启动（统一 AI 模型网关）');
     console.log(`  管理后台: http://${host}:${port}/`);
     console.log(`  统一 API 地址: http://${host}:${port}/v1`);
     const admin = data.users.find((u) => u.username === 'admin');
