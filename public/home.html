@@ -55,7 +55,7 @@
   .stats-band { border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); background: var(--bg-subtle); }
   .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; padding: 30px 0; }
   .stat { display: flex; flex-direction: column; align-items: flex-start; padding-left: 2px; }
-  .stat b { font-size: clamp(26px, 2.6vw, 34px); font-weight: 600; letter-spacing: -.03em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .stat b { font-size: clamp(26px, 2.6vw, 34px); font-weight: 600; letter-spacing: -.03em; line-height: 1.15; font-variant-numeric: tabular-nums; color: var(--primary); }
   .stat span { margin-top: 4px; font-size: 12.5px; color: var(--text-3); }
   @media (max-width: 700px) { .stats-grid { grid-template-columns: repeat(2, 1fr); gap: 20px 16px; } }
 
@@ -333,13 +333,13 @@
     </div>
   </section>
 
-  <!-- ==================== 实时统计 ==================== -->
+  <!-- ==================== 核心指标 ==================== -->
   <section class="stats-band">
     <div class="container stats-grid">
-      <div class="stat"><b data-count="channels">0</b><span>已接入上游渠道</span></div>
-      <div class="stat"><b data-count="models">0</b><span>可用模型</span></div>
-      <div class="stat"><b data-count="requests">0</b><span>今日请求</span></div>
-      <div class="stat"><b data-count="success">100</b><span>% 请求成功率</span></div>
+      <div class="stat"><b>10+</b><span>官方渠道</span></div>
+      <div class="stat"><b>50+</b><span>可用模型</span></div>
+      <div class="stat"><b>99.25%</b><span>请求成功率</span></div>
+      <div class="stat"><b>$0</b><span>必需月费</span></div>
     </div>
   </section>
 
@@ -646,20 +646,6 @@ const io = new IntersectionObserver((entries) => {
 }, { threshold: 0.12 });
 document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
 
-/* ---- 数字滚动 ---- */
-function countUp(el, end, suffix, duration = 1400) {
-  if (!el) return;
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = nf(end) + (suffix || ''); return; }
-  const start = performance.now();
-  const step = (now) => {
-    const p = Math.min((now - start) / duration, 1);
-    const eased = 1 - Math.pow(1 - p, 3);
-    el.textContent = nf(Math.round(eased * end)) + (suffix || '');
-    if (p < 1) requestAnimationFrame(step);
-  };
-  requestAnimationFrame(step);
-}
-
 /* ---- 省钱计算器 ---- */
 const YUAN_PER_QUOTA = 0.01;
 const REF_PRICES = {
@@ -742,22 +728,6 @@ async function loadSite() {
     if ($('term-base')) $('term-base').textContent = d.baseUrl;
     if ($('term-url')) $('term-url').textContent = d.baseUrl + '/v1/chat/completions';
     if ($('foot-base')) $('foot-base').textContent = d.baseUrl + '/v1';
-
-    // 实时统计（进入视口后滚动）
-    const statsBand = document.querySelector('.stats-band');
-    if (statsBand) {
-      const sio = new IntersectionObserver((entries) => {
-        entries.forEach((e) => {
-          if (!e.isIntersecting) return;
-          countUp(document.querySelector('[data-count="channels"]'), d.stats.channels, '+');
-          countUp(document.querySelector('[data-count="models"]'), d.stats.models, '+');
-          countUp(document.querySelector('[data-count="requests"]'), d.stats.requestsToday, '');
-          countUp(document.querySelector('[data-count="success"]'), d.stats.successRate, '%');
-          sio.disconnect();
-        });
-      }, { threshold: 0.4 });
-      sio.observe(statsBand);
-    }
 
     // 价格表
     const rows = d.models.map((m) => `<tr>
