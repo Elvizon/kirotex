@@ -116,10 +116,10 @@
         <div class="cards">
           <div class="card"><div class="card-ico" style="background:var(--green-soft);color:var(--green)">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg></div>
-            <div><div class="card-lab">剩余额度</div><div class="card-num" id="ov-quota">-</div><div class="card-sub">1 额度 = 100 tokens</div><div class="burn-bar"><div id="ov-burn" style="width:0%"></div></div></div></div>
+            <div><div class="card-lab">剩余额度</div><div class="card-num" id="ov-quota">-</div><div class="card-sub"><span id="ov-quota-yuan">≈ ¥0.00</span> · 1 额度 = 100 tokens</div><div class="burn-bar"><div id="ov-burn" style="width:0%"></div></div></div></div>
           <div class="card"><div class="card-ico" style="background:var(--amber-soft);color:var(--amber)">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>
-            <div><div class="card-lab">今日消耗额度</div><div class="card-num" id="ov-quota-today">-</div><div class="card-sub">按模型倍率计费</div></div></div>
+            <div><div class="card-lab">今日消耗额度</div><div class="card-num" id="ov-quota-today">-</div><div class="card-sub"><span id="ov-quota-today-yuan">≈ ¥0.00</span> · 按模型倍率计费</div></div></div>
           <div class="card"><div class="card-ico" style="background:var(--primary-soft);color:var(--primary)">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></div>
             <div><div class="card-lab">今日请求</div><div class="card-num" id="ov-req">-</div><div class="card-sub">跨渠道统计</div></div></div>
@@ -313,9 +313,23 @@
 
       <!-- 充值 -->
       <section class="page hidden" id="page-recharge">
-        <div class="panel">
-          <h3>额度充值</h3>
-          <p class="hint">学习版不接真实支付：选择套餐后额度直接到账，用于演示充值流程。真实站点在此接入支付宝 / 微信支付等。</p>
+        <div class="panel" id="recharge-request-panel">
+          <h3>提交充值申请</h3>
+          <p class="hint">提交后由管理员确认到账。按 <b>1 元 = 100 额度</b> 换算（1 额度 = 0.01 元）。</p>
+          <div class="redeem-row">
+            <input id="recharge-amount-yuan" type="number" min="0.01" step="0.01" placeholder="充值金额（元）" />
+            <input id="recharge-note" placeholder="备注（如转账单号、付款方式）" />
+            <button class="btn primary" id="btn-recharge-request">提交申请</button>
+          </div>
+          <p class="hint" id="recharge-preview" style="margin:10px 0 0">预计到账：0 额度（¥0.00）</p>
+        </div>
+        <div class="panel" id="recharge-my-panel">
+          <h3>我的充值申请</h3>
+          <div id="my-recharge-table"></div>
+        </div>
+        <div class="panel" id="recharge-admin-panel">
+          <h3>管理员充值</h3>
+          <p class="hint">可直接给任意用户加额度，或使用演示套餐（管理员手动操作，不经过支付渠道）。</p>
           <div class="pkgs" id="pkg-list"></div>
           <h4 style="margin:4px 0 8px;font-size:13.5px">管理员手动充值（选择目标用户）</h4>
           <div class="redeem-row">
@@ -324,8 +338,12 @@
             <button class="btn primary" id="btn-manual">到 账</button>
           </div>
         </div>
-        <div class="panel">
-          <h3>额度流水</h3>
+        <div class="panel" id="recharge-approval-panel">
+          <h3>充值申请审核</h3>
+          <div id="recharge-requests-table"></div>
+        </div>
+        <div class="panel" id="recharge-ledger-panel">
+          <h3>账户额度流水</h3>
           <div id="quota-log-table"></div>
         </div>
       </section>
@@ -550,7 +568,7 @@
       <section class="page hidden" id="page-users">
         <div class="panel">
           <h3>创建用户</h3>
-          <p class="hint">管理员直接开户（也可用「邀请码」页生成注册码，让用户自助注册）。新用户初始额度默认为站点配置值。</p>
+          <p class="hint">管理员直接开户（也可用「邀请码」页生成注册码，让用户自助注册）。新用户初始额度默认为站点配置值，默认可使用全部资源和模型，可在用户列表点击「授权」限制。</p>
           <div class="row2">
             <div><label>用户名（2-24 位字母/数字/_-）</label><input id="u-username" class="mono" placeholder="例如 alice" /></div>
             <div><label>初始密码（至少 6 位）</label><input id="u-password" type="password" /></div>
@@ -598,24 +616,24 @@
               <ol class="role-steps">
                 <li><b>登录：</b>管理员已建号就直接登录；有邀请码则在登录页点「使用邀请码注册」。</li>
                 <li><b>看自己的用量：</b>「概览」→ 常规 / 高级 / 安全 + 近 7 天 / 近 30 天 / 本月；普通用户只统计本人数据。</li>
-                <li><b>创建秘钥：</b>「密钥管理」→「添加秘钥」→ 填名称与限额 →「保存」，弹窗里的 <code>sk-...</code> 立即保存。</li>
+                <li><b>创建秘钥：</b>「密钥管理」→「添加秘钥」→ 填名称、从已授权资源中选择可用资源并设置限额 →「保存」，弹窗里的 <code>sk-...</code> 立即保存。</li>
                 <li><b>开始调用：</b>「Playground」选秘钥、勾 2–4 个模型试跑；外部客户端按本页下方 Base URL + 秘钥接入。</li>
-                <li><b>充值：</b>收到管理员发的兑换码后，到「兑换码」页兑换到本人账户；管理员也可在「充值管理」给你直充。</li>
+                <li><b>充值：</b>在「充值」页提交充值申请（1 元 = 100 额度），管理员确认后到账；也可在「兑换码」页兑换管理员发放的卡密。</li>
                 <li><b>对账与安全：</b>「使用明细」看每次请求；「设置」改密码；「2FA」目前只有签名会话保护说明。</li>
               </ol>
-              <p class="role-hint">普通用户不会看到：资源管理、用户管理、邀请码、充值管理、路由策略；模型价格页只能查看，倍率调整由管理员完成。</p>
+              <p class="role-hint">普通用户不会看到：资源管理、用户管理、邀请码、路由策略；模型价格页只能查看，倍率调整由管理员完成。</p>
             </div>
             <div class="role-card">
               <div class="role-card-head"><span class="badge ok">管理员</span><span class="role-card-sub">建站与日常运营</span></div>
               <ol class="role-steps">
                 <li><b>先改密码：</b>首次用 admin 登录（初始密码见启动终端或 <code>ADMIN_PASSWORD</code>），到「设置 → 修改我的密码」修改初始密码。</li>
-                <li><b>加上游渠道：</b>「资源管理」→「+」→ 选平台预设 → 填 Base URL 与上游 API Key → 测试连通性 → 保存。</li>
+                <li><b>加上游渠道：</b>「资源管理」→「+」→ 选平台预设 → 填 Base URL 与上游 API Key → 测试连通性 → 保存；可填写上游账户余额并点击同步余额。</li>
                 <li><b>开本站账号：</b>「用户管理」直接创建用户；或用「邀请码」生成一次性注册码发给对方。</li>
                 <li><b>定价格：</b>「模型价格」查看并按需调整输入/输出倍率（普通用户只读）。</li>
-                <li><b>发额度：</b>「充值管理」给指定用户充值（演示包 / 手动）；或在「兑换码」生成卡密让对方自助兑换。</li>
+                <li><b>审核与充值：</b>「充值」页审核用户提交的充值申请；也可给指定用户手动充值（演示包 / 手动）；或在「兑换码」生成卡密。</li>
                 <li><b>路由与站点：</b>「路由策略」配 failover / weighted；「设置」改站点名称、清空日志；侧栏平台卡片与「模型配置」的配置动作由管理员完成。</li>
               </ol>
-              <p class="role-hint">管理员在「概览」「使用明细」看到全站用量（顶部「剩余额度」仍是本人额度）；秘钥按当前登录账号创建，给用户使用时请让用户本人创建自己的秘钥。</p>
+              <p class="role-hint">管理员在「概览」「使用明细」看到全站用量（顶部「剩余额度」仍是本人额度）；可在「用户管理 → 授权」设置某用户可用的资源与模型。</p>
             </div>
           </div>
           <div class="role-guide-note">
@@ -705,7 +723,7 @@
     <label>备注（可选）</label><input id="tk-note" placeholder="" />
     <label id="tk-channels-label">限制可用渠道（不勾选 = 全部渠道可用）</label>
     <div id="tk-channels" style="max-height:140px;overflow:auto;border:1px solid var(--line);border-radius:9px;padding:6px 10px"></div>
-    <label>允许的模型（可选，每行一个；留空 = 全部模型可用）</label>
+    <label id="tk-models-label">允许的模型（可选，每行一个；留空 = 全部模型可用）</label>
     <textarea id="tk-models" rows="3" placeholder="deepseek-chat&#10;qwen-max&#10;policy/prod-chain"></textarea>
     <div class="row2">
       <div><label>额度上限（空 = 不限）</label><input id="tk-limit" type="number" min="0" placeholder="如 1000" /></div>
@@ -730,6 +748,19 @@
   </div>
 </div></div>
 
+<div class="modal-mask hidden" id="modal-user-access"><div class="modal">
+  <div class="modal-head"><h3 id="user-access-title">用户授权</h3><button class="modal-x" onclick="closeModal('modal-user-access')">✕</button></div>
+  <div class="modal-body">
+    <p class="hint" style="margin:0 0 10px">勾选后仅允许所选；不勾选任何项 = 全部可用（默认）。</p>
+    <label>允许的资源</label>
+    <div id="ua-channels" style="max-height:150px;overflow:auto;border:1px solid var(--line);border-radius:9px;padding:6px 10px"></div>
+    <label>允许的模型</label>
+    <div id="ua-models" style="max-height:180px;overflow:auto;border:1px solid var(--line);border-radius:9px;padding:6px 10px"></div>
+    <p class="hint" id="ua-note" style="margin:10px 0 0"></p>
+    <div class="modal-foot"><button class="btn" onclick="closeModal('modal-user-access')">取消</button><button class="btn primary" id="btn-save-user-access">保存授权</button></div>
+  </div>
+</div></div>
+
 <div class="modal-mask hidden" id="modal-channel"><div class="modal">
   <div class="modal-head"><h3 id="channel-modal-title">添加渠道</h3><button class="modal-x" onclick="closeModal('modal-channel')">✕</button></div>
   <div class="modal-body">
@@ -746,12 +777,18 @@
     </div>
     <label>模型列表（一行一个，或逗号分隔）</label><textarea id="ch-models" rows="3" placeholder="deepseek-chat&#10;deepseek-reasoner"></textarea>
     <div class="row2">
+      <div><label>上游账户余额（手动校准）</label><input id="ch-balance" type="number" step="0.01" placeholder="如 100.00" /></div>
+      <div><label>余额币种</label><select id="ch-currency"><option value="USD">USD</option><option value="CNY">CNY</option></select></div>
+    </div>
+    <p class="hint" id="ch-billing-info" style="margin:8px 0 0">尚未同步上游余额</p>
+    <div class="row2">
       <div><label>备注（可选）</label><input id="ch-note" /></div>
       <div><label>启用状态</label><select id="ch-enabled"><option value="1">启用</option><option value="0">停用</option></select></div>
     </div>
     <div class="test-result" id="ch-test-result"></div>
     <div class="modal-foot">
       <button class="btn" id="btn-test-channel">测试连通性</button>
+      <button class="btn" id="btn-sync-channel-balance" title="尝试读取上游账户额度/用量，失败时使用手动校准">同步上游余额</button>
       <button class="btn" onclick="closeModal('modal-channel')">取消</button>
       <button class="btn primary" id="btn-save-channel">保存渠道</button>
     </div>
@@ -798,7 +835,7 @@
 <script>
 'use strict';
 const $ = (id) => document.getElementById(id);
-const S = { data: null, page: 'overview', pricingTab: 'all', logPage: 0, logFilter: { model: '', status: '' }, editChannelId: null, editModel: null, editTokenId: null, usageDim: 'model', sideMore: false,
+const S = { data: null, page: 'overview', pricingTab: 'all', logPage: 0, logFilter: { model: '', status: '' }, editChannelId: null, editModel: null, editTokenId: null, editUserId: null, usageDim: 'model', sideMore: false,
   ck: { tab: 'overview', q: '', provider: 'all', view: 'grid', filter: 'all', tag: 'all', sort: 'name', dir: 'asc', range: 30,
     capsule: true, hideDisabled: false, results: {}, testing: false, testedAt: 0, prefsLoaded: false, bannerHidden: false, policyHidden: false } };
 const PAGE_SIZE = 20;
@@ -814,6 +851,14 @@ const nf = (n) => Number(n || 0).toLocaleString('zh-CN');
 const tk = (n) => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(n);
 const fmtTime = (iso) => { const d = new Date(iso); const p = (x) => String(x).padStart(2, '0'); return `${d.getMonth() + 1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; };
 const isAdminAccount = () => !!(S.data && S.data.me && S.data.me.role === 'admin');
+const YUAN_PER_QUOTA = 0.01;
+const yuan = (quota) => '¥' + (Number(quota || 0) * YUAN_PER_QUOTA).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+// 普通用户只能看到管理员授权的资源名称、模型；管理员看到全部渠道
+function resourceList() {
+  if (!S.data) return [];
+  if (isAdminAccount()) return (S.data.channels || []).map((c) => ({ id: c.id, name: c.name, models: c.models || [] }));
+  return S.data.resources || [];
+}
 // 当前可用模型清单（服务端只下发模型/厂商，不下发渠道）
 function modelList() {
   const d = S.data || {};
@@ -826,20 +871,20 @@ function modelList() {
 }
 const availableModels = () => modelList().map((m) => m.model);
 
-// 普通用户不展示渠道相关入口（模型价格按厂商分组）
+// 普通用户的用量维度使用「资源」称呼，避免把内部渠道名混入模型价格页
 function applyRoleVisibility() {
   const admin = isAdminAccount();
+  const channelLabel = admin ? '渠道' : '资源';
+  OV_DIMS.channel = channelLabel;
   document.querySelectorAll('#usage-dims [data-usage-dim="channel"]').forEach((el) => {
-    el.style.display = admin ? '' : 'none';
+    el.style.display = '';
+    el.textContent = '按' + channelLabel;
   });
   const channelOption = document.querySelector('#ov-adv-dim option[value="channel"]');
   if (channelOption) {
-    channelOption.hidden = !admin;
-    channelOption.disabled = !admin;
-  }
-  if (!admin) {
-    if (S.usageDim === 'channel') S.usageDim = 'model';
-    if (S.ov.advDim === 'channel') S.ov.advDim = 'model';
+    channelOption.hidden = false;
+    channelOption.disabled = false;
+    channelOption.textContent = channelLabel;
   }
   const dimSel = $('ov-adv-dim');
   if (dimSel) dimSel.value = S.ov.advDim;
@@ -937,14 +982,14 @@ const NAV = [
   { id: 'pricing', label: '模型价格', admin: false, svg: '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5"/>' },
   { id: 'tokens', label: '密钥管理', admin: false, svg: '<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/>' },
   { id: 'redeem', label: '兑换码', admin: false, svg: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/>' },
-  { id: 'recharge', label: '充值管理', admin: true, svg: '<path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/>' },
+  { id: 'recharge', label: '充值', admin: false, svg: '<path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/>' },
   { id: 'playground', label: 'Playground', admin: false, svg: '<path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/>' },
   { id: 'logs', label: '使用明细', admin: false, svg: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/>' },
   { id: 'policies', label: '路由策略', admin: true, svg: '<path d="M16 3h1a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-1"/><path d="M8 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h1"/><path d="M12 8v8"/><path d="m9 11 3-3 3 3"/>' },
   { id: 'docs', label: '使用文档', admin: false, svg: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>' },
   { id: 'settings', label: '设置', admin: false, svg: '<line x1="21" y1="4" x2="14" y2="4"/><line x1="10" y1="4" x2="3" y2="4"/><line x1="21" y1="12" x2="12" y2="12"/><line x1="8" y1="12" x2="3" y2="12"/><line x1="21" y1="20" x2="16" y2="20"/><line x1="12" y1="20" x2="3" y2="20"/><line x1="14" y1="2" x2="14" y2="6"/><line x1="8" y1="10" x2="8" y2="14"/><line x1="16" y1="18" x2="16" y2="22"/>' },
 ];
-const TITLES = { overview: '概览', pricing: '模型价格', tokens: '秘钥', playground: 'Playground', redeem: '兑换码', recharge: '充值管理', logs: '使用明细', channels: '资源管理', policies: '路由策略', users: '用户管理', invites: '邀请码', docs: '使用文档', settings: '设置' };
+const TITLES = { overview: '概览', pricing: '模型价格', tokens: '秘钥', playground: 'Playground', redeem: '兑换码', recharge: '充值', logs: '使用明细', channels: '资源管理', policies: '路由策略', users: '用户管理', invites: '邀请码', docs: '使用文档', settings: '设置' };
 
 function buildNav() {
   const isAdmin = S.data && S.data.me && S.data.me.role === 'admin';
@@ -960,7 +1005,7 @@ function buildNav() {
 
 function goPage(id) {
   const isAdmin = S.data && S.data.me && S.data.me.role === 'admin';
-  if (!isAdmin && ['recharge', 'channels', 'policies', 'users', 'invites'].includes(id)) id = 'overview';
+  if (!isAdmin && ['channels', 'policies', 'users', 'invites'].includes(id)) id = 'overview';
   S.page = id;
   document.querySelectorAll('nav a').forEach((a) => a.classList.toggle('active', a.dataset.page === id));
   document.querySelectorAll('section.page').forEach((s) => s.classList.toggle('hidden', s.id !== 'page-' + id));
@@ -1007,7 +1052,7 @@ async function load() {
   applyRoleVisibility();
   // 非管理员回到概览（防止停留在无权页面）
   const isAdmin = data.me && data.me.role === 'admin';
-  if (!isAdmin && ['recharge', 'channels', 'policies', 'users', 'invites'].includes(S.page)) S.page = 'overview';
+  if (!isAdmin && ['channels', 'policies', 'users', 'invites'].includes(S.page)) S.page = 'overview';
   $('settings-site-panel').style.display = isAdmin ? '' : 'none';
   $('settings-data-panel').style.display = isAdmin ? '' : 'none';
   renderOverview(); renderPricing(); renderTokens(); renderRedeem(); renderRecharge(); renderLogs(); renderChannels(); renderPolicies(); renderDocs();
@@ -1023,6 +1068,8 @@ function renderOverview() {
   const isAdmin = d.me && d.me.role === 'admin';
   $('ov-quota').textContent = nf(d.quota);
   $('ov-quota-today').textContent = nf(d.quotaUsedToday);
+  $('ov-quota-yuan').textContent = '≈ ' + yuan(d.quota);
+  $('ov-quota-today-yuan').textContent = '≈ ' + yuan(d.quotaUsedToday);
   const burnPct = Math.min(100, Math.round(d.quotaUsedToday / Math.max(1, d.quotaUsedToday + d.quota) * 100));
   $('ov-burn').style.width = burnPct + '%';
   $('ov-burn').parentElement.title = `今日已消耗 ${nf(d.quotaUsedToday)} 额度（今日燃烧占比 ${burnPct}%）`;
@@ -1541,16 +1588,17 @@ if (collapseBtn) collapseBtn.addEventListener('click', () => setTimeout(schedule
 function logsHtml(logs) {
   if (!logs.length) return '<div class="empty">暂无日志</div>';
   const isAdmin = isAdminAccount();
-  return `<table><thead><tr><th>时间</th><th>秘钥</th><th>模型</th>${isAdmin ? '<th>渠道</th>' : ''}<th>状态</th><th>耗时</th><th>Tokens</th><th>费用</th></tr></thead><tbody>` +
+  const channelLabel = isAdmin ? '渠道' : '资源';
+  return `<table><thead><tr><th>时间</th><th>秘钥</th><th>模型</th><th>${channelLabel}</th><th>状态</th><th>耗时</th><th>Tokens</th><th>消耗金额</th></tr></thead><tbody>` +
     logs.map((l) => `<tr>
       <td class="mono">${fmtTime(l.time)}</td>
       <td>${esc(l.tokenName || '-')}</td>
       <td class="mono">${esc(l.model || '-')}</td>
-      ${isAdmin ? `<td>${esc(l.channelName || '-')}</td>` : ''}
+      <td>${esc(l.channelName || '-')}</td>
       <td>${l.ok ? '<span class="badge ok">✓ 成功</span>' : '<span class="badge err">✗ 失败 ' + (l.status || 'ERR') + '</span>'}</td>
       <td class="mono">${l.latencyMs}ms</td>
       <td class="mono">${nf((l.promptTokens || 0) + (l.completionTokens || 0))}</td>
-      <td class="mono">${nf(l.cost || 0)} 额度</td>
+      <td class="mono">${yuan(l.cost || 0)}<br><span class="muted" style="font-size:11px">${nf(l.cost || 0)} 额度</span></td>
     </tr>`).join('') + '</tbody></table>';
 }
 
@@ -1644,9 +1692,11 @@ function renderTokens() {
     const expiresTxt = st.expired
       ? '<span class="badge err">已过期</span>'
       : st.expiresAt ? `<span class="mono" style="font-size:12px">${st.expiresAt.slice(0, 16).replace('T', ' ')}</span>` : '<span class="muted">永久</span>';
-    const channelCell = isAdmin
-      ? `<td>${t.channelIds.length ? t.channelIds.map((id) => { const c = (d.channels || []).find((x) => x.id === id); return `<span class="chip">${esc(c ? c.name : id)}</span>`; }).join('') : '<span class="muted">全部渠道</span>'}</td>`
-      : '';
+    const resources = resourceList();
+    const resourceNames = t.channelIds.length
+      ? t.channelIds.map((id) => { const r = resources.find((x) => x.id === id); return `<span class="chip">${esc(r ? r.name : id)}</span>`; }).join('')
+      : `<span class="muted">${isAdmin ? '全部渠道' : '全部已授权资源'}</span>`;
+    const channelCell = `<td>${resourceNames}</td>`;
     return `<tr>
       <td><b>${esc(t.name)}</b>${t.note ? '<br><span class="muted">' + esc(t.note) + '</span>' : ''}</td>
       <td class="mono">${esc(t.key)} <button class="copy-btn" title="复制" onclick="copyKey('${t.id}')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></td>
@@ -1664,16 +1714,15 @@ function renderTokens() {
     </tr>`;
   }).join('');
   $('token-table').innerHTML = rows
-    ? `<table><thead><tr><th>秘钥</th><th>Key</th>${isAdmin ? '<th>可用渠道</th>' : ''}<th>允许模型</th><th>额度（已用/上限）</th><th>过期时间</th><th>请求数</th><th>状态</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table>`
+    ? `<table><thead><tr><th>秘钥</th><th>Key</th><th>${isAdmin ? '可用渠道' : '可用资源'}</th><th>允许模型</th><th>额度（已用/上限）</th><th>过期时间</th><th>请求数</th><th>状态</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table>`
     : '<div class="empty">还没有秘钥，点击右上角「添加秘钥」或「一键快速创建」创建一个吧</div>';
 
-  $('tk-channels').innerHTML = isAdmin
-    ? ((d.channels || []).map((c) =>
-        `<label style="display:flex;align-items:center;gap:8px;margin:6px 0;font-weight:400;color:var(--text)"><input type="checkbox" value="${c.id}" style="width:auto" /> <span>${esc(c.name)}</span></label>`).join('')
-        || '<span class="muted">请先添加渠道</span>')
-    : '';
-  $('tk-channels-label').style.display = isAdmin ? '' : 'none';
-  $('tk-channels').style.display = isAdmin ? '' : 'none';
+  const resources = resourceList();
+  $('tk-channels').innerHTML = resources.map((r) =>
+    `<label style="display:flex;align-items:center;gap:8px;margin:6px 0;font-weight:400;color:var(--text)"><input type="checkbox" value="${r.id}" style="width:auto" /> <span>${esc(r.name)}</span></label>`).join('')
+    || `<span class="muted">${isAdmin ? '请先添加渠道' : '暂无已授权资源，请联系管理员'}</span>`;
+  $('tk-channels-label').textContent = isAdmin ? '限制可用渠道（不勾选 = 全部渠道可用）' : '选择可用资源（不勾选 = 全部已授权资源）';
+  $('tk-models-label').textContent = isAdmin ? '允许的模型（可选，每行一个；留空 = 全部模型可用）' : '允许的模型（可选，每行一个；留空 = 全部已授权模型）';
   const sel = $('guide-token'); const prev = sel.value;
   sel.innerHTML = d.tokens.map((t) => `<option value="${t.id}">${esc(t.name)}（${esc(t.key)}）</option>`).join('') || '<option value="">（还没有秘钥）</option>';
   if (prev) sel.value = prev;
@@ -1690,7 +1739,7 @@ function openTokenModal(editId) {
   $('tk-name').value = ''; $('tk-note').value = ''; $('tk-limit').value = ''; $('tk-period').value = 'none'; $('tk-expires').value = '';
   $('tk-rpm').value = ''; $('tk-tpm').value = ''; $('tk-models').value = '';
   document.querySelectorAll('#tk-channels input').forEach((i) => (i.checked = false));
-  const showChannels = isAdminAccount() && !editId;
+  const showChannels = !editId;
   $('tk-channels-label').style.display = showChannels ? '' : 'none';
   $('tk-channels').style.display = showChannels ? '' : 'none';
   if (editId) {
@@ -1812,34 +1861,125 @@ window.delCode = async function (id) {
 };
 
 /* ---------------- 充值 ---------------- */
+function rechargeStatusBadge(status) {
+  const map = { pending: ['warn', '待审核'], approved: ['ok', '已到账'], rejected: ['err', '已拒绝'], cancelled: ['neutral', '已取消'] };
+  const [cls, label] = map[status] || ['neutral', status || '-'];
+  return `<span class="badge ${cls}">${label}</span>`;
+}
+
 function renderRecharge() {
-  const isAdmin = S.data.me && S.data.me.role === 'admin';
-  if (!isAdmin) return;
-  const pkgs = [
-    [10000, 0.05, '基础包'], [50000, 0.08, '进阶包'], [200000, 0.12, '专业包'], [1000000, 0.15, '旗舰包'],
-  ];
-  $('pkg-list').innerHTML = pkgs.map(([amt, pct, lab]) => {
-    const bonus = Math.round(amt * pct);
-    return `<div class="pkg" onclick="buyPkg(${amt},${bonus},'${lab}')">
-      <div class="amt">${nf(amt)}</div>
-      <div class="lab">${lab} · 赠送 +${nf(bonus)}（${Math.round(pct * 100)}%）</div>
-    </div>`;
-  }).join('');
-  $('manual-user').innerHTML = S.data.users.map((u) =>
-    `<option value="${u.id}">${esc(u.username)}（${nf(u.quota)} 额度）</option>`).join('');
+  const isAdmin = isAdminAccount();
+  const me = S.data.me || {};
+  const requests = S.data.rechargeRequests || [];
+  $('recharge-request-panel').style.display = isAdmin ? 'none' : '';
+  $('recharge-my-panel').style.display = isAdmin ? 'none' : '';
+  $('recharge-admin-panel').style.display = isAdmin ? '' : 'none';
+  $('recharge-approval-panel').style.display = isAdmin ? '' : 'none';
+
+  if (isAdmin) {
+    const pkgs = [
+      [10000, 0.05, '基础包'], [50000, 0.08, '进阶包'], [200000, 0.12, '专业包'], [1000000, 0.15, '旗舰包'],
+    ];
+    $('pkg-list').innerHTML = pkgs.map(([amt, pct, lab]) => {
+      const bonus = Math.round(amt * pct);
+      return `<div class="pkg" onclick="buyPkg(${amt},${bonus},'${lab}')">
+        <div class="amt">${nf(amt)}</div>
+        <div class="lab">${lab} · 赠送 +${nf(bonus)}（${Math.round(pct * 100)}%）</div>
+      </div>`;
+    }).join('');
+    $('manual-user').innerHTML = (S.data.users || []).map((u) =>
+      `<option value="${u.id}">${esc(u.username)}（${nf(u.quota)} 额度）</option>`).join('');
+    const rows = requests.map((r) => `<tr>
+      <td class="mono">${fmtTime(r.createdAt)}</td>
+      <td>${esc(r.username || ((S.data.users || []).find((u) => u.id === r.userId) || {}).username || r.userId || '-')}</td>
+      <td class="mono">¥${Number(r.amountYuan || 0).toFixed(2)}</td>
+      <td class="mono">${nf(r.quota)} 额度</td>
+      <td>${rechargeStatusBadge(r.status)}</td>
+      <td>${esc(r.note || '-')}${r.reviewNote ? '<br><span class="muted">审核备注：' + esc(r.reviewNote) + '</span>' : ''}</td>
+      <td style="white-space:nowrap">${r.status === 'pending' ? `<button class="btn small" onclick="approveRecharge('${r.id}')">到账</button><button class="btn small danger" onclick="rejectRecharge('${r.id}')">拒绝</button>` : ''}</td>
+    </tr>`).join('');
+    $('recharge-requests-table').innerHTML = rows
+      ? `<table><thead><tr><th>时间</th><th>用户</th><th>充值金额</th><th>到账额度</th><th>状态</th><th>备注</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table>`
+      : '<div class="empty">暂无充值申请</div>';
+  } else {
+    const amountInput = $('recharge-amount-yuan');
+    const preview = () => {
+      const amount = Number(amountInput.value || 0);
+      const quota = Math.round(amount / YUAN_PER_QUOTA);
+      $('recharge-preview').textContent = `预计到账：${nf(quota)} 额度（${yuan(quota)}）`;
+    };
+    preview();
+    const rows = requests.map((r) => `<tr>
+      <td class="mono">${fmtTime(r.createdAt)}</td>
+      <td class="mono">¥${Number(r.amountYuan || 0).toFixed(2)}</td>
+      <td class="mono">${nf(r.quota)} 额度</td>
+      <td>${rechargeStatusBadge(r.status)}</td>
+      <td>${esc(r.note || '-')}${r.reviewNote ? '<br><span class="muted">审核备注：' + esc(r.reviewNote) + '</span>' : ''}</td>
+      <td>${r.status === 'pending' ? `<button class="btn small danger" onclick="cancelRechargeRequest('${r.id}')">取消</button>` : ''}</td>
+    </tr>`).join('');
+    $('my-recharge-table').innerHTML = rows
+      ? `<table><thead><tr><th>时间</th><th>充值金额</th><th>到账额度</th><th>状态</th><th>备注</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table>`
+      : '<div class="empty">暂无充值申请</div>';
+  }
+
   const uname = {};
   (S.data.users || []).forEach((u) => { uname[u.id] = u.username; });
-  const rows = S.data.quotaLogs.map((l) => `<tr>
+  if (me.id) uname[me.id] = me.username;
+  const rows = (S.data.quotaLogs || []).map((l) => `<tr>
     <td class="mono">${fmtTime(l.time)}</td>
-    <td>${esc(uname[l.userId] || l.userId || '-')}</td>
+    <td>${esc(uname[l.userId] || l.targetUser || l.userId || '-')}</td>
     <td>${esc(l.type)}</td>
-    <td class="mono">+${nf(l.amount)} 额度${l.bonus ? `<br><span style="color:var(--green);font-size:11px">含赠送 +${nf(l.bonus)}</span>` : ''}</td>
+    <td class="mono">+${nf(l.amount)} 额度（≈ ${yuan(l.amount)}）${l.bonus ? `<br><span style="color:var(--green);font-size:11px">含赠送 +${nf(l.bonus)}</span>` : ''}</td>
     <td class="mono">${esc(l.code || '-')}</td>
   </tr>`).join('');
   $('quota-log-table').innerHTML = rows
     ? `<table><thead><tr><th>时间</th><th>用户</th><th>类型</th><th>金额</th><th>兑换码</th></tr></thead><tbody>${rows}</tbody></table>`
     : '<div class="empty">暂无充值记录</div>';
 }
+
+$('recharge-amount-yuan').addEventListener('input', () => {
+  if (isAdminAccount()) return;
+  const amount = Number($('recharge-amount-yuan').value || 0);
+  const quota = Math.round(amount / YUAN_PER_QUOTA);
+  $('recharge-preview').textContent = `预计到账：${nf(quota)} 额度（${yuan(quota)}）`;
+});
+
+$('btn-recharge-request').onclick = async () => {
+  const amountYuan = Number($('recharge-amount-yuan').value);
+  if (!Number.isFinite(amountYuan) || amountYuan <= 0) return toast('请输入有效的充值金额（元）', false);
+  const note = $('recharge-note').value.trim();
+  const { status, data } = await api('/admin/api/recharge-requests', { action: 'create', amountYuan, note });
+  if (status === 200) {
+    toast('充值申请已提交，等待管理员确认');
+    $('recharge-amount-yuan').value = '';
+    $('recharge-note').value = '';
+    await load();
+  } else toast(data.error || '提交失败', false);
+};
+
+window.approveRecharge = async function (id) {
+  const request = (S.data.rechargeRequests || []).find((r) => r.id === id);
+  if (!request) return;
+  if (!confirm(`确认充值申请：${request.username || request.userId} 充值 ¥${Number(request.amountYuan).toFixed(2)}，到账 ${nf(request.quota)} 额度？`)) return;
+  const { status, data } = await api('/admin/api/recharge-requests', { action: 'approve', id });
+  if (status === 200) { toast('已确认到账'); await load(); }
+  else toast(data.error || '操作失败', false);
+};
+
+window.rejectRecharge = async function (id) {
+  const note = prompt('拒绝原因（可选）：', '');
+  if (note === null) return;
+  const { status, data } = await api('/admin/api/recharge-requests', { action: 'reject', id, note });
+  if (status === 200) { toast('已拒绝该充值申请'); await load(); }
+  else toast(data.error || '操作失败', false);
+};
+
+window.cancelRechargeRequest = async function (id) {
+  if (!confirm('确定取消这条充值申请？')) return;
+  const { status, data } = await api('/admin/api/recharge-requests', { action: 'cancel', id });
+  if (status === 200) { toast('申请已取消'); await load(); }
+  else toast(data.error || '操作失败', false);
+};
 
 window.buyPkg = async function (amt, bonus = 0, lab = '套餐') {
   const userId = $('manual-user').value;
@@ -1873,17 +2013,18 @@ function renderLogs() {
   const view = list.slice(start, start + PAGE_SIZE);
   S.logView = view;
   const isAdmin = isAdminAccount();
+  const channelLabel = isAdmin ? '渠道' : '资源';
   $('logs-table').innerHTML = view.length
-    ? `<table><thead><tr><th>时间</th><th>秘钥</th><th>模型</th>${isAdmin ? '<th>渠道</th>' : ''}<th>状态</th><th>耗时</th><th>TTFT</th><th>费用</th></tr></thead><tbody>` +
+    ? `<table><thead><tr><th>时间</th><th>秘钥</th><th>模型</th><th>${channelLabel}</th><th>状态</th><th>耗时</th><th>TTFT</th><th>消耗金额</th></tr></thead><tbody>` +
       view.map((l, i) => `<tr style="cursor:pointer" onclick="openLogDrawer(${i})">
         <td class="mono">${fmtTime(l.time)}</td>
         <td>${esc(l.tokenName || '-')}</td>
         <td class="mono">${esc(l.model || '-')}${l.policy ? '<br><span class="chip">policy/' + esc(l.policy) + '</span>' : ''}</td>
-        ${isAdmin ? `<td>${esc(l.channelName || '-')}</td>` : ''}
+        <td>${esc(l.channelName || '-')}</td>
         <td>${l.ok ? '<span class="badge ok">✓ ' + l.status + '</span>' : '<span class="badge err" title="' + esc(l.error || '') + '">✗ ' + (l.status || 'ERR') + '</span>'}</td>
         <td class="mono">${l.latencyMs}ms</td>
         <td class="mono">${l.ttftMs === null || l.ttftMs === undefined ? '-' : l.ttftMs + 'ms'}</td>
-        <td class="mono">${nf(l.cost || 0)} 额度</td>
+        <td class="mono">${yuan(l.cost || 0)}<br><span class="muted" style="font-size:11px">${nf(l.cost || 0)} 额度</span></td>
       </tr>`).join('') + '</tbody></table>'
     : '<div class="empty">没有符合条件的日志</div>';
   $('logs-pager').innerHTML = pages > 1
@@ -2206,6 +2347,7 @@ function ckTestBadge(id) {
 }
 function ckChannelActions(c) {
   return `<button class="btn small" onclick="ckTest('${c.id}')">测试</button>
+    <button class="btn small" onclick="syncChannelBilling('${c.id}')">同步余额</button>
     <button class="btn small" onclick="editChannel('${c.id}')">编辑</button>
     <button class="btn small" onclick="toggleChannel('${c.id}')">${c.enabled ? '停用' : '启用'}</button>
     <button class="btn small danger" onclick="delChannel('${c.id}')">删除</button>`;
@@ -2239,6 +2381,7 @@ function renderCkOverview(list, usage) {
           ${c.enabled ? '<span class="badge ok">启用</span>' : '<span class="badge err">停用</span>'}
         </div>
         <div class="ck-url">${esc(c.baseUrl)}</div>
+        <div title="${esc(billingSummary(c))}" style="margin-top:4px;font-size:11px;color:#8a99b1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">上游余额：${esc(upstreamBalanceLabel(c))}</div>
         <div class="ck-chips">${c.models.slice(0, 4).map((m) => `<span class="chip">${esc(m)}</span>`).join('')}${c.models.length > 4 ? `<span class="chip gray">+${c.models.length - 4}</span>` : ''}</div>
         ${caps}
         <div class="ck-card-foot">${ckChannelActions(c)}</div>
@@ -2262,6 +2405,7 @@ function renderCkOverview(list, usage) {
       <td><span class="name">${esc(c.name)}</span><span class="sub mono">${esc(c.baseUrl)}</span></td>
       <td><span class="badge neutral">${esc(ckPlatformLabel(c.provider))}</span></td>
       <td>${c.models.slice(0, 3).map((m) => `<span class="chip gray">${esc(m)}</span>`).join('')}${c.models.length > 3 ? `<span class="chip gray">+${c.models.length - 3}</span>` : ''}</td>
+      <td>${esc(upstreamBalanceLabel(c))}</td>
       <td>${c.enabled ? '<span class="badge ok">启用</span>' : '<span class="badge err">停用</span>'}</td>
       <td class="mono">${nf(u.requests)}</td>
       <td class="mono">${nf(u.cost)}</td>
@@ -2270,7 +2414,7 @@ function renderCkOverview(list, usage) {
   }).join('');
   $('channel-table').innerHTML = compact
     ? `<div class="ck-table-wrap ck-compact"><table><thead><tr><th>渠道</th><th>模型</th><th>状态</th><th>请求</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table></div>`
-    : `<div class="ck-table-wrap"><table><thead><tr><th>渠道</th><th>平台</th><th>模型</th><th>状态</th><th>请求</th><th>费用</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    : `<div class="ck-table-wrap"><table><thead><tr><th>渠道</th><th>平台</th><th>模型</th><th>上游余额</th><th>状态</th><th>请求</th><th>费用</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 function renderCkUsage(list, usage) {
   if (!list.length) { $('channel-table').innerHTML = ckEmptyState(S.data.channels.length > 0); return; }
@@ -2391,6 +2535,32 @@ function ckExportCsv() {
   toast(`已导出 ${list.length} 个渠道`);
 }
 
+function upstreamBalanceLabel(c) {
+  if (c.upstreamBalance != null) return `${c.upstreamCurrency || 'USD'} ${nf(c.upstreamBalance)}`;
+  const b = c.billing;
+  if (b && b.ok && b.reliable && b.remaining != null) return `${b.currency || 'USD'} ${nf(b.remaining)}（自动）`;
+  if (b && b.ok) return `接口已用 ${b.currency || 'USD'} ${nf(b.usage != null ? b.usage : 0)}`;
+  return '未校准';
+}
+function billingSummary(c) {
+  const parts = [];
+  if (c.upstreamBalance != null) parts.push(`手动校准：${c.upstreamCurrency || 'USD'} ${nf(c.upstreamBalance)}`);
+  const b = c.billing;
+  if (b) {
+    const cur = b.currency || 'USD';
+    if (b.ok) {
+      if (b.limit != null) parts.push(`接口额度：${cur} ${nf(b.limit)}`);
+      if (b.usage != null) parts.push(`接口已用：${cur} ${nf(b.usage)}`);
+      if (b.reliable && b.remaining != null) parts.push(`接口余额：${cur} ${nf(b.remaining)}`);
+      if (!b.reliable && b.error) parts.push(b.error);
+    } else {
+      parts.push('接口探测失败' + (b.error ? '：' + b.error : ''));
+    }
+    if (b.checkedAt) parts.push('同步于 ' + fmtTime(b.checkedAt));
+  }
+  return parts.length ? parts.join(' · ') : '尚未同步上游余额';
+}
+
 function collectChannelForm() {
   return {
     name: $('ch-name').value.trim(),
@@ -2401,6 +2571,8 @@ function collectChannelForm() {
     models: $('ch-models').value.split(/[\n,，]/).map((s) => s.trim()).filter(Boolean),
     enabled: $('ch-enabled').value === '1',
     note: $('ch-note').value.trim(),
+    upstreamBalance: $('ch-balance').value === '' ? null : Number($('ch-balance').value),
+    upstreamCurrency: $('ch-currency').value || 'USD',
   };
 }
 
@@ -2426,10 +2598,12 @@ window.testChannel = async function (channelId) {
 function openAddChannel(presetId) {
   S.editChannelId = null;
   $('channel-modal-title').textContent = '添加渠道';
-  ['ch-name', 'ch-baseurl', 'ch-apikey', 'ch-note'].forEach((i) => ($(i).value = ''));
+  ['ch-name', 'ch-baseurl', 'ch-apikey', 'ch-note', 'ch-balance'].forEach((i) => ($(i).value = ''));
+  $('ch-currency').value = 'USD';
   $('ch-apikey').type = 'password'; $('ch-apikey').placeholder = 'sk-...';
   $('btn-toggle-ch-apikey').textContent = '显示';
   $('ch-models').value = ''; $('ch-enabled').value = '1'; $('ch-test-result').textContent = '';
+  $('ch-billing-info').textContent = '尚未同步上游余额';
   fillPresets();
   const psel = $('ch-preset');
   if (presetId && [...psel.options].some((o) => o.value === presetId)) psel.value = presetId;
@@ -2452,6 +2626,9 @@ window.editChannel = async function (id) {
   $('ch-apikey').value = ''; $('ch-apikey').type = 'password';
   $('ch-apikey').placeholder = '正在读取已保存的 Key…';
   $('btn-toggle-ch-apikey').textContent = '显示';
+  $('ch-balance').value = c.upstreamBalance == null ? '' : c.upstreamBalance;
+  $('ch-currency').value = c.upstreamCurrency || 'USD';
+  $('ch-billing-info').textContent = billingSummary(c);
   $('ch-models').value = c.models.join('\n');
   $('ch-enabled').value = c.enabled ? '1' : '0';
   $('ch-note').value = c.note || ''; $('ch-test-result').textContent = '';
@@ -2470,6 +2647,14 @@ window.editChannel = async function (id) {
 };
 
 window.toggleChannel = async function (id) { await api('/admin/api/channels', { action: 'toggle', id }); await load(); };
+window.syncChannelBilling = async function (id) {
+  const { status, data } = await api('/admin/api/channels', { action: 'syncBilling', id });
+  if (status !== 200) return toast(data.error || '同步失败', false);
+  const billing = data.billing || {};
+  if (billing.ok) toast(billing.reliable ? '已读取上游余额' : '同步完成：' + (billing.error || '上游未返回可信余额'), !!billing.reliable);
+  else toast('上游余额探测失败：' + (billing.error || '未知错误'), false);
+  await load();
+};
 window.delChannel = async function (id) {
   if (!confirm('确定删除该渠道？相关秘钥的渠道限制也会同步移除。')) return;
   await api('/admin/api/channels', { action: 'delete', id }); await load();
@@ -2481,6 +2666,25 @@ $('btn-toggle-ch-apikey').onclick = () => {
   const show = input.type === 'password';
   input.type = show ? 'text' : 'password';
   $('btn-toggle-ch-apikey').textContent = show ? '隐藏' : '显示';
+};
+$('btn-sync-channel-balance').onclick = async () => {
+  if (!S.editChannelId) return toast('请先保存渠道后再同步上游余额', false);
+  const btn = $('btn-sync-channel-balance');
+  if (btn.disabled) return;
+  btn.disabled = true;
+  try {
+    const { status, data } = await api('/admin/api/channels', { action: 'syncBilling', id: S.editChannelId });
+    if (status !== 200) return toast(data.error || '同步失败', false);
+    const billing = data.billing || {};
+    const channel = (S.data.channels || []).find((x) => x.id === S.editChannelId);
+    if (channel) channel.billing = billing;
+    $('ch-billing-info').textContent = channel ? billingSummary(channel) : '同步完成';
+    if (billing.ok) toast(billing.reliable ? '已读取上游余额' : '同步完成：' + (billing.error || '上游未返回可信余额'), !!billing.reliable);
+    else toast('上游余额探测失败：' + (billing.error || '未知错误'), false);
+    renderChannels();
+  } finally {
+    btn.disabled = false;
+  }
 };
 $('btn-test-channel').onclick = () => testChannel(null);
 $('btn-save-channel').onclick = async () => {
@@ -2613,7 +2817,7 @@ function renderUsageAnalysis() {
       <td><span class="ov-dot" style="background:${CHART_COLORS[i % CHART_COLORS.length]}"></span>${esc(r.key)}</td>
       <td class="mono">${nf(r.requests)} <span class="ov-pct" style="color:#20a464">(${ovPct(r.requests, totalReq)})</span></td>
       <td class="mono">${tk(r.tokens)} <span class="ov-pct" style="color:#2f6bff">(${ovPct(r.tokens, totalTok)})</span></td>
-      <td class="mono">${nf(r.cost)} 额度</td>
+      <td class="mono">${yuan(r.cost)}<br><span class="muted" style="font-size:11px">${nf(r.cost)} 额度</span></td>
       <td class="mono">${ovAvgLatency(r)}ms</td>
     </tr>`).join('') + '</tbody></table>';
 }
@@ -2636,17 +2840,18 @@ window.openLogDrawer = function (i) {
   const l = S.logView && S.logView[i];
   if (!l) return;
   const kv = (k, v) => `<tr><td style="color:var(--muted);white-space:nowrap">${k}</td><td class="mono" style="word-break:break-all">${v}</td></tr>`;
+  const channelLabel = isAdminAccount() ? '渠道' : '资源';
   $('log-tab-info').innerHTML = `<table><tbody>` +
     kv('时间', fmtTime(l.time)) +
     kv('秘钥', esc(l.tokenName || '-')) +
     kv('模型', esc(l.model || '-') + (l.policy ? '（策略 policy/' + esc(l.policy) + '）' : '')) +
-    (isAdminAccount() ? kv('渠道', esc(l.channelName || '-')) : '') +
+    kv(channelLabel, esc(l.channelName || '-')) +
     kv('状态', (l.ok ? '✓ ' + l.status : '✗ ' + (l.status || 'ERR'))) +
     kv('总耗时', (l.latencyMs || 0) + ' ms') +
     kv('TTFT 首字节', (l.ttftMs === null || l.ttftMs === undefined ? '-' : l.ttftMs + ' ms')) +
     kv('输入 Token', nf(l.promptTokens || 0)) +
     kv('输出 Token', nf(l.completionTokens || 0)) +
-    kv('费用', nf(l.cost || 0) + ' 额度') +
+    kv('费用', `${yuan(l.cost || 0)}（${nf(l.cost || 0)} 额度）`) +
     kv('finish_reason', esc(l.finishReason || '-')) +
     kv('尝试次数', String(l.attempts || 1)) +
     kv('流式', l.stream ? '是' : '否') +
@@ -2662,20 +2867,29 @@ window.openLogDrawer = function (i) {
 function renderUsers() {
   const d = S.data;
   if (!d.users) return;
-  const rows = d.users.map((u) => `<tr>
+  const rows = d.users.map((u) => {
+    const allowedResources = Array.isArray(u.allowedChannelIds) ? u.allowedChannelIds : [];
+    const allowedModels = Array.isArray(u.allowedModels) ? u.allowedModels : [];
+    const accessText = u.role === 'admin'
+      ? '全部'
+      : `资源：${allowedResources.length ? allowedResources.length + ' 项' : '全部'} / 模型：${allowedModels.length ? allowedModels.length + ' 项' : '全部'}`;
+    return `<tr>
     <td><b>${esc(u.username)}</b>${u.username === (d.me && d.me.username) ? ' <span class="chip">当前</span>' : ''}</td>
     <td>${u.role === 'admin' ? '<span class="badge ok">管理员</span>' : '<span class="badge warn">用户</span>'}</td>
     <td class="mono">${nf(u.quota)} 额度</td>
     <td class="mono">${u.tokenCount}</td>
+    <td>${accessText}</td>
     <td>${u.disabled ? '<span class="badge err">已停用</span>' : '<span class="badge ok">正常</span>'}</td>
     <td style="white-space:nowrap">
       <button class="btn small" onclick="userSetQuota('${u.id}')">设额度</button>
+      ${u.role !== 'admin' ? `<button class="btn small" onclick="editUserAccess('${u.id}')">授权</button>` : ''}
       <button class="btn small" onclick="userResetPwd('${u.id}')">重置密码</button>
       ${u.username !== 'admin' ? `<button class="btn small" onclick="userToggle('${u.id}')">${u.disabled ? '启用' : '停用'}</button>
       <button class="btn small danger" onclick="userDelete('${u.id}')">删除</button>` : ''}
     </td>
-  </tr>`).join('');
-  $('user-table').innerHTML = `<table><thead><tr><th>用户名</th><th>角色</th><th>额度</th><th>秘钥数</th><th>状态</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table>`;
+  </tr>`;
+  }).join('');
+  $('user-table').innerHTML = `<table><thead><tr><th>用户名</th><th>角色</th><th>额度</th><th>秘钥数</th><th>授权范围</th><th>状态</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
 $('btn-create-user').onclick = async () => {
@@ -2721,6 +2935,34 @@ window.userDelete = async function (id) {
   if (!confirm(`确定删除用户「${u.username}」？其名下所有秘钥将一并删除。`)) return;
   await api('/admin/api/users', { action: 'delete', id });
   await load();
+};
+
+window.editUserAccess = function (id) {
+  const u = S.data.users.find((x) => x.id === id);
+  if (!u) return;
+  S.editUserId = id;
+  $('user-access-title').textContent = '用户授权：' + u.username;
+  const channels = S.data.channels || [];
+  const allowedChannels = new Set(u.allowedChannelIds || []);
+  $('ua-channels').innerHTML = channels.map((c) =>
+    `<label style="display:flex;align-items:center;gap:8px;margin:6px 0;font-weight:400;color:var(--text)"><input type="checkbox" value="${esc(c.id)}" ${allowedChannels.has(c.id) ? 'checked' : ''} style="width:auto" /> <span>${esc(c.name)}${c.enabled ? '' : ' <span class="muted">（停用）</span>'}</span></label>`).join('')
+    || '<span class="muted">暂无资源</span>';
+  const allowedModelSet = new Set(u.allowedModels || []);
+  const models = [...new Set(channels.flatMap((c) => c.models || []))].sort();
+  $('ua-models').innerHTML = models.map((m) =>
+    `<label style="display:flex;align-items:center;gap:8px;margin:6px 0;font-weight:400;color:var(--text)"><input type="checkbox" value="${esc(m)}" ${allowedModelSet.has(m) ? 'checked' : ''} style="width:auto" /> <span class="mono" style="font-size:12px">${esc(m)}</span></label>`).join('')
+    || '<span class="muted">暂无模型</span>';
+  $('ua-note').textContent = '不勾选任何资源 = 允许全部资源；不勾选任何模型 = 允许全部模型。';
+  openModal('modal-user-access');
+};
+
+$('btn-save-user-access').onclick = async () => {
+  if (!S.editUserId) return;
+  const allowedChannelIds = [...document.querySelectorAll('#ua-channels input:checked')].map((i) => i.value);
+  const allowedModels = [...document.querySelectorAll('#ua-models input:checked')].map((i) => i.value);
+  const { status, data } = await api('/admin/api/users', { action: 'setAccess', id: S.editUserId, allowedChannelIds, allowedModels });
+  if (status === 200) { toast('授权已保存'); closeModal('modal-user-access'); await load(); }
+  else toast(data.error || '保存失败', false);
 };
 
 /* ---------------- 邀请码（管理员） ---------------- */

@@ -27,6 +27,7 @@ import { maskPii } from './lib/mask.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const MAX_ATTEMPTS = 3; // 同一请求最多尝试几个渠道
 const TOKENS_PER_QUOTA = 100; // 计费口径：1 额度 = 100 tokens（学习演示用）
+const YUAN_PER_QUOTA = 0.01; // 展示口径：1 额度 = 0.01 元（用户充值 1 元 = 100 额度）
 
 // ---------------------------------------------------------------------------
 // 工具函数
@@ -80,14 +81,6 @@ function catalogVendor(model) {
   return catalogVendorCache.get(model) || '未分类';
 }
 
-// 去掉日志中的上游渠道字段（普通用户不可见）
-function withoutChannelFields(logs) {
-  return logs.map((log) => {
-    const { channelId, channelName, ...rest } = log;
-    return rest;
-  });
-}
-
 function setCors(res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
@@ -115,7 +108,8 @@ export function createGateway(options = {}) {
   data.redemptions ||= [];
   data.quotaLogs ||= [];
   data.policies ||= {}; // { [name]: { type, steps: [{model, weight}] } } 命名路由策略
-  data.invites ||= []; // 邀请码：{ id, code, used, usedBy, usedAt, createdAt }
+  data.invites ||= []; // 邀请码：{ id, code, used, usedById, usedBy, usedAt, createdAt }
+  data.rechargeRequests ||= []; // 用户充值申请：{ id, userId, amountYuan, quota, note, status, ... }
   data.settings ||= {};
   if (typeof data.settings.initialQuota !== 'number') data.settings.initialQuota = 1000; // 新用户初始额度
 
@@ -146,6 +140,20 @@ export function createGateway(options = {}) {
     }
     if (typeof u.quota !== 'number') u.quota = data.settings.initialQuota;
     if (!u.role) u.role = 'user';
+    if (!Array.isArray(u.allowedChannelIds)) u.allowedChannelIds = []; // 空数组 = 全部资源
+    if (!Array.isArray(u.allowedModels)) u.allowedModels = []; // 空数组 = 全部模型
+  });
+  // 邀请码关联到注册用户 id；清理已删除用户的邀请码使用记录（兼容旧的仅 usedBy 数据）
+  const userIdByName = new Map(data.users.map((u) => [u.username, u.id]));
+  data.invites.forEach((iv) => {
+    if (iv.usedById === undefined) iv.usedById = null;
+    if (iv.used && iv.usedBy && !iv.usedById) iv.usedById = userIdByName.get(iv.usedBy) || null;
+  });
+  data.invites = data.invites.filter((iv) => {
+    if (!iv.used) return true;
+    if (iv.usedById) return data.users.some((u) => u.id === iv.usedById);
+    if (iv.usedBy) return false; // 旧记录找不到对应用户：视为已删除用户
+    return true;
   });
   // 显式提供的 ADMIN_PASSWORD 重置 admin 用户密码
   if (explicitAdminPassword) {
@@ -166,6 +174,10 @@ export function createGateway(options = {}) {
   // 渠道所属平台预设 id（用于控制台「资源管理」的平台筛选；历史数据默认为未分组）
   data.channels.forEach((c) => {
     if (c.provider === undefined) c.provider = '';
+    if (c.upstreamBalance === undefined) c.upstreamBalance = null; // 手动校准的上游账户余额
+    if (!c.upstreamCurrency) c.upstreamCurrency = 'USD';
+    if (c.upstreamBalanceUpdatedAt === undefined) c.upstreamBalanceUpdatedAt = null;
+    if (c.billing === undefined) c.billing = null; // 最近一次自动探测结果
   });
 
   // 页面与静态资源按需读取：改完前端文件刷新即可生效，无需重启
@@ -209,12 +221,64 @@ export function createGateway(options = {}) {
     };
   }
 
-  // 已启用渠道的模型价格清单（只暴露模型与厂商，不暴露渠道）
-  function listEnabledModels() {
+  // ---- 用户级资源/模型授权 ----
+  // 空数组表示不限制；管理员不受用户级授权限制
+  function userAllowedChannel(owner, channel) {
+    if (!owner || owner.role === 'admin') return true;
+    const ids = Array.isArray(owner.allowedChannelIds) ? owner.allowedChannelIds : [];
+    return ids.length === 0 || ids.includes(channel.id);
+  }
+  function userAllowedModel(owner, model) {
+    if (!owner || owner.role === 'admin') return true;
+    const names = Array.isArray(owner.allowedModels) ? owner.allowedModels : [];
+    return names.length === 0 || names.includes(model);
+  }
+  // 普通用户可见的已授权资源（不含 Base URL / API Key / 上游余额）
+  function authorizedResourcesFor(owner) {
+    const restrict = !!owner && owner.role !== 'admin';
+    return data.channels
+      .filter((c) => c.enabled && (!restrict || userAllowedChannel(owner, c)))
+      .map((c) => ({
+        id: c.id,
+        name: c.name,
+        models: (c.models || []).filter((m) => !restrict || userAllowedModel(owner, m)),
+      }))
+      .filter((r) => r.models.length > 0);
+  }
+  // 校验普通用户创建/编辑秘钥时选择的资源与模型是否在管理员授权范围内
+  function validateTokenAccess(owner, channelIds, models) {
+    if (!owner || owner.role === 'admin') return null;
+    const allowedChannelIds = Array.isArray(owner.allowedChannelIds) ? owner.allowedChannelIds : [];
+    if (channelIds.length && channelIds.some((id) => !data.channels.some((c) => c.id === id))) return '包含不存在的资源';
+    if (channelIds.length && allowedChannelIds.length) {
+      const badChannel = channelIds.find((id) => !allowedChannelIds.includes(id));
+      if (badChannel) return '包含未授权的资源';
+    }
+    const allowedModels = Array.isArray(owner.allowedModels) ? owner.allowedModels : [];
+    if (Array.isArray(models) && models.length && allowedModels.length) {
+      const badModel = models.find((m) => !m.startsWith('policy/') && !allowedModels.includes(m));
+      if (badModel) return `模型「${badModel}」未授权给当前账户`;
+    }
+    return null;
+  }
+  function visiblePoliciesFor(owner) {
+    if (!owner || owner.role === 'admin') return data.policies || {};
+    const out = {};
+    for (const [name, policy] of Object.entries(data.policies || {})) {
+      if ((policy.steps || []).every((step) => userAllowedModel(owner, step.model))) out[name] = policy;
+    }
+    return out;
+  }
+
+  // 已启用渠道的模型价格清单；传入用户时只返回该用户被授权的模型
+  function listEnabledModels(owner = null) {
     const byModel = new Map();
+    const restrict = !!owner && owner.role !== 'admin';
     for (const channel of data.channels) {
       if (!channel.enabled) continue;
+      if (restrict && !userAllowedChannel(owner, channel)) continue;
       for (const model of channel.models || []) {
+        if (restrict && !userAllowedModel(owner, model)) continue;
         if (byModel.has(model)) continue;
         const pr = getPricing(model);
         byModel.set(model, {
@@ -227,6 +291,58 @@ export function createGateway(options = {}) {
       }
     }
     return [...byModel.values()].sort((a, b) => a.model.localeCompare(b.model));
+  }
+
+  // 自动探测上游账户金额：兼容标准 OpenAI billing 接口，探测失败时由管理员手动校准
+  async function probeUpstreamBilling(channel) {
+    const checkedAt = new Date().toISOString();
+    const result = { checkedAt, ok: false, currency: 'USD', limit: null, usage: null, remaining: null, reliable: false, error: null };
+    if (!channel || !channel.baseUrl || !channel.apiKey) {
+      result.error = '缺少 Base URL 或 API Key';
+      return result;
+    }
+    let origin;
+    try { origin = new URL(channel.baseUrl).origin; } catch {
+      result.error = 'Base URL 无效';
+      return result;
+    }
+    const headers = buildHeaders(channel, {});
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    const startDate = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-01`;
+    const endDate = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+    const fetchJson = async (url) => {
+      const r = await fetch(url, { headers, signal: AbortSignal.timeout(12000) });
+      const text = await r.text();
+      let parsed = null;
+      try { parsed = JSON.parse(text); } catch { /* 非 JSON */ }
+      if (!r.ok) {
+        const message = parsed && parsed.error && parsed.error.message ? String(parsed.error.message).slice(0, 140) : '';
+        throw new Error(`HTTP ${r.status}${message ? ': ' + message : ''}`);
+      }
+      if (!parsed) throw new Error('上游返回不是 JSON');
+      return parsed;
+    };
+    try {
+      const [sub, usage] = await Promise.all([
+        fetchJson(`${origin}/v1/dashboard/billing/subscription`),
+        fetchJson(`${origin}/v1/dashboard/billing/usage?start_date=${startDate}&end_date=${endDate}`),
+      ]);
+      const limit = Number(sub.hard_limit_usd ?? sub.soft_limit_usd ?? sub.system_hard_limit_usd);
+      const used = Number(usage.total_usage);
+      result.ok = true;
+      if (Number.isFinite(limit)) result.limit = limit;
+      if (Number.isFinite(used)) result.usage = used;
+      if (Number.isFinite(limit) && Number.isFinite(used)) {
+        result.remaining = Math.round((limit - used) * 1e6) / 1e6;
+        // 部分中转站用超大数值占位，这种额度不能当作真实余额
+        result.reliable = limit > 0 && limit < 1e7;
+      }
+      if (!result.reliable) result.error = '上游未返回可信余额，请手动校准';
+    } catch (err) {
+      result.error = String(err && err.message ? err.message : err).slice(0, 220);
+    }
+    return result;
   }
 
   function calcCost(model, promptTokens, completionTokens) {
@@ -419,11 +535,14 @@ export function createGateway(options = {}) {
   // 每模型轮询游标（内存态，重启归零）
   const rrCursor = new Map();
   function pickChannelCandidates(token, model) {
+    const owner = data.users.find((u) => u.id === token.userId);
     const list = data.channels.filter(
       (c) =>
         c.enabled &&
         c.models.includes(model) &&
-        (token.channelIds.length === 0 || token.channelIds.includes(c.id))
+        (token.channelIds.length === 0 || token.channelIds.includes(c.id)) &&
+        userAllowedChannel(owner, c) &&
+        userAllowedModel(owner, model)
     );
     const idx = rrCursor.get(model) || 0;
     rrCursor.set(model, idx + 1);
@@ -633,6 +752,13 @@ export function createGateway(options = {}) {
     // 路由策略：步骤 = 有序/加权模型列表
     const policy = plan.policy;
     let steps = policy.steps.slice();
+    const owner = data.users.find((u) => u.id === token.userId);
+    if (owner && owner.role !== 'admin') {
+      steps = steps.filter((step) => userAllowedModel(owner, step.model));
+      if (!steps.length) {
+        return json(res, 403, openaiError(403, `当前账户未被授权访问路由策略「${plan.name}」中的任何模型`, 'permission_error', 'model_not_allowed'));
+      }
+    }
     if (policy.type === 'weighted') {
       const total = steps.reduce((s, x) => s + (x.weight || 1), 0);
       let r = Math.random() * total;
@@ -792,6 +918,7 @@ export function createGateway(options = {}) {
         passwordHash: hashPassword(password),
         role: 'user', quota: data.settings.initialQuota,
         disabled: false, createdAt: new Date().toISOString(),
+        allowedChannelIds: [], allowedModels: [],
       };
       store.mutate((d) => {
         d.users.push(item);
@@ -799,6 +926,7 @@ export function createGateway(options = {}) {
         iv.used = true;
         iv.usedAt = new Date().toISOString();
         iv.usedBy = username;
+        iv.usedById = item.id;
       });
       makeSession(res, item);
       return json(res, 200, { ok: true, username: item.username, role: item.role, quota: item.quota });
@@ -811,14 +939,20 @@ export function createGateway(options = {}) {
     if (req.method === 'GET' && p === '/v1/models') {
       const token = getTokenFromRequest(req);
       if (!token) return json(res, 401, openaiError(401, '无效或已过期的 API Key', 'invalid_request_error', 'invalid_api_key'));
+      const owner = data.users.find((u) => u.id === token.userId);
       const models = new Set();
       for (const c of data.channels) {
         if (!c.enabled) continue;
         if (token.channelIds.length && !token.channelIds.includes(c.id)) continue;
-        c.models.forEach((m) => models.add(m));
+        if (!userAllowedChannel(owner, c)) continue;
+        c.models.forEach((m) => {
+          if (!userAllowedModel(owner, m)) return;
+          if (Array.isArray(token.models) && token.models.length && !token.models.includes(m)) return;
+          models.add(m);
+        });
       }
       // 路由策略以 policy/<name> 形式暴露为可调用模型名
-      for (const name of Object.keys(data.policies)) models.add('policy/' + name);
+      for (const name of Object.keys(visiblePoliciesFor(owner))) models.add('policy/' + name);
       const list = [...models].sort().map((id) => ({ id, object: 'model', created: 0, owned_by: 'ai-gateway' }));
       return json(res, 200, { object: 'list', data: list });
     }
@@ -840,6 +974,11 @@ export function createGateway(options = {}) {
       // 秘钥模型白名单（借鉴 RelaySwitch「每密钥模型白名单」；空=全部模型可用）
       if (Array.isArray(token.models) && token.models.length && !model.startsWith('policy/') && !token.models.includes(model)) {
         return json(res, 403, openaiError(403, `当前秘钥未授权访问模型「${model}」，请调整秘钥的模型白名单`, 'permission_error', 'model_not_allowed'));
+      }
+      const owner = data.users.find((u) => u.id === token.userId);
+      // 用户级模型授权（管理员不受限制）
+      if (owner && !model.startsWith('policy/') && !userAllowedModel(owner, model)) {
+        return json(res, 403, openaiError(403, `当前账户未被授权访问模型「${model}」`, 'permission_error', 'model_not_allowed'));
       }
 
       // 秘钥级限额/过期检查（结构化错误，附 limit_source 与充值引导）
@@ -892,7 +1031,6 @@ export function createGateway(options = {}) {
       }
 
       // 用户额度预检：按秘钥所属用户的额度池判断，不足直接拒绝
-      const owner = data.users.find((u) => u.id === token.userId);
       if (!owner || owner.quota <= 0) {
         return json(res, 402, {
           error: {
@@ -951,13 +1089,12 @@ export function createGateway(options = {}) {
       const requested = new URL(req.url, 'http://127.0.0.1').searchParams.get('range');
       const range = ['7d', '30d', 'month'].includes(requested) ? requested : '7d';
       const logs = scopeLogs();
-      return json(res, 200, buildAnalytics(isAdminUser ? logs : withoutChannelFields(logs), range));
+      return json(res, 200, buildAnalytics(logs, range));
     }
 
     if (p === '/admin/api/overview' && req.method === 'GET') {
       const tokens = scopeTokens();
       const logs = scopeLogs();
-      const visibleLogs = isAdminUser ? logs : withoutChannelFields(logs);
       const tokenStats = tokens.map((t) => {
         let requests = 0, tokensUsed = 0, quotaUsed = 0;
         for (const l of logs) {
@@ -981,24 +1118,34 @@ export function createGateway(options = {}) {
         if (l.time.slice(0, 10) === todayKey) userQuotaUsedToday += l.cost || 0;
       }
       return json(res, 200, {
-        me: { id: user.id, username: user.username, role: user.role, quota: user.quota, disabled: user.disabled, createdAt: user.createdAt },
+        me: {
+          id: user.id, username: user.username, role: user.role, quota: user.quota, disabled: user.disabled, createdAt: user.createdAt,
+          allowedChannelIds: user.allowedChannelIds || [], allowedModels: user.allowedModels || [],
+        },
         channels: isAdminUser ? data.channels.map((c) => ({ ...c, apiKey: JsonStore.maskSecret(c.apiKey) })) : undefined,
-        models: listEnabledModels(),
-        tokens: tokens.map((t) => ({ ...t, key: JsonStore.maskSecret(t.key), channelIds: isAdminUser ? t.channelIds : [] })),
-        logs: visibleLogs.slice(0, 200),
+        resources: isAdminUser ? undefined : authorizedResourcesFor(user),
+        models: listEnabledModels(user),
+        tokens: tokens.map((t) => ({ ...t, key: JsonStore.maskSecret(t.key) })),
+        logs: logs.slice(0, 200),
         counters: isAdminUser ? data.counters : null,
         presets: PROVIDER_PRESETS,
         siteName: data.meta.siteName,
         quota: user.quota,
         quotaUsedToday: isAdminUser ? data.counters.quotaUsed || 0 : userQuotaUsedToday,
+        yuanPerQuota: YUAN_PER_QUOTA,
         pricing: data.pricing,
         defaultPricing: DEFAULT_PRICING,
         redemptions: isAdminUser ? data.redemptions : [],
         quotaLogs: (isAdminUser ? data.quotaLogs : data.quotaLogs.filter((l) => l.userId === user.id)).slice(0, 100),
-        dailyStats: buildDailyStats(isAdminUser ? data.logs : visibleLogs),
+        dailyStats: buildDailyStats(logs),
         tokenStats,
-        policies: data.policies,
-        users: isAdminUser ? data.users.map((u) => ({ id: u.id, username: u.username, role: u.role, quota: u.quota, disabled: u.disabled, createdAt: u.createdAt, tokenCount: data.tokens.filter((t) => t.userId === u.id).length })) : null,
+        policies: visiblePoliciesFor(user),
+        users: isAdminUser ? data.users.map((u) => ({
+          id: u.id, username: u.username, role: u.role, quota: u.quota, disabled: u.disabled, createdAt: u.createdAt,
+          tokenCount: data.tokens.filter((t) => t.userId === u.id).length,
+          allowedChannelIds: u.allowedChannelIds || [], allowedModels: u.allowedModels || [],
+        })) : null,
+        rechargeRequests: (isAdminUser ? data.rechargeRequests : data.rechargeRequests.filter((r) => r.userId === user.id)).slice(0, 200),
         invites: isAdminUser ? data.invites : null,
         settings: isAdminUser ? data.settings : null,
       });
@@ -1020,12 +1167,34 @@ export function createGateway(options = {}) {
         if (!body.apiKey && body.type !== 'ollama' && !keepKey) {
           return json(res, 400, { error: '需要填写 API Key（Ollama 类型除外）' });
         }
+        let upstreamBalance = existing ? (existing.upstreamBalance ?? null) : null;
+        if (body.upstreamBalance !== undefined) {
+          if (body.upstreamBalance === '' || body.upstreamBalance === null) upstreamBalance = null;
+          else {
+            const parsedBalance = Number(body.upstreamBalance);
+            if (!Number.isFinite(parsedBalance)) return json(res, 400, { error: '上游账户余额必须是数字' });
+            upstreamBalance = parsedBalance;
+          }
+        }
+        let upstreamCurrency = existing ? (existing.upstreamCurrency || 'USD') : 'USD';
+        if (body.upstreamCurrency !== undefined) {
+          const parsedCurrency = String(body.upstreamCurrency || 'USD').trim().toUpperCase().slice(0, 10);
+          if (!/^[A-Z]{2,10}$/.test(parsedCurrency)) return json(res, 400, { error: '余额币种格式不正确' });
+          upstreamCurrency = parsedCurrency;
+        }
+        const balanceChanged = body.upstreamBalance !== undefined &&
+          upstreamBalance !== (existing ? (existing.upstreamBalance ?? null) : null);
+        const upstreamBalanceUpdatedAt = upstreamBalance == null
+          ? null
+          : (balanceChanged ? new Date().toISOString() : (existing ? existing.upstreamBalanceUpdatedAt || null : new Date().toISOString()));
         const item = {
           id, name: body.name, type: body.type || 'openai',
           provider: body.provider !== undefined ? String(body.provider || '').slice(0, 40) : (existing ? existing.provider || '' : ''),
           baseUrl: body.baseUrl.replace(/\/+$/, ''),
           apiKey: keepKey ? existing.apiKey : body.apiKey || '', models, enabled: body.enabled !== false,
           createdAt: existing ? existing.createdAt : Date.now(), note: body.note || '',
+          upstreamBalance, upstreamCurrency, upstreamBalanceUpdatedAt,
+          billing: existing ? (existing.billing || null) : null,
         };
         store.mutate((d) => {
           if (existing) Object.assign(existing, item);
@@ -1050,6 +1219,28 @@ export function createGateway(options = {}) {
         });
         return json(res, 200, { ok: true, enabled: ch.enabled });
       }
+      if (action === 'syncBilling') {
+        if (body.id) {
+          const ch = data.channels.find((c) => c.id === body.id);
+          if (!ch) return json(res, 404, { error: '渠道不存在' });
+          const billing = await probeUpstreamBilling(ch);
+          store.mutate((d) => {
+            const target = d.channels.find((c) => c.id === body.id);
+            if (target) target.billing = billing;
+          });
+          return json(res, 200, { ok: billing.ok, billing });
+        }
+        const results = [];
+        for (const ch of data.channels) {
+          const billing = await probeUpstreamBilling(ch);
+          store.mutate((d) => {
+            const target = d.channels.find((c) => c.id === ch.id);
+            if (target) target.billing = billing;
+          });
+          results.push({ id: ch.id, name: ch.name, billing });
+        }
+        return json(res, 200, { ok: true, results });
+      }
       return json(res, 400, { error: '未知 action' });
     }
 
@@ -1072,12 +1263,20 @@ export function createGateway(options = {}) {
           const t = new Date(body.expiresAt).getTime();
           if (Number.isFinite(t)) expiresAt = new Date(t).toISOString();
         }
+        const channelIds = Array.isArray(body.channelIds)
+          ? [...new Set(body.channelIds.map((id) => String(id)).filter(Boolean))]
+          : [];
+        const models = Array.isArray(body.models)
+          ? [...new Set(body.models.map((m) => String(m).trim()).filter(Boolean))]
+          : null;
+        const accessError = validateTokenAccess(user, channelIds, models);
+        if (accessError) return json(res, 403, { error: accessError });
         const item = {
           id: JsonStore.genId('tk'), name: body.name,
           key: JsonStore.genTokenKey(), enabled: true,
           userId: user.id, // 秘钥归属当前登录用户
-          channelIds: Array.isArray(body.channelIds) ? body.channelIds : [],
-          models: Array.isArray(body.models) ? [...new Set(body.models.map((m) => String(m).trim()).filter(Boolean))] : null,
+          channelIds,
+          models,
           createdAt: Date.now(), note: body.note || '',
           quotaLimit, resetPeriod, expiresAt, usage: null,
           rpmLimit, tpmLimit,
@@ -1104,6 +1303,14 @@ export function createGateway(options = {}) {
       if (action === 'update') {
         const tk = data.tokens.find((t) => t.id === body.id && t.userId === user.id);
         if (!tk) return json(res, 404, { error: '秘钥不存在或无权操作' });
+        let nextModels = tk.models;
+        if (body.models !== undefined) {
+          nextModels = body.models === null || body.models === ''
+            ? null
+            : [...new Set((body.models || []).map((m) => String(m).trim()).filter(Boolean))];
+          const accessError = validateTokenAccess(user, tk.channelIds, nextModels);
+          if (accessError) return json(res, 403, { error: accessError });
+        }
         store.mutate(() => {
           if (body.name) tk.name = String(body.name).slice(0, 60);
           tk.note = body.note !== undefined ? String(body.note || '').slice(0, 200) : tk.note;
@@ -1128,7 +1335,7 @@ export function createGateway(options = {}) {
             tk.tpmLimit = body.tpmLimit === '' || body.tpmLimit === null ? null : Math.max(1, Math.round(Number(body.tpmLimit) || 0));
           }
           if (body.models !== undefined) {
-            tk.models = body.models === null || body.models === '' ? null : [...new Set((body.models || []).map((m) => String(m).trim()).filter(Boolean))];
+            tk.models = nextModels;
           }
         });
         return json(res, 200, { ok: true });
@@ -1234,6 +1441,75 @@ export function createGateway(options = {}) {
           u.quota = amount;
         });
         return json(res, 200, { ok: true, userQuota: target.quota });
+      }
+      return json(res, 400, { error: '未知 action' });
+    }
+
+    if (p === '/admin/api/recharge-requests' && req.method === 'POST') {
+      const body = await readJson();
+      if (!body) return json(res, 400, { error: '非法 JSON' });
+      const action = body.action || 'create';
+      if (action === 'create') {
+        const amountYuan = Number(body.amountYuan);
+        if (!Number.isFinite(amountYuan) || amountYuan <= 0) return json(res, 400, { error: '请输入有效的充值金额（元）' });
+        if (amountYuan > 1000000) return json(res, 400, { error: '单次充值金额过大' });
+        const quota = Math.round(amountYuan / YUAN_PER_QUOTA);
+        if (quota < 1) return json(res, 400, { error: '充值金额过小' });
+        const item = {
+          id: JsonStore.genId('rq'), userId: user.id, username: user.username,
+          amountYuan: Math.round(amountYuan * 100) / 100, quota,
+          note: String(body.note || '').slice(0, 200),
+          status: 'pending', createdAt: new Date().toISOString(),
+          reviewedAt: null, reviewedBy: null, reviewNote: '',
+        };
+        store.mutate((d) => { d.rechargeRequests.unshift(item); });
+        return json(res, 200, { ok: true, request: item });
+      }
+      const request = data.rechargeRequests.find((r) => r.id === body.id);
+      if (!request) return json(res, 404, { error: '充值申请不存在' });
+      if (action === 'cancel') {
+        if (request.userId !== user.id) return json(res, 403, { error: '无权操作该充值申请' });
+        if (request.status !== 'pending') return json(res, 400, { error: '该申请已处理，无法取消' });
+        store.mutate((d) => {
+          const r = d.rechargeRequests.find((x) => x.id === request.id);
+          if (r) { r.status = 'cancelled'; r.reviewedAt = new Date().toISOString(); r.reviewedBy = user.username; }
+        });
+        return json(res, 200, { ok: true });
+      }
+      if (!needAdmin()) return;
+      if (request.status !== 'pending') return json(res, 400, { error: '该申请已处理' });
+      if (action === 'approve') {
+        const target = data.users.find((u) => u.id === request.userId);
+        if (!target) return json(res, 404, { error: '目标用户不存在' });
+        store.mutate((d) => {
+          const u = d.users.find((x) => x.id === request.userId);
+          if (u) u.quota += request.quota;
+          const r = d.rechargeRequests.find((x) => x.id === request.id);
+          if (r) {
+            r.status = 'approved';
+            r.reviewedAt = new Date().toISOString();
+            r.reviewedBy = user.username;
+            r.reviewNote = String(body.note || '').slice(0, 200);
+          }
+          d.quotaLogs.unshift({
+            time: new Date().toISOString(), type: '充值申请到账', amount: request.quota,
+            note: request.note || '', userId: request.userId, targetUser: target.username, code: '',
+          });
+          if (d.quotaLogs.length > 200) d.quotaLogs.length = 200;
+        });
+        return json(res, 200, { ok: true, request, userQuota: target.quota });
+      }
+      if (action === 'reject') {
+        store.mutate((d) => {
+          const r = d.rechargeRequests.find((x) => x.id === request.id);
+          if (r) {
+            r.status = 'rejected';
+            r.reviewedAt = new Date().toISOString();
+            r.reviewedBy = user.username;
+            r.reviewNote = String(body.note || '').slice(0, 200);
+          }
+        });
+        return json(res, 200, { ok: true, request });
       }
       return json(res, 400, { error: '未知 action' });
     }
@@ -1367,7 +1643,7 @@ export function createGateway(options = {}) {
 
     if (p === '/admin/api/stats' && req.method === 'GET') {
       const logs = scopeLogs();
-      return json(res, 200, buildUsageStats(isAdminUser ? logs : withoutChannelFields(logs)));
+      return json(res, 200, buildUsageStats(logs));
     }
 
     if (p === '/admin/api/export-logs' && req.method === 'GET') {
@@ -1382,8 +1658,7 @@ export function createGateway(options = {}) {
         return u ? u.username : '';
       };
       const scoped = scopeLogs();
-      const exportLogs = isAdminUser ? scoped : withoutChannelFields(scoped);
-      const rows = exportLogs.map((l) => [
+      const rows = scoped.map((l) => [
         l.time, l.tokenName, userName(l), l.model, l.channelName, l.ok ? l.status : 'ERR',
         l.latencyMs, l.ttftMs === null || l.ttftMs === undefined ? '' : l.ttftMs,
         l.promptTokens, l.completionTokens, l.cost, l.finishReason, l.attempts, l.policy, l.error,
@@ -1412,9 +1687,10 @@ export function createGateway(options = {}) {
           passwordHash: hashPassword(body.password),
           role: body.role === 'admin' ? 'admin' : 'user',
           quota: initialQuota, disabled: false, createdAt: new Date().toISOString(),
+          allowedChannelIds: [], allowedModels: [],
         };
         store.mutate((d) => d.users.push(item));
-        return json(res, 200, { ok: true, user: { id: item.id, username: item.username, role: item.role, quota: item.quota, disabled: false } });
+        return json(res, 200, { ok: true, user: { id: item.id, username: item.username, role: item.role, quota: item.quota, disabled: false, allowedChannelIds: [], allowedModels: [] } });
       }
       const target = data.users.find((u) => u.id === body.id);
       if (!target) return json(res, 404, { error: '用户不存在' });
@@ -1428,6 +1704,21 @@ export function createGateway(options = {}) {
         store.mutate(() => { target.quota = amount; });
         return json(res, 200, { ok: true, quota: target.quota });
       }
+      if (action === 'setAccess') {
+        const allowedChannelIds = Array.isArray(body.allowedChannelIds)
+          ? [...new Set(body.allowedChannelIds.map((id) => String(id)).filter(Boolean))]
+          : [];
+        const allowedModels = Array.isArray(body.allowedModels)
+          ? [...new Set(body.allowedModels.map((m) => String(m).trim()).filter(Boolean))]
+          : [];
+        const missingChannel = allowedChannelIds.find((id) => !data.channels.some((c) => c.id === id));
+        if (missingChannel) return json(res, 400, { error: '包含不存在的资源' });
+        store.mutate(() => {
+          target.allowedChannelIds = allowedChannelIds;
+          target.allowedModels = allowedModels;
+        });
+        return json(res, 200, { ok: true, allowedChannelIds, allowedModels });
+      }
       if (action === 'resetPassword') {
         if (!body.password || String(body.password).length < 6) return json(res, 400, { error: '密码至少 6 位' });
         store.mutate(() => { target.passwordHash = hashPassword(body.password); });
@@ -1438,6 +1729,11 @@ export function createGateway(options = {}) {
         store.mutate((d) => {
           d.users = d.users.filter((u) => u.id !== body.id);
           d.tokens = d.tokens.filter((t) => t.userId !== body.id);
+          d.rechargeRequests = (d.rechargeRequests || []).filter((r) => r.userId !== body.id);
+          d.invites = (d.invites || []).filter((iv) => !(
+            iv.usedById === body.id ||
+            (iv.usedBy === target.username && (!iv.usedById || iv.usedById === body.id))
+          ));
         });
         return json(res, 200, { ok: true });
       }
@@ -1487,7 +1783,9 @@ export function createGateway(options = {}) {
 if (process.argv[1] && import.meta.url === new URL(`file:///${process.argv[1].replace(/\\/g, '/')}`).href) {
   const port = parseInt(process.env.PORT || '3000', 10);
   const host = process.env.HOST || '127.0.0.1';
-  const { server, initialPassword, data, explicitAdminPassword } = createGateway();
+  const { server, initialPassword, data, explicitAdminPassword } = createGateway(
+    process.env.STORE ? { storePath: process.env.STORE } : {}
+  );
   server.on('error', (err) => {
     if (err.code === 'EADDRINUSE') {
       console.error(`[ai-gateway] 端口 ${port} 已被占用，请用环境变量换一个端口，例如: $env:PORT=3001; node server.js`);

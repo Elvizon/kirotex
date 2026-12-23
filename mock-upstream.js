@@ -34,6 +34,21 @@ export function createMockUpstream() {
         return;
       }
 
+      if (req.method === 'GET' && url.pathname === '/v1/dashboard/billing/subscription') {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({
+          object: 'billing_subscription', has_payment_method: true,
+          soft_limit_usd: 100, hard_limit_usd: 100, system_hard_limit_usd: 100, access_until: 0,
+        }));
+        return;
+      }
+
+      if (req.method === 'GET' && url.pathname === '/v1/dashboard/billing/usage') {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ object: 'list', total_usage: 25 }));
+        return;
+      }
+
       if (req.method === 'POST' && (url.pathname === '/v1/chat/completions' || url.pathname === '/v1/embeddings')) {
         const raw = await readBody(req);
         const body = JSON.parse(raw || '{}');

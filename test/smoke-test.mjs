@@ -98,6 +98,17 @@ async function main() {
     Array.isArray(ovCh.data.models) && ovCh.data.models.every((m) => typeof m.vendor === 'string'));
   r = await get(`${GW}/admin/api/channel-key?id=${channelId}`, admin);
   check('管理员可读取渠道完整 API Key', r.status === 200 && r.data.key === 'sk-mock-upstream');
+  r = await post(`${GW}/admin/api/channels`, admin, { action: 'syncBilling', id: channelId });
+  check('管理员可同步上游余额',
+    r.status === 200 && r.data.billing && r.data.billing.ok && r.data.billing.reliable &&
+    r.data.billing.limit === 100 && r.data.billing.usage === 25 && r.data.billing.remaining === 75);
+  r = await post(`${GW}/admin/api/channels`, admin, {
+    action: 'update', id: channelId, name: '本地Mock', type: 'openai',
+    baseUrl: `http://127.0.0.1:${mockPort}/v1`, apiKey: 'sk-mock-upstream',
+    models: ['mock-gpt-4o', 'mock-gpt-4o-mini', 'mock-fail'],
+    upstreamBalance: 123.45, upstreamCurrency: 'USD',
+  });
+  check('管理员可手动校准上游余额', r.status === 200 && r.data.channel.upstreamBalance === 123.45 && r.data.channel.upstreamCurrency === 'USD');
 
   // 6. 渠道连通性测试
   r = await post(`${GW}/admin/api/test-channel`, admin, { channelId });
@@ -169,6 +180,7 @@ async function main() {
     models: ['mock-gpt-4o-mini'],
   });
   check('添加坏渠道成功', r.status === 200);
+  const deadChannelId = r.data.channel.id;
   let worked = false;
   for (let i = 0; i < 4; i++) { // 轮询可能先命中好渠道或坏渠道，多试几次覆盖两种路径
     r = await post(`${GW}/v1/chat/completions`, auth, {
@@ -391,13 +403,41 @@ async function main() {
   });
   check('邀请码不可重复使用', reg2.status === 400);
 
+  // 邀请码记录关联注册用户，删除用户时同步清理其邀请码信息
+  r = await post(`${GW}/admin/api/invites`, admin, { action: 'generate', count: 1 });
+  const inviteForDelete = r.data.items[0];
+  const daveRes = await fetch(`${GW}/api/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: 'dave', password: 'dave-pass-123', inviteCode: inviteForDelete.code }),
+  });
+  const daveData = await daveRes.json();
+  check('新邀请码注册成功', daveRes.status === 200 && daveData.username === 'dave');
+  let ovInv = await get(`${GW}/admin/api/overview`, admin);
+  const dave = ovInv.data.users.find((u) => u.username === 'dave');
+  check('邀请码记录关联注册用户',
+    !!dave && ovInv.data.invites.some((iv) => iv.id === inviteForDelete.id && iv.usedById === dave.id));
+  r = await post(`${GW}/admin/api/users`, admin, { action: 'delete', id: dave.id });
+  check('删除用户成功', r.status === 200);
+  ovInv = await get(`${GW}/admin/api/overview`, admin);
+  check('删除用户后同步删除其邀请码记录',
+    !ovInv.data.users.some((u) => u.username === 'dave') && !ovInv.data.invites.some((iv) => iv.id === inviteForDelete.id));
+  const reuseRes = await fetch(`${GW}/api/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: 'dave2', password: 'dave-pass-123', inviteCode: inviteForDelete.code }),
+  });
+  check('已删除用户的邀请码不可复用', reuseRes.status === 400);
+
   // 32. 普通用户无权访问管理接口
   r = await post(`${GW}/admin/api/channels`, uadmin, { action: 'toggle', id: channelId });
   check('普通用户访问渠道管理被拒（403）', r.status === 403);
   r = await get(`${GW}/admin/api/overview`, uadmin);
   check('普通用户 overview 返回本人信息', r.status === 200 && r.data.me.username === 'alice' && r.data.quota === 1000 && r.data.users === null);
-  check('普通用户 overview 不返回渠道信息，模型按厂商返回',
-    !('channels' in r.data) && Array.isArray(r.data.models) && r.data.models.length >= 1 &&
+  check('普通用户 overview 返回授权资源且不下发渠道配置',
+    !('channels' in r.data) && Array.isArray(r.data.resources) && r.data.resources.length >= 1 &&
+    r.data.resources.every((x) => !('baseUrl' in x) && !('apiKey' in x)) &&
+    Array.isArray(r.data.models) && r.data.models.length >= 1 &&
     r.data.models.every((m) => !('channels' in m) && typeof m.vendor === 'string'));
   r = await get(`${GW}/admin/api/channel-key?id=${channelId}`, uadmin);
   check('普通用户无权读取渠道 API Key', r.status === 403);
@@ -413,7 +453,34 @@ async function main() {
   check('普通用户秘钥不返回渠道响应头', !r.headers.get('x-provider-served') && r.headers.get('x-gateway-attempts') === '1');
   const ovA2 = await get(`${GW}/admin/api/overview`, uadmin);
   check('扣费来自用户自己的额度池', ovA2.data.quota === ovA1.data.quota - 1);
-  check('普通用户日志不返回渠道字段', ovA2.data.logs.length >= 1 && ovA2.data.logs.every((l) => !('channelName' in l) && !('channelId' in l)));
+  check('普通用户可查看自己的资源用量', ovA2.data.logs.length >= 1 && ovA2.data.logs.every((l) => typeof l.channelName === 'string'));
+
+  // 33b. 管理员设置用户级资源/模型授权，并在路由、秘钥创建和模型列表中生效
+  r = await post(`${GW}/admin/api/users`, admin, {
+    action: 'setAccess', id: ovA2.data.me.id,
+    allowedChannelIds: [channelId], allowedModels: ['mock-gpt-4o'],
+  });
+  check('管理员可设置用户级资源与模型授权',
+    r.status === 200 && r.data.allowedChannelIds.length === 1 && r.data.allowedModels[0] === 'mock-gpt-4o');
+  r = await get(`${GW}/admin/api/overview`, uadmin);
+  check('用户只看到被授权的资源和模型',
+    r.data.resources.length === 1 && r.data.resources[0].id === channelId &&
+    r.data.resources[0].models.length === 1 && r.data.resources[0].models[0] === 'mock-gpt-4o' &&
+    r.data.models.length === 1 && r.data.models[0].model === 'mock-gpt-4o');
+  r = await post(`${GW}/admin/api/tokens`, uadmin, { action: 'add', name: '未授权资源', channelIds: [deadChannelId] });
+  check('用户不能创建使用未授权资源的秘钥', r.status === 403);
+  r = await post(`${GW}/admin/api/tokens`, uadmin, { action: 'add', name: '未授权模型', channelIds: [], models: ['mock-gpt-4o-mini'] });
+  check('用户不能创建使用未授权模型的秘钥', r.status === 403);
+  r = await post(`${GW}/admin/api/tokens`, uadmin, { action: 'add', name: '授权范围秘钥', channelIds: [], models: [] });
+  check('用户可在授权范围内创建秘钥', r.status === 200);
+  const authScoped = { Authorization: 'Bearer ' + r.data.token.key };
+  r = await get(`${GW}/v1/models`, authScoped);
+  check('/v1/models 仅返回用户被授权的模型',
+    r.status === 200 && r.data.data.some((m) => m.id === 'mock-gpt-4o') && !r.data.data.some((m) => m.id === 'mock-gpt-4o-mini'));
+  r = await post(`${GW}/v1/chat/completions`, authScoped, { model: 'mock-gpt-4o-mini', messages: [{ role: 'user', content: 'unauthorized' }] });
+  check('用户调用未授权模型返回 403', r.status === 403 && r.data.error && r.data.error.code === 'model_not_allowed');
+  r = await post(`${GW}/v1/chat/completions`, authScoped, { model: 'mock-gpt-4o', messages: [{ role: 'user', content: 'authorized' }] });
+  check('用户调用已授权模型成功', r.status === 200);
 
   // 34. RPM 限流：第二次请求触发 429
   r = await post(`${GW}/v1/chat/completions`, authAlice, { model: 'mock-gpt-4o', messages: [{ role: 'user', content: 'hi2' }] });
@@ -432,6 +499,27 @@ async function main() {
   check('用户兑换码充值成功', r.status === 200 && r.data.amount === 500);
   const ovA4 = await get(`${GW}/admin/api/overview`, uadmin);
   check('兑换只增加兑换者额度', ovA4.data.quota === ovA3.data.quota + 500);
+
+  // 36b. 用户充值申请 → 管理员审核到账
+  const beforeRecharge = (await get(`${GW}/admin/api/overview`, uadmin)).data.quota;
+  r = await post(`${GW}/admin/api/recharge-requests`, uadmin, { action: 'create', amountYuan: 10, note: '测试充值' });
+  const req1Id = r.data.request && r.data.request.id;
+  check('用户可提交充值申请', r.status === 200 && r.data.request.status === 'pending' && r.data.request.quota === 1000);
+  const ovReqUser = await get(`${GW}/admin/api/overview`, uadmin);
+  check('用户可查看自己的充值申请', ovReqUser.data.rechargeRequests.some((x) => x.id === req1Id));
+  r = await post(`${GW}/admin/api/recharge-requests`, uadmin, { action: 'approve', id: req1Id });
+  check('普通用户不能审核充值申请', r.status === 403);
+  r = await post(`${GW}/admin/api/recharge-requests`, admin, { action: 'approve', id: req1Id });
+  check('管理员确认充值申请后到账', r.status === 200 && r.data.request.status === 'approved' && r.data.userQuota === beforeRecharge + 1000);
+  const ovAfterReq = await get(`${GW}/admin/api/overview`, uadmin);
+  check('充值到账后用户额度增加', ovAfterReq.data.quota === beforeRecharge + 1000);
+  r = await post(`${GW}/admin/api/recharge-requests`, uadmin, { action: 'create', amountYuan: 5, note: '拒绝测试' });
+  const req2Id = r.data.request.id;
+  const beforeReject = (await get(`${GW}/admin/api/overview`, uadmin)).data.quota;
+  r = await post(`${GW}/admin/api/recharge-requests`, admin, { action: 'reject', id: req2Id, note: '测试拒绝' });
+  const afterReject = (await get(`${GW}/admin/api/overview`, uadmin)).data.quota;
+  check('管理员拒绝充值申请不增加额度', r.status === 200 && r.data.request.status === 'rejected' && afterReject === beforeReject);
+  check('审核结果对用户可见', (await get(`${GW}/admin/api/overview`, uadmin)).data.rechargeRequests.some((x) => x.id === req1Id && x.status === 'approved'));
 
   // 37. 管理员停用用户 → 其秘钥立即失效
   const aliceId = ovA4.data.me.id;
