@@ -6,7 +6,7 @@
 #   docker compose up -d
 #   浏览器访问 http://服务器IP:3000 （默认账号 root / 密码 123456，首次登录务必修改）
 #
-# 本项目（ai-gateway）是它的零依赖学习版，架构思想一致：渠道 → 令牌 → 统一 OpenAI 入口。
+# 本项目（ai-gateway）是它的零依赖学习版，架构思想一致：渠道 → 秘钥 → 统一 OpenAI 入口。
 services:
   new-api:
     image: calciumion/new-api:latest

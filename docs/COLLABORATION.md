@@ -82,7 +82,7 @@ git push -u origin feature/xxx
 - [ ] `node test/smoke-test.mjs` 全绿（本地/CI 二选一验证过）
 - [ ] 无密钥/密码/真实 API Key 进入提交（`git diff` 里搜 `sk-`、`password`、`apiKey` 时逐条核对）
 - [ ] 老数据迁移：升级逻辑放迁移段，不破坏现有 store.json
-- [ ] 权限：新增管理接口有 `needAdmin()`；令牌/日志/统计按用户隔离
+- [ ] 权限：新增管理接口有 `needAdmin()`；秘钥/日志/统计按用户隔离
 - [ ] 计费：新链路扣费走 `deductUserQuota` 且不双计（`counters.quotaUsed` 只由 `addLog` 记账）
 - [ ] 前端角色隔离：普通用户 UI 与接口均不可见/不可达管理能力
 - [ ] 提交信息符合 Conventional Commits，一个 PR 只做一件事
@@ -97,16 +97,16 @@ git push -u origin feature/xxx
 
 | 事项 | 约定 |
 |---|---|
-| `data/store.json` | 已被 .gitignore 排除；包含密码哈希、令牌、平台 Key（明文），**严禁提交、严禁外传** |
+| `data/store.json` | 已被 .gitignore 排除；包含密码哈希、秘钥、平台 Key（明文），**严禁提交、严禁外传** |
 | 环境变量 | `ADMIN_PASSWORD` 仅在显式设置时重置密码（不要在日常启动命令里写死真实密码） |
-| 示例/演示数据 | 只允许 mock 渠道与演示令牌出现在文档截图/测试中；真实平台 Key 一律本地填写 |
+| 示例/演示数据 | 只允许 mock 渠道与演示秘钥出现在文档截图/测试中；真实平台 Key 一律本地填写 |
 | 截图/产物 | `screenshots/`、`*.log`、浏览器 profile 目录均不入库 |
 | 泄露处置 | 一旦误提交真实密钥：立即在对应平台吊销 Key → `git filter-repo`/重置历史 → 全员更新 |
 
 ## 8. 任务看板建议（Backlog）
 
-- 已完成：P0 核心（路由策略/日志详情/模型目录/令牌限额/多维统计/PII 脱敏）、多用户+计费、P1 体验包（Playground/省钱计算器/接入指南/设计质感包）。
-- P2 待办（详见 `docs/site-analysis.md` 第 3 节）：充值档位+赠送、渠道卡片化+健康分、每令牌预算标签与白名单、预算 webhook 告警、文档站+llms.txt、Anthropic 协议适配（Claude Code 接入）。
+- 已完成：P0 核心（路由策略/日志详情/模型目录/秘钥限额/多维统计/PII 脱敏）、多用户+计费、P1 体验包（Playground/省钱计算器/接入指南/设计质感包）。
+- P2 待办（详见 `docs/site-analysis.md` 第 3 节）：充值档位+赠送、渠道卡片化+健康分、每秘钥预算标签与白名单、预算 webhook 告警、文档站+llms.txt、Anthropic 协议适配（Claude Code 接入）。
 - 建议拆解方式：一个 P2 项 = 一个 epic → 2-4 个 feature 分支，各带冒烟断言。
 
 ## 9. 常见问题

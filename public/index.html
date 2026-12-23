@@ -169,7 +169,7 @@
             <div class="ptabs" id="usage-dims" style="margin-bottom:12px">
               <button class="ptab active" data-usage-dim="model">按模型</button>
               <button class="ptab" data-usage-dim="channel">按渠道</button>
-              <button class="ptab" data-usage-dim="token">按令牌</button>
+              <button class="ptab" data-usage-dim="token">按秘钥</button>
             </div>
             <div id="usage-table"></div>
           </div>
@@ -177,7 +177,7 @@
         <div class="ov-panel hidden" id="ov-panel-advanced">
           <div class="ov-filters">
             <span class="ov-filter-title">筛选</span>
-            <label class="ov-filter">分组<select id="ov-adv-dim"><option value="model">模型</option><option value="channel">渠道</option><option value="token">令牌</option></select></label>
+            <label class="ov-filter">分组<select id="ov-adv-dim"><option value="model">模型</option><option value="channel">渠道</option><option value="token">秘钥</option></select></label>
             <label class="ov-filter">指标<select id="ov-adv-metric"><option value="cost">费用</option><option value="requests">请求数</option><option value="tokens">Tokens</option></select></label>
             <span class="ov-filter static">计算<b>求和</b></span>
             <span class="ov-filter static">粒度<b>按天</b></span>
@@ -208,7 +208,7 @@
               <div class="ov-sec-ico" style="background:#e8f0ff;color:#2f6bff">
                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
               </div>
-              <div><div class="ov-chart-label">受限令牌</div><div class="ov-sec-value" id="ov-sec-tokens">—</div><div class="ov-sec-note">已配置白名单 / 渠道 / 限流</div></div>
+              <div><div class="ov-chart-label">受限秘钥</div><div class="ov-sec-value" id="ov-sec-tokens">—</div><div class="ov-sec-note">已配置白名单 / 渠道 / 限流</div></div>
             </div>
             <div class="ov-sec-card">
               <div class="ov-sec-ico" style="background:var(--red-soft);color:#d93c41">
@@ -226,13 +226,13 @@
           <div class="panel ov-summary-card">
             <div class="panel-head">
               <h3>安全能力</h3>
-              <div class="ov-sec-actions"><button class="btn small" onclick="goPage('tokens')">令牌管理</button><button class="btn small" onclick="openSideTool('2fa')">2FA 说明</button></div>
+              <div class="ov-sec-actions"><button class="btn small" onclick="goPage('tokens')">密钥管理</button><button class="btn small" onclick="openSideTool('2fa')">2FA 说明</button></div>
             </div>
             <div class="ov-sec-list">
               <div class="ov-sec-row"><b>PII 脱敏</b><span>日志写入前将邮箱、手机号、卡号替换为 [EMAIL] / [PHONE] / [CARD] 占位符。</span></div>
-              <div class="ov-sec-row"><b>令牌权限</b><span>支持模型白名单、渠道限制、RPM/TPM 限流与额度上限；上方统计已设置至少一项限制的令牌。</span></div>
+              <div class="ov-sec-row"><b>秘钥权限</b><span>支持模型白名单、渠道限制、RPM/TPM 限流与额度上限；上方统计已设置至少一项限制的秘钥。</span></div>
               <div class="ov-sec-row"><b>会话保护</b><span>控制台使用 HMAC 签名的 HttpOnly 会话 Cookie；TOTP 两步验证暂未内置，建议使用强密码并定期更换。</span></div>
-              <div class="ov-sec-row"><b>最小权限</b><span>仅管理员可管理账号、渠道、用户与路由策略；普通用户只能访问本人令牌与日志。</span></div>
+              <div class="ov-sec-row"><b>最小权限</b><span>仅管理员可管理账号、渠道、用户与路由策略；普通用户只能访问本人秘钥与日志。</span></div>
             </div>
           </div>
         </div>
@@ -251,11 +251,16 @@
         </div>
       </section>
 
-      <!-- 令牌 -->
+      <!-- 秘钥 -->
       <section class="page hidden" id="page-tokens">
         <div class="panel">
-          <div class="panel-head"><h3>访问令牌</h3><button class="btn primary" id="btn-add-token">＋ 添加令牌</button></div>
-          <p class="hint">令牌是客户端访问中转站的凭证（sk- 开头）。额度属于站点账户，所有令牌共享同一额度池。</p>
+          <div class="panel-head"><h3>访问秘钥</h3>
+            <div style="display:flex;gap:8px;align-items:center">
+              <button class="btn" id="btn-add-token">＋ 添加秘钥</button>
+              <button class="btn primary" id="btn-quick-token" title="自动生成名称并按默认配置创建：全部模型、不限渠道/额度/限速、永不过期">一键快速创建</button>
+            </div>
+          </div>
+          <p class="hint">秘钥是客户端访问中转站的凭证（sk- 开头）。额度属于站点账户，所有秘钥共享同一额度池。点击「一键快速创建」会自动生成名称，默认允许全部模型、不限渠道/额度/限速、永不过期。</p>
           <div id="token-table"></div>
         </div>
       </section>
@@ -264,10 +269,10 @@
       <section class="page hidden" id="page-playground">
         <div class="panel">
           <h3>多模型并排对比（Playground）</h3>
-          <p class="hint">同一段 Prompt 并发发送给最多 4 个模型，流式输出并排对比（响应头透出实际服务渠道与尝试次数）。请求走你自己的令牌，**正常计费并写入使用明细**。AI 生成内容可能不准确，请甄别使用。</p>
+          <p class="hint">同一段 Prompt 并发发送给最多 4 个模型，流式输出并排对比（响应头返回尝试次数）。请求走你自己的秘钥，**正常计费并写入使用明细**。AI 生成内容可能不准确，请甄别使用。</p>
           <div class="row2">
             <div>
-              <label>使用令牌（自动读取你的 Key）</label>
+              <label>使用秘钥（自动读取你的 Key）</label>
               <select id="pg-token"></select>
             </div>
             <div>
@@ -339,7 +344,7 @@
         </div>
       </section>
 
-      <!-- 账号管理（渠道） -->
+      <!-- 资源管理（渠道） -->
       <section class="page hidden" id="page-channels">
         <!-- 平台 + 子导航 -->
         <div class="cm-nav">
@@ -522,7 +527,7 @@
           <h3>命名路由策略（policy/xxx）</h3>
           <p class="hint">把「主链 + 重试 + fallback 链」保存为命名策略，客户端用 <code class="mono">model: "policy/策略名"</code> 一行接入。
             类型：<b>failover</b>（按顺序依次尝试，失败转下一步）与 <b>weighted</b>（按权重随机选择入口，失败再按序回退）。
-            策略会出现在 /v1/models 的模型列表中，响应头会透出 <code class="mono">X-Provider-Served</code> 与 <code class="mono">X-Gateway-Attempts</code>。</p>
+            策略会出现在 /v1/models 的模型列表中，响应头会返回本次尝试次数。</p>
           <div class="row2">
             <div><label>策略名（只允许字母/数字/_-，如 prod-chain）</label><input id="pl-name" class="mono" placeholder="prod-chain" /></div>
             <div><label>策略类型</label><select id="pl-type"><option value="failover">failover 顺序回退</option><option value="weighted">weighted 权重负载</option></select></div>
@@ -593,55 +598,55 @@
               <ol class="role-steps">
                 <li><b>登录：</b>管理员已建号就直接登录；有邀请码则在登录页点「使用邀请码注册」。</li>
                 <li><b>看自己的用量：</b>「概览」→ 常规 / 高级 / 安全 + 近 7 天 / 近 30 天 / 本月；普通用户只统计本人数据。</li>
-                <li><b>创建令牌：</b>「令牌」→「添加令牌」→ 填名称与限额 →「保存」，弹窗里的 <code>sk-...</code> 立即保存。</li>
-                <li><b>开始调用：</b>「Playground」选令牌、勾 2–4 个模型试跑；外部客户端按本页下方 Base URL + 令牌接入。</li>
+                <li><b>创建秘钥：</b>「密钥管理」→「添加秘钥」→ 填名称与限额 →「保存」，弹窗里的 <code>sk-...</code> 立即保存。</li>
+                <li><b>开始调用：</b>「Playground」选秘钥、勾 2–4 个模型试跑；外部客户端按本页下方 Base URL + 秘钥接入。</li>
                 <li><b>充值：</b>收到管理员发的兑换码后，到「兑换码」页兑换到本人账户；管理员也可在「充值管理」给你直充。</li>
                 <li><b>对账与安全：</b>「使用明细」看每次请求；「设置」改密码；「2FA」目前只有签名会话保护说明。</li>
               </ol>
-              <p class="role-hint">普通用户不会看到：账号管理、用户管理、邀请码、充值管理、路由策略；模型价格页只能查看，倍率调整由管理员完成。</p>
+              <p class="role-hint">普通用户不会看到：资源管理、用户管理、邀请码、充值管理、路由策略；模型价格页只能查看，倍率调整由管理员完成。</p>
             </div>
             <div class="role-card">
               <div class="role-card-head"><span class="badge ok">管理员</span><span class="role-card-sub">建站与日常运营</span></div>
               <ol class="role-steps">
                 <li><b>先改密码：</b>首次用 admin 登录（初始密码见启动终端或 <code>ADMIN_PASSWORD</code>），到「设置 → 修改我的密码」修改初始密码。</li>
-                <li><b>加上游渠道：</b>「账号管理」→「+」→ 选平台预设 → 填 Base URL 与上游 API Key → 测试连通性 → 保存。</li>
+                <li><b>加上游渠道：</b>「资源管理」→「+」→ 选平台预设 → 填 Base URL 与上游 API Key → 测试连通性 → 保存。</li>
                 <li><b>开本站账号：</b>「用户管理」直接创建用户；或用「邀请码」生成一次性注册码发给对方。</li>
                 <li><b>定价格：</b>「模型价格」查看并按需调整输入/输出倍率（普通用户只读）。</li>
                 <li><b>发额度：</b>「充值管理」给指定用户充值（演示包 / 手动）；或在「兑换码」生成卡密让对方自助兑换。</li>
                 <li><b>路由与站点：</b>「路由策略」配 failover / weighted；「设置」改站点名称、清空日志；侧栏平台卡片与「模型配置」的配置动作由管理员完成。</li>
               </ol>
-              <p class="role-hint">管理员在「概览」「使用明细」看到全站用量（顶部「剩余额度」仍是本人额度）；令牌按当前登录账号创建，给用户使用时请让用户本人创建自己的令牌。</p>
+              <p class="role-hint">管理员在「概览」「使用明细」看到全站用量（顶部「剩余额度」仍是本人额度）；秘钥按当前登录账号创建，给用户使用时请让用户本人创建自己的秘钥。</p>
             </div>
           </div>
           <div class="role-guide-note">
-            <b>先分清三个名字：</b><span>「账号管理」管上游平台渠道，不是本站用户；「用户管理」才是本站账号。上游 API Key 填在账号管理；客户端接入用的是本站「令牌」生成的 <code>sk-...</code>。「用户额度」是账户总余额，「令牌额度」是单个令牌的周期上限。</span>
+            <b>先分清三个名字：</b><span>「资源管理」管上游平台渠道，不是本站用户；「用户管理」才是本站账号。上游 API Key 填在资源管理；客户端接入用的是本站「秘钥」生成的 <code>sk-...</code>。「用户额度」是账户总余额，「秘钥额度」是单个秘钥的周期上限。</span>
           </div>
           <div class="role-guide-note">
-            <b>遇到报错先这样查：</b><span><code>401</code> 多为令牌 Key 填错/过期或误填上游 API Key；<code>402</code> 是账户额度不足；<code>403</code> 是模型不在令牌白名单；<code>429</code> 是 RPM/TPM 限流或令牌周期额度用尽；<code>404</code> 是模型未接入或名称写错。</span>
+            <b>遇到报错先这样查：</b><span><code>401</code> 多为秘钥 Key 填错/过期或误填上游 API Key；<code>402</code> 是账户额度不足；<code>403</code> 是模型不在秘钥白名单；<code>429</code> 是 RPM/TPM 限流或秘钥周期额度用尽；<code>404</code> 是模型未接入或名称写错。</span>
           </div>
         </div>
         <div class="panel">
           <h3>统一入口地址</h3>
           <code class="block" id="gateway-base"></code>
-          <p class="muted" style="font-size:12.5px">任何支持 OpenAI 格式的客户端（NextChat、Chatbox、Cherry Studio、OpenAI SDK、Cursor 等）把 Base URL 指向这里、API Key 填中转站令牌即可。</p>
+          <p class="muted" style="font-size:12.5px">任何支持 OpenAI 格式的客户端（NextChat、Chatbox、Cherry Studio、OpenAI SDK、Cursor 等）把 Base URL 指向这里、API Key 填中转站秘钥即可。</p>
         </div>
         <div class="panel">
           <h3>调用示例</h3>
-          <label>选择令牌</label><select id="guide-token" style="margin-bottom:12px"></select>
+          <label>选择秘钥</label><select id="guide-token" style="margin-bottom:12px"></select>
           <label>curl（命令行）</label><code class="block" id="code-curl"></code>
           <label>Python（openai 库）</label><code class="block" id="code-python"></code>
           <label>Node.js（openai 库）</label><code class="block" id="code-node"></code>
         </div>
         <div class="panel">
           <h3>第三方接入指南</h3>
-          <p class="hint">把 Base URL 与令牌 Key 填入下列工具即可接入全部已配置模型。</p>
+          <p class="hint">把 Base URL 与秘钥 Key 填入下列工具即可接入全部已配置模型。</p>
           <div class="guide-tabs" id="guide-tabs"></div>
           <div class="guide-steps" id="guide-steps"></div>
         </div>
         <div class="panel">
           <h3>在线体验</h3>
           <div class="row2">
-            <div><label>令牌 Key</label><input id="try-key" class="mono" placeholder="sk-..." /></div>
+            <div><label>秘钥 Key</label><input id="try-key" class="mono" placeholder="sk-..." /></div>
             <div><label>模型</label><input id="try-model" class="mono" placeholder="例如 deepseek-chat" list="try-model-list" /><datalist id="try-model-list"></datalist></div>
           </div>
           <label>消息内容</label><input id="try-msg" value="你好，请介绍一下你自己" />
@@ -650,7 +655,7 @@
         </div>
         <div class="panel">
           <h3>没有真实 Key 也想玩？</h3>
-          <p class="hint" style="margin:0">在项目目录运行 <code class="mono">node mock-upstream.js</code> 启动本地假服务，然后在「账号管理」添加：Base URL 填 <code class="mono">http://127.0.0.1:11434/v1</code>、类型 openai、Key 随意、模型填 <code class="mono">mock-gpt-4o</code>，全链路即可跑通。</p>
+          <p class="hint" style="margin:0">在项目目录运行 <code class="mono">node mock-upstream.js</code> 启动本地假服务，然后在「资源管理」添加：Base URL 填 <code class="mono">http://127.0.0.1:11434/v1</code>、类型 openai、Key 随意、模型填 <code class="mono">mock-gpt-4o</code>，全链路即可跑通。</p>
         </div>
       </section>
 
@@ -673,7 +678,7 @@
         </div>
         <div class="panel" id="settings-data-panel">
           <h3>数据管理</h3>
-          <p class="hint">渠道、令牌、日志、用户等数据保存在本地 <code class="mono">data/store.json</code>，平台 API Key 以明文存放，请勿外传该文件。</p>
+          <p class="hint">渠道、秘钥、日志、用户等数据保存在本地 <code class="mono">data/store.json</code>，平台 API Key 以明文存放，请勿外传该文件。</p>
           <button class="btn danger" id="btn-clear-logs2">清空全部日志</button>
         </div>
         <div class="panel">
@@ -694,9 +699,9 @@
 </div></div>
 
 <div class="modal-mask hidden" id="modal-token-add"><div class="modal">
-  <div class="modal-head"><h3 id="token-modal-title">添加令牌</h3><button class="modal-x" onclick="closeModal('modal-token-add')">✕</button></div>
+  <div class="modal-head"><h3 id="token-modal-title">添加秘钥</h3><button class="modal-x" onclick="closeModal('modal-token-add')">✕</button></div>
   <div class="modal-body">
-    <label>令牌名称</label><input id="tk-name" placeholder="例如：NextChat / 我的脚本" />
+    <label>秘钥名称</label><input id="tk-name" placeholder="例如：NextChat / 我的脚本" />
     <label>备注（可选）</label><input id="tk-note" placeholder="" />
     <label id="tk-channels-label">限制可用渠道（不勾选 = 全部渠道可用）</label>
     <div id="tk-channels" style="max-height:140px;overflow:auto;border:1px solid var(--line);border-radius:9px;padding:6px 10px"></div>
@@ -716,11 +721,11 @@
 </div></div>
 
 <div class="modal-mask hidden" id="modal-token-created"><div class="modal">
-  <div class="modal-head"><h3>令牌创建成功</h3><button class="modal-x" onclick="closeModal('modal-token-created')">✕</button></div>
+  <div class="modal-head"><h3>秘钥创建成功</h3><button class="modal-x" onclick="closeModal('modal-token-created')">✕</button></div>
   <div class="modal-body">
     <p class="muted" style="margin:0">请立即保存这个 Key（仅显示一次）：</p>
     <div class="key-box"><code id="new-token-key" class="mono"></code><button class="btn small" id="btn-copy-newkey">复制</button></div>
-    <div class="warn">⚠ 关闭本窗口后将无法再次查看完整 Key。泄露后请在令牌列表停用并重新创建。</div>
+    <div class="warn">⚠ 关闭本窗口后将无法再次查看完整 Key。泄露后请在秘钥列表停用并重新创建。</div>
     <div class="modal-foot"><button class="btn primary" onclick="closeModal('modal-token-created')">我已保存</button></div>
   </div>
 </div></div>
@@ -734,7 +739,11 @@
       <div><label>接口类型</label><select id="ch-type"><option value="openai">openai（OpenAI 兼容协议）</option><option value="ollama">ollama（本地模型，无需 Key）</option></select></div>
     </div>
     <label>Base URL（以 /v1 结尾）</label><input id="ch-baseurl" class="mono" placeholder="https://api.deepseek.com/v1" />
-    <label>API Key（仅保存在本地数据文件）</label><input id="ch-apikey" class="mono" type="password" placeholder="sk-..." />
+    <label>API Key（仅保存在本地数据文件）</label>
+    <div style="display:flex;gap:8px;align-items:center">
+      <input id="ch-apikey" class="mono" type="password" placeholder="sk-..." style="flex:1;min-width:0" />
+      <button type="button" class="btn small" id="btn-toggle-ch-apikey" title="显示 / 隐藏 API Key">显示</button>
+    </div>
     <label>模型列表（一行一个，或逗号分隔）</label><textarea id="ch-models" rows="3" placeholder="deepseek-chat&#10;deepseek-reasoner"></textarea>
     <div class="row2">
       <div><label>备注（可选）</label><input id="ch-note" /></div>
@@ -778,7 +787,7 @@
 
 <div class="cmdk-mask hidden" id="cmdk">
   <div class="cmdk-box">
-    <input id="cmdk-input" placeholder="搜索页面 / 渠道 / 令牌 / 策略 / 模型…（↑↓ 选择，Enter 跳转，Esc 关闭）" />
+    <input id="cmdk-input" placeholder="搜索页面 / 渠道 / 秘钥 / 策略 / 模型…（↑↓ 选择，Enter 跳转，Esc 关闭）" />
     <div class="cmdk-list" id="cmdk-list"></div>
     <div class="cmdk-foot"><span>⌘K / Ctrl+K 打开</span><span>↑↓ 移动</span><span>Enter 执行</span><span>Esc 关闭</span></div>
   </div>
@@ -804,6 +813,37 @@ const brandHtml = (name) => {
 const nf = (n) => Number(n || 0).toLocaleString('zh-CN');
 const tk = (n) => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(n);
 const fmtTime = (iso) => { const d = new Date(iso); const p = (x) => String(x).padStart(2, '0'); return `${d.getMonth() + 1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; };
+const isAdminAccount = () => !!(S.data && S.data.me && S.data.me.role === 'admin');
+// 当前可用模型清单（服务端只下发模型/厂商，不下发渠道）
+function modelList() {
+  const d = S.data || {};
+  if (Array.isArray(d.models)) return d.models;
+  const map = new Map();
+  (d.channels || []).filter((c) => c.enabled).forEach((c) => c.models.forEach((m) => {
+    if (!map.has(m)) map.set(m, { model: m, vendor: '未分类' });
+  }));
+  return [...map.values()];
+}
+const availableModels = () => modelList().map((m) => m.model);
+
+// 普通用户不展示渠道相关入口（模型价格按厂商分组）
+function applyRoleVisibility() {
+  const admin = isAdminAccount();
+  document.querySelectorAll('#usage-dims [data-usage-dim="channel"]').forEach((el) => {
+    el.style.display = admin ? '' : 'none';
+  });
+  const channelOption = document.querySelector('#ov-adv-dim option[value="channel"]');
+  if (channelOption) {
+    channelOption.hidden = !admin;
+    channelOption.disabled = !admin;
+  }
+  if (!admin) {
+    if (S.usageDim === 'channel') S.usageDim = 'model';
+    if (S.ov.advDim === 'channel') S.ov.advDim = 'model';
+  }
+  const dimSel = $('ov-adv-dim');
+  if (dimSel) dimSel.value = S.ov.advDim;
+}
 
 function toast(msg, ok = true) {
   const t = $('toast'); t.textContent = (ok ? '✓ ' : '✗ ') + msg;
@@ -891,11 +931,11 @@ $('btn-register').onclick = async () => {
 /* ---------------- 导航 ---------------- */
 const NAV = [
   { id: 'overview', label: '概览', admin: false, svg: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>' },
-  { id: 'channels', label: '账号管理', admin: true, svg: '<rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/>' },
+  { id: 'channels', label: '资源管理', admin: true, svg: '<rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/>' },
   { id: 'users', label: '用户管理', admin: true, svg: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>' },
   { id: 'invites', label: '邀请码', admin: true, svg: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 12h6"/>' },
   { id: 'pricing', label: '模型价格', admin: false, svg: '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5"/>' },
-  { id: 'tokens', label: '令牌', admin: false, svg: '<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/>' },
+  { id: 'tokens', label: '密钥管理', admin: false, svg: '<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/>' },
   { id: 'redeem', label: '兑换码', admin: false, svg: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/>' },
   { id: 'recharge', label: '充值管理', admin: true, svg: '<path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/>' },
   { id: 'playground', label: 'Playground', admin: false, svg: '<path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/>' },
@@ -904,7 +944,7 @@ const NAV = [
   { id: 'docs', label: '使用文档', admin: false, svg: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>' },
   { id: 'settings', label: '设置', admin: false, svg: '<line x1="21" y1="4" x2="14" y2="4"/><line x1="10" y1="4" x2="3" y2="4"/><line x1="21" y1="12" x2="12" y2="12"/><line x1="8" y1="12" x2="3" y2="12"/><line x1="21" y1="20" x2="16" y2="20"/><line x1="12" y1="20" x2="3" y2="20"/><line x1="14" y1="2" x2="14" y2="6"/><line x1="8" y1="10" x2="8" y2="14"/><line x1="16" y1="18" x2="16" y2="22"/>' },
 ];
-const TITLES = { overview: '概览', pricing: '模型价格', tokens: '令牌', playground: 'Playground', redeem: '兑换码', recharge: '充值管理', logs: '使用明细', channels: '账号管理', policies: '路由策略', users: '用户管理', invites: '邀请码', docs: '使用文档', settings: '设置' };
+const TITLES = { overview: '概览', pricing: '模型价格', tokens: '秘钥', playground: 'Playground', redeem: '兑换码', recharge: '充值管理', logs: '使用明细', channels: '资源管理', policies: '路由策略', users: '用户管理', invites: '邀请码', docs: '使用文档', settings: '设置' };
 
 function buildNav() {
   const isAdmin = S.data && S.data.me && S.data.me.role === 'admin';
@@ -943,9 +983,10 @@ async function refreshStatusPill() {
     if (!pill || !txt) return;
     pill.classList.toggle('warn', d.status === 'degraded');
     pill.classList.toggle('off', d.status === 'no_channels');
+    const admin = isAdminAccount();
     txt.textContent = d.status === 'operational'
-      ? `网关运行正常 · ${d.channels.enabled} 个渠道在线`
-      : d.status === 'degraded' ? '部分请求异常' : '暂无可用渠道';
+      ? (admin ? `网关运行正常 · ${d.channels.enabled} 个渠道在线` : '网关运行正常')
+      : d.status === 'degraded' ? '部分请求异常' : (admin ? '暂无可用渠道' : '服务暂不可用');
   } catch { /* 状态接口失败不影响控制台 */ }
 }
 
@@ -963,6 +1004,7 @@ async function load() {
     $('menu-username').textContent = data.me.username + (data.me.role === 'admin' ? '（管理员）' : '');
   }
   buildNav();
+  applyRoleVisibility();
   // 非管理员回到概览（防止停留在无权页面）
   const isAdmin = data.me && data.me.role === 'admin';
   if (!isAdmin && ['recharge', 'channels', 'policies', 'users', 'invites'].includes(S.page)) S.page = 'overview';
@@ -1006,7 +1048,7 @@ const CHART_COLORS = ['#2f6bff', '#06b6d4', '#7c5cff', '#22c55e', '#f59e0b', '#e
 
 /* ---------------- 概览分析（参考 Analytics 布局） ---------------- */
 const OV_RANGES = { '7d': '近 7 天', '30d': '近 30 天', month: '本月' };
-const OV_DIMS = { model: '模型', channel: '渠道', token: '令牌' };
+const OV_DIMS = { model: '模型', channel: '渠道', token: '秘钥' };
 const OV_METRICS = { cost: '费用', requests: '请求数', tokens: 'Tokens' };
 const OV_DIM_FIELD = { model: 'byModel', channel: 'byChannel', token: 'byToken' };
 const OV_ACCENTS = { cost: '#2f6bff', requests: '#20a464', tokens: '#7c5cff', latency: '#e59a17' };
@@ -1498,12 +1540,13 @@ if (collapseBtn) collapseBtn.addEventListener('click', () => setTimeout(schedule
 /* ---------------- 日志表格（复用） ---------------- */
 function logsHtml(logs) {
   if (!logs.length) return '<div class="empty">暂无日志</div>';
-  return `<table><thead><tr><th>时间</th><th>令牌</th><th>模型</th><th>渠道</th><th>状态</th><th>耗时</th><th>Tokens</th><th>费用</th></tr></thead><tbody>` +
+  const isAdmin = isAdminAccount();
+  return `<table><thead><tr><th>时间</th><th>秘钥</th><th>模型</th>${isAdmin ? '<th>渠道</th>' : ''}<th>状态</th><th>耗时</th><th>Tokens</th><th>费用</th></tr></thead><tbody>` +
     logs.map((l) => `<tr>
       <td class="mono">${fmtTime(l.time)}</td>
       <td>${esc(l.tokenName || '-')}</td>
       <td class="mono">${esc(l.model || '-')}</td>
-      <td>${esc(l.channelName || '-')}</td>
+      ${isAdmin ? `<td>${esc(l.channelName || '-')}</td>` : ''}
       <td>${l.ok ? '<span class="badge ok">✓ 成功</span>' : '<span class="badge err">✗ 失败 ' + (l.status || 'ERR') + '</span>'}</td>
       <td class="mono">${l.latencyMs}ms</td>
       <td class="mono">${nf((l.promptTokens || 0) + (l.completionTokens || 0))}</td>
@@ -1514,32 +1557,46 @@ function logsHtml(logs) {
 /* ---------------- 模型价格 ---------------- */
 function renderPricing() {
   const d = S.data;
-  const canEditPricing = d.me && d.me.role === 'admin';
-  const tabs = [{ id: 'all', label: '全部模型' }].concat(d.channels.map((c) => ({ id: c.id, label: c.name })));
+  const isAdmin = isAdminAccount();
+  const canEditPricing = isAdmin;
+  const models = modelList();
+  const vendorList = isAdmin ? [] : [...new Set(models.map((m) => m.vendor || '未分类'))].sort((a, b) => a.localeCompare(b, 'zh-CN'));
+  const tabs = isAdmin
+    ? [{ id: 'all', label: '全部模型' }].concat((d.channels || []).map((c) => ({ id: c.id, label: c.name })))
+    : [{ id: 'all', label: '全部模型' }].concat(vendorList.map((v, i) => ({ id: 'vendor:' + i, label: v })));
   if (!tabs.some((t) => t.id === S.pricingTab)) S.pricingTab = 'all';
   $('pricing-tabs').innerHTML = tabs.map((t) =>
     `<span class="ptab ${t.id === S.pricingTab ? 'active' : ''}" onclick="S.pricingTab='${t.id}';renderPricing()">${esc(t.label)}</span>`).join('');
 
   const rows = [];
-  const seen = new Set();
-  for (const c of d.channels) {
-    if (!c.enabled || (S.pricingTab !== 'all' && c.id !== S.pricingTab)) continue;
-    for (const m of c.models) {
-      if (seen.has(m)) continue;
-      seen.add(m);
-      const def = d.defaultPricing[m];
-      const custom = d.pricing[m];
-      const ir = custom ? custom.inputRatio : (def ? def.input : 1);
-      const or = custom ? custom.outputRatio : (def ? def.output : 1);
-      rows.push({ model: m, channel: c.name, ir, or, custom: Boolean(custom) });
+  if (isAdmin) {
+    const seen = new Set();
+    for (const c of d.channels || []) {
+      if (!c.enabled || (S.pricingTab !== 'all' && c.id !== S.pricingTab)) continue;
+      for (const m of c.models) {
+        if (seen.has(m)) continue;
+        seen.add(m);
+        const def = d.defaultPricing[m];
+        const custom = d.pricing[m];
+        const ir = custom ? custom.inputRatio : (def ? def.input : 1);
+        const or = custom ? custom.outputRatio : (def ? def.output : 1);
+        rows.push({ model: m, channel: c.name, ir, or, custom: Boolean(custom) });
+      }
+    }
+  } else {
+    for (const m of models) {
+      const vendor = m.vendor || '未分类';
+      if (S.pricingTab !== 'all' && S.pricingTab !== 'vendor:' + vendorList.indexOf(vendor)) continue;
+      rows.push({ model: m.model, vendor, ir: m.inputRatio, or: m.outputRatio, custom: Boolean(m.customPricing) });
     }
   }
   rows.sort((a, b) => a.model.localeCompare(b.model));
+  const ownerLabel = isAdmin ? '所属渠道' : '厂商';
   $('pricing-table').innerHTML = rows.length
-    ? `<table><thead><tr><th>模型</th><th>所属渠道</th><th>输入倍率</th><th>输出倍率</th><th>输入（额度/百万Token）</th><th>输出（额度/百万Token）</th><th>定价</th><th>操作</th></tr></thead><tbody>` +
+    ? `<table><thead><tr><th>模型</th><th>${ownerLabel}</th><th>输入倍率</th><th>输出倍率</th><th>输入（额度/百万Token）</th><th>输出（额度/百万Token）</th><th>定价</th><th>操作</th></tr></thead><tbody>` +
       rows.map((r) => `<tr>
         <td class="mono"><b>${esc(r.model)}</b></td>
-        <td>${esc(r.channel)}</td>
+        <td>${esc(isAdmin ? r.channel : r.vendor)}</td>
         <td class="mono">× ${r.ir}</td>
         <td class="mono">× ${r.or}</td>
         <td class="mono">${nf(Math.round(r.ir * 10000))}</td>
@@ -1549,7 +1606,7 @@ function renderPricing() {
           ? `<button class="btn small" onclick="editPricing('${esc(r.model).replace(/'/g, "\\'")}')">调整倍率</button>`
           : '<span style="color:var(--text-4);font-size:12px">仅管理员可调</span>'}</td>
       </tr>`).join('') + '</tbody></table>'
-    : '<div class="empty">当前筛选下没有模型，请先在「账号管理」添加渠道</div>';
+    : `<div class="empty">${isAdmin ? '当前筛选下没有模型，请先在「资源管理」添加渠道' : '当前暂无可用模型，请联系管理员配置'}</div>`;
 }
 
 function editPricing(model) {
@@ -1571,11 +1628,12 @@ $('btn-save-pricing').onclick = async () => {
   else toast(data.error || '保存失败', false);
 };
 
-/* ---------------- 令牌 ---------------- */
+/* ---------------- 秘钥 ---------------- */
 const PERIOD_LABEL = { none: '不重置', daily: '每日', weekly: '每周', monthly: '每月' };
 
 function renderTokens() {
   const d = S.data;
+  const isAdmin = isAdminAccount();
   const stat = (id) => d.tokenStats.find((x) => x.id === id) || { requests: 0, tokensUsed: 0, quotaUsed: 0, limitUsed: 0, quotaLimit: null, resetPeriod: 'none', expiresAt: null, expired: false };
   const rows = d.tokens.map((t) => {
     const st = stat(t.id);
@@ -1586,10 +1644,13 @@ function renderTokens() {
     const expiresTxt = st.expired
       ? '<span class="badge err">已过期</span>'
       : st.expiresAt ? `<span class="mono" style="font-size:12px">${st.expiresAt.slice(0, 16).replace('T', ' ')}</span>` : '<span class="muted">永久</span>';
+    const channelCell = isAdmin
+      ? `<td>${t.channelIds.length ? t.channelIds.map((id) => { const c = (d.channels || []).find((x) => x.id === id); return `<span class="chip">${esc(c ? c.name : id)}</span>`; }).join('') : '<span class="muted">全部渠道</span>'}</td>`
+      : '';
     return `<tr>
       <td><b>${esc(t.name)}</b>${t.note ? '<br><span class="muted">' + esc(t.note) + '</span>' : ''}</td>
       <td class="mono">${esc(t.key)} <button class="copy-btn" title="复制" onclick="copyKey('${t.id}')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></td>
-      <td>${t.channelIds.length ? t.channelIds.map((id) => { const c = d.channels.find((x) => x.id === id); return `<span class="chip">${esc(c ? c.name : id)}</span>`; }).join('') : '<span class="muted">全部渠道</span>'}</td>
+      ${channelCell}
       <td>${t.models && t.models.length ? t.models.slice(0, 3).map((m) => `<span class="chip gray">${esc(m)}</span>`).join('') + (t.models.length > 3 ? `<span class="chip gray">+${t.models.length - 3}</span>` : '') : '<span class="muted">全部模型</span>'}</td>
       <td>${limitTxt}</td>
       <td>${expiresTxt}</td>
@@ -1603,14 +1664,18 @@ function renderTokens() {
     </tr>`;
   }).join('');
   $('token-table').innerHTML = rows
-    ? `<table><thead><tr><th>令牌</th><th>Key</th><th>可用渠道</th><th>允许模型</th><th>额度（已用/上限）</th><th>过期时间</th><th>请求数</th><th>状态</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table>`
-    : '<div class="empty">还没有令牌，点击右上角「添加令牌」创建一个吧</div>';
+    ? `<table><thead><tr><th>秘钥</th><th>Key</th>${isAdmin ? '<th>可用渠道</th>' : ''}<th>允许模型</th><th>额度（已用/上限）</th><th>过期时间</th><th>请求数</th><th>状态</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table>`
+    : '<div class="empty">还没有秘钥，点击右上角「添加秘钥」或「一键快速创建」创建一个吧</div>';
 
-  $('tk-channels').innerHTML = d.channels.map((c) =>
-    `<label style="display:flex;align-items:center;gap:8px;margin:6px 0;font-weight:400;color:var(--text)"><input type="checkbox" value="${c.id}" style="width:auto" /> <span>${esc(c.name)}</span></label>`).join('')
-    || '<span class="muted">请先添加渠道</span>';
+  $('tk-channels').innerHTML = isAdmin
+    ? ((d.channels || []).map((c) =>
+        `<label style="display:flex;align-items:center;gap:8px;margin:6px 0;font-weight:400;color:var(--text)"><input type="checkbox" value="${c.id}" style="width:auto" /> <span>${esc(c.name)}</span></label>`).join('')
+        || '<span class="muted">请先添加渠道</span>')
+    : '';
+  $('tk-channels-label').style.display = isAdmin ? '' : 'none';
+  $('tk-channels').style.display = isAdmin ? '' : 'none';
   const sel = $('guide-token'); const prev = sel.value;
-  sel.innerHTML = d.tokens.map((t) => `<option value="${t.id}">${esc(t.name)}（${esc(t.key)}）</option>`).join('') || '<option value="">（还没有令牌）</option>';
+  sel.innerHTML = d.tokens.map((t) => `<option value="${t.id}">${esc(t.name)}（${esc(t.key)}）</option>`).join('') || '<option value="">（还没有秘钥）</option>';
   if (prev) sel.value = prev;
 }
 
@@ -1621,12 +1686,13 @@ window.copyKey = async function (id) {
 
 function openTokenModal(editId) {
   S.editTokenId = editId || null;
-  $('token-modal-title').textContent = editId ? '编辑令牌' : '添加令牌';
+  $('token-modal-title').textContent = editId ? '编辑秘钥' : '添加秘钥';
   $('tk-name').value = ''; $('tk-note').value = ''; $('tk-limit').value = ''; $('tk-period').value = 'none'; $('tk-expires').value = '';
   $('tk-rpm').value = ''; $('tk-tpm').value = ''; $('tk-models').value = '';
   document.querySelectorAll('#tk-channels input').forEach((i) => (i.checked = false));
-  $('tk-channels-label').style.display = editId ? 'none' : '';
-  $('tk-channels').style.display = editId ? 'none' : '';
+  const showChannels = isAdminAccount() && !editId;
+  $('tk-channels-label').style.display = showChannels ? '' : 'none';
+  $('tk-channels').style.display = showChannels ? '' : 'none';
   if (editId) {
     const t = S.data.tokens.find((x) => x.id === editId);
     if (t) {
@@ -1648,11 +1714,31 @@ function openTokenModal(editId) {
 }
 
 $('btn-add-token').onclick = () => openTokenModal(null);
+$('btn-quick-token').onclick = async () => {
+  const btn = $('btn-quick-token');
+  if (btn.disabled) return;
+  btn.disabled = true;
+  try {
+    const now = new Date();
+    const p = (n) => String(n).padStart(2, '0');
+    const name = `快速秘钥-${p(now.getMonth() + 1)}${p(now.getDate())}-${p(now.getHours())}${p(now.getMinutes())}${p(now.getSeconds())}`;
+    const { status, data } = await api('/admin/api/tokens', {
+      action: 'add', name, note: '一键快速创建', channelIds: [], models: null,
+      quotaLimit: null, resetPeriod: 'none', expiresAt: null, rpmLimit: null, tpmLimit: null,
+    });
+    if (status !== 200) return toast(data.error || '创建失败', false);
+    $('new-token-key').textContent = data.token.key;
+    openModal('modal-token-created');
+    await load();
+  } finally {
+    btn.disabled = false;
+  }
+};
 window.editToken = function (id) { openTokenModal(id); };
 
 $('btn-save-token').onclick = async () => {
   const name = $('tk-name').value.trim();
-  if (!name) return toast('请填写令牌名称', false);
+  if (!name) return toast('请填写秘钥名称', false);
   const channelIds = [...document.querySelectorAll('#tk-channels input:checked')].map((i) => i.value);
   const models = $('tk-models').value.split(/[\n,，]/).map((s) => s.trim()).filter(Boolean);
   const common = {
@@ -1666,7 +1752,7 @@ $('btn-save-token').onclick = async () => {
   };
   if (S.editTokenId) {
     const { status, data } = await api('/admin/api/tokens', { action: 'update', id: S.editTokenId, ...common });
-    if (status === 200) { toast('令牌已更新'); closeModal('modal-token-add'); await load(); }
+    if (status === 200) { toast('秘钥已更新'); closeModal('modal-token-add'); await load(); }
     else toast(data.error || '更新失败', false);
     return;
   }
@@ -1681,7 +1767,7 @@ $('btn-copy-newkey').onclick = async () => { if (await copyText($('new-token-key
 
 window.toggleToken = async function (id) { await api('/admin/api/tokens', { action: 'toggle', id }); await load(); };
 window.delToken = async function (id) {
-  if (!confirm('确定删除该令牌？使用它的客户端将立即失效。')) return;
+  if (!confirm('确定删除该秘钥？使用它的客户端将立即失效。')) return;
   await api('/admin/api/tokens', { action: 'delete', id }); await load();
 };
 
@@ -1786,13 +1872,14 @@ function renderLogs() {
   const start = S.logPage * PAGE_SIZE;
   const view = list.slice(start, start + PAGE_SIZE);
   S.logView = view;
+  const isAdmin = isAdminAccount();
   $('logs-table').innerHTML = view.length
-    ? `<table><thead><tr><th>时间</th><th>令牌</th><th>模型</th><th>渠道</th><th>状态</th><th>耗时</th><th>TTFT</th><th>费用</th></tr></thead><tbody>` +
+    ? `<table><thead><tr><th>时间</th><th>秘钥</th><th>模型</th>${isAdmin ? '<th>渠道</th>' : ''}<th>状态</th><th>耗时</th><th>TTFT</th><th>费用</th></tr></thead><tbody>` +
       view.map((l, i) => `<tr style="cursor:pointer" onclick="openLogDrawer(${i})">
         <td class="mono">${fmtTime(l.time)}</td>
         <td>${esc(l.tokenName || '-')}</td>
         <td class="mono">${esc(l.model || '-')}${l.policy ? '<br><span class="chip">policy/' + esc(l.policy) + '</span>' : ''}</td>
-        <td>${esc(l.channelName || '-')}</td>
+        ${isAdmin ? `<td>${esc(l.channelName || '-')}</td>` : ''}
         <td>${l.ok ? '<span class="badge ok">✓ ' + l.status + '</span>' : '<span class="badge err" title="' + esc(l.error || '') + '">✗ ' + (l.status || 'ERR') + '</span>'}</td>
         <td class="mono">${l.latencyMs}ms</td>
         <td class="mono">${l.ttftMs === null || l.ttftMs === undefined ? '-' : l.ttftMs + 'ms'}</td>
@@ -1814,7 +1901,7 @@ async function clearLogs() {
   await api('/admin/api/clear-logs'); await load();
 }
 
-/* ---------------- 账号管理 ---------------- */
+/* ---------------- 资源管理 ---------------- */
 function fillPresets() {
   $('ch-preset').innerHTML = S.data.presets.map((p) =>
     `<option value="${p.id}">${esc(p.name)} — ${esc(p.baseUrl || '自填')}</option>`).join('');
@@ -1828,7 +1915,7 @@ function applyPreset() {
   $('ch-apikey').placeholder = p.needKey ? 'sk-...' : '无需 Key';
 }
 
-/* ---------------- 账号管理（渠道 · Cockpit Tools 风格） ---------------- */
+/* ---------------- 资源管理（渠道 · Cockpit Tools 风格） ---------------- */
 const CK_PREFS_KEY = 'console-ck-prefs';
 const CK_TYPE_LABEL = { openai: 'OpenAI 兼容', ollama: 'Ollama 本地', claude: 'Claude', gemini: 'Gemini' };
 const CK_PLATFORM_LABEL = {
@@ -1942,13 +2029,13 @@ function openSideTool(kind) {
   }
   if (kind === 'mcp') {
     const base = location.origin + '/v1';
-    const models = [...new Set((S.data.channels || []).filter((c) => c.enabled).flatMap((c) => c.models))];
+    const models = availableModels();
     title.textContent = 'MCP 服务';
     body.innerHTML = `<p class="hint" style="margin-bottom:12px">MCP（Model Context Protocol）客户端如果支持自定义 OpenAI 兼容 Provider，可以使用下面的地址与密钥接入本网关，共享已配置的模型、额度与计费。原生 MCP Server 暂未内置。</p>
       <label>OpenAI 兼容 Base URL</label>
       <div class="key-box"><code>${esc(base)}</code><button class="btn small" id="tool-copy-base">复制</button></div>
       <label>API Key</label>
-      <div class="key-box"><code>sk-...（在「令牌」页创建）</code><button class="btn small" onclick="closeModal('modal-tool');goPage('tokens')">去创建</button></div>
+      <div class="key-box"><code>sk-...（在「密钥管理」页创建）</code><button class="btn small" onclick="closeModal('modal-tool');goPage('tokens')">去创建</button></div>
       <label>可用模型</label>
       <div style="display:flex;flex-wrap:wrap;gap:2px">${models.length ? models.map((m) => `<span class="chip">${esc(m)}</span>`).join('') : '<span class="muted" style="font-size:12px">暂无已启用模型</span>'}</div>
       <div class="modal-foot"><button class="btn" onclick="closeModal('modal-tool');goPage('docs')">接入文档</button><button class="btn primary" onclick="closeModal('modal-tool')">关闭</button></div>`;
@@ -2250,7 +2337,7 @@ function renderCkCheck(list) {
   $('channel-table').innerHTML = `<div class="ck-table-wrap"><table><thead><tr><th>渠道</th><th>平台</th><th>结果</th><th>HTTP</th><th>延迟</th><th>上游模型</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 function renderChannels() {
-  if (!S.data) return;
+  if (!S.data || !isAdminAccount()) return;
   fillPresets();
   if (!S.ck.prefsLoaded) { ckPrefsLoad(); S.ck.prefsLoaded = true; }
   ckSyncControls();
@@ -2340,7 +2427,8 @@ function openAddChannel(presetId) {
   S.editChannelId = null;
   $('channel-modal-title').textContent = '添加渠道';
   ['ch-name', 'ch-baseurl', 'ch-apikey', 'ch-note'].forEach((i) => ($(i).value = ''));
-  $('ch-apikey').placeholder = 'sk-...';
+  $('ch-apikey').type = 'password'; $('ch-apikey').placeholder = 'sk-...';
+  $('btn-toggle-ch-apikey').textContent = '显示';
   $('ch-models').value = ''; $('ch-enabled').value = '1'; $('ch-test-result').textContent = '';
   fillPresets();
   const psel = $('ch-preset');
@@ -2350,7 +2438,7 @@ function openAddChannel(presetId) {
 }
 $('btn-add-channel').onclick = () => openAddChannel(null);
 
-window.editChannel = function (id) {
+window.editChannel = async function (id) {
   const c = S.data.channels.find((x) => x.id === id);
   if (!c) return;
   S.editChannelId = id;
@@ -2361,20 +2449,39 @@ window.editChannel = function (id) {
     const psel = $('ch-preset');
     if ([...psel.options].some((o) => o.value === prov)) psel.value = prov;
   }
-  $('ch-apikey').value = ''; $('ch-apikey').placeholder = '留空则保持原 Key 不变';
+  $('ch-apikey').value = ''; $('ch-apikey').type = 'password';
+  $('ch-apikey').placeholder = '正在读取已保存的 Key…';
+  $('btn-toggle-ch-apikey').textContent = '显示';
   $('ch-models').value = c.models.join('\n');
   $('ch-enabled').value = c.enabled ? '1' : '0';
   $('ch-note').value = c.note || ''; $('ch-test-result').textContent = '';
   openModal('modal-channel');
+  let keyResult = null;
+  try { keyResult = await api('/admin/api/channel-key?id=' + encodeURIComponent(id)); } catch { /* 读取失败时保留占位提示 */ }
+  const status = keyResult ? keyResult.status : 0;
+  const data = keyResult ? keyResult.data : null;
+  if (S.editChannelId !== id || !$('modal-channel') || $('modal-channel').classList.contains('hidden')) return;
+  if (status === 200 && data && typeof data.key === 'string') {
+    if (!$('ch-apikey').value) $('ch-apikey').value = data.key;
+  } else {
+    toast((data && data.error) || '无法读取已保存的 Key，可留空保持原 Key', false);
+  }
+  $('ch-apikey').placeholder = '留空则保持原 Key 不变';
 };
 
 window.toggleChannel = async function (id) { await api('/admin/api/channels', { action: 'toggle', id }); await load(); };
 window.delChannel = async function (id) {
-  if (!confirm('确定删除该渠道？相关令牌的渠道限制也会同步移除。')) return;
+  if (!confirm('确定删除该渠道？相关秘钥的渠道限制也会同步移除。')) return;
   await api('/admin/api/channels', { action: 'delete', id }); await load();
 };
 
 $('ch-preset').onchange = applyPreset;
+$('btn-toggle-ch-apikey').onclick = () => {
+  const input = $('ch-apikey');
+  const show = input.type === 'password';
+  input.type = show ? 'text' : 'password';
+  $('btn-toggle-ch-apikey').textContent = show ? '隐藏' : '显示';
+};
 $('btn-test-channel').onclick = () => testChannel(null);
 $('btn-save-channel').onclick = async () => {
   const f = collectChannelForm();
@@ -2389,7 +2496,7 @@ $('btn-save-channel').onclick = async () => {
   else toast(data.error || '保存失败', false);
 };
 
-/* ---- 账号管理交互（静态元素，绑定一次） ---- */
+/* ---- 资源管理交互（静态元素，绑定一次） ---- */
 document.querySelectorAll('#ck-tabs .cm-tab').forEach((b) => { b.onclick = () => { S.ck.tab = b.dataset.ctab; renderChannels(); }; });
 document.querySelectorAll('#ck-viewtog button').forEach((b) => { b.onclick = () => { S.ck.view = b.dataset.view; ckPrefsSave(); renderChannels(); }; });
 $('ck-platform').onchange = () => { S.ck.provider = $('ck-platform').value; renderChannels(); };
@@ -2430,9 +2537,9 @@ refreshStatusPill();
 
 /* ---------------- 路由策略 ---------------- */
 function renderPolicies() {
+  if (!isAdminAccount()) return;
   const entries = Object.entries(S.data.policies || {});
-  const models = new Set();
-  S.data.channels.filter((c) => c.enabled).forEach((c) => c.models.forEach((m) => models.add(m)));
+  const models = new Set(availableModels());
   $('pl-model-list').innerHTML = [...models].map((m) => `<option value="${esc(m)}"></option>`).join('');
   $('pl-steps').setAttribute('list', 'pl-model-list');
   $('policy-table').innerHTML = entries.length
@@ -2531,9 +2638,9 @@ window.openLogDrawer = function (i) {
   const kv = (k, v) => `<tr><td style="color:var(--muted);white-space:nowrap">${k}</td><td class="mono" style="word-break:break-all">${v}</td></tr>`;
   $('log-tab-info').innerHTML = `<table><tbody>` +
     kv('时间', fmtTime(l.time)) +
-    kv('令牌', esc(l.tokenName || '-')) +
+    kv('秘钥', esc(l.tokenName || '-')) +
     kv('模型', esc(l.model || '-') + (l.policy ? '（策略 policy/' + esc(l.policy) + '）' : '')) +
-    kv('渠道', esc(l.channelName || '-')) +
+    (isAdminAccount() ? kv('渠道', esc(l.channelName || '-')) : '') +
     kv('状态', (l.ok ? '✓ ' + l.status : '✗ ' + (l.status || 'ERR'))) +
     kv('总耗时', (l.latencyMs || 0) + ' ms') +
     kv('TTFT 首字节', (l.ttftMs === null || l.ttftMs === undefined ? '-' : l.ttftMs + ' ms')) +
@@ -2568,7 +2675,7 @@ function renderUsers() {
       <button class="btn small danger" onclick="userDelete('${u.id}')">删除</button>` : ''}
     </td>
   </tr>`).join('');
-  $('user-table').innerHTML = `<table><thead><tr><th>用户名</th><th>角色</th><th>额度</th><th>令牌数</th><th>状态</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table>`;
+  $('user-table').innerHTML = `<table><thead><tr><th>用户名</th><th>角色</th><th>额度</th><th>秘钥数</th><th>状态</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
 $('btn-create-user').onclick = async () => {
@@ -2611,7 +2718,7 @@ window.userToggle = async function (id) {
 
 window.userDelete = async function (id) {
   const u = S.data.users.find((x) => x.id === id);
-  if (!confirm(`确定删除用户「${u.username}」？其名下所有令牌将一并删除。`)) return;
+  if (!confirm(`确定删除用户「${u.username}」？其名下所有秘钥将一并删除。`)) return;
   await api('/admin/api/users', { action: 'delete', id });
   await load();
 };
@@ -2623,7 +2730,9 @@ function renderInvites() {
   const rows = d.invites.map((iv) => `<tr>
     <td class="mono">${esc(iv.code)} <button class="copy-btn" title="复制" onclick="copyText('${esc(iv.code)}').then(ok => ok && toast('已复制'))"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></td>
     <td>${iv.used ? `<span class="badge warn">已使用 · ${esc(iv.usedBy || '-')} · ${fmtTime(iv.usedAt)}</span>` : '<span class="badge ok">未使用</span>'}</td>
-    <td>${iv.used ? '' : `<button class="btn small danger" onclick="delInvite('${iv.id}')">删除</button>`}</td>
+    <td>${iv.used
+      ? '<span class="btn small" aria-hidden="true" style="visibility:hidden">删除</span>'
+      : `<button class="btn small danger" onclick="delInvite('${iv.id}')">删除</button>`}</td>
   </tr>`).join('');
   $('invite-table').innerHTML = rows
     ? `<table><thead><tr><th>邀请码</th><th>状态</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table>`
@@ -2657,7 +2766,7 @@ function renderDocs() {
   }
   const base = location.origin + '/v1';
   $('gateway-base').textContent = base;
-  const keyRef = 'sk-你创建的令牌Key';
+  const keyRef = 'sk-你创建的秘钥Key';
   const modelRef = 'deepseek-chat（换成任意已接入模型）';
   $('code-curl').textContent =
 `curl ${base}/chat/completions \\
@@ -2682,8 +2791,7 @@ const resp = await client.chat.completions.create({
   messages: [{ role: 'user', content: '你好' }],
 });
 console.log(resp.choices[0].message.content);`;
-  const models = new Set();
-  S.data.channels.filter((c) => c.enabled).forEach((c) => c.models.forEach((m) => models.add(m)));
+  const models = new Set(availableModels());
   $('try-model-list').innerHTML = [...models].map((m) => `<option value="${esc(m)}"></option>`).join('');
   if (models.size) $('try-model').value = [...models][0];
   renderGuides();
@@ -2693,7 +2801,7 @@ $('btn-try').onclick = async () => {
   const key = $('try-key').value.trim();
   const model = $('try-model').value.trim();
   const msg = $('try-msg').value.trim();
-  if (!key) return toast('请填写令牌 Key', false);
+  if (!key) return toast('请填写秘钥 Key', false);
   if (!model) return toast('请填写模型名', false);
   $('chat-out').textContent = '请求中…';
   const started = Date.now();
@@ -2721,13 +2829,12 @@ function renderPlayground() {
   const d = S.data;
   const sel = $('pg-token');
   sel.innerHTML = d.tokens.map((t) => `<option value="${t.id}">${esc(t.name)}（${esc(t.key)}）</option>`).join('')
-    || '<option value="">（没有令牌，请先在「令牌」页创建）</option>';
-  const models = new Set();
-  d.channels.filter((c) => c.enabled).forEach((c) => c.models.forEach((m) => models.add(m)));
+    || '<option value="">（没有秘钥，请先在「密钥管理」页创建）</option>';
+  const models = new Set(availableModels());
   Object.keys(d.policies || {}).forEach((n) => models.add('policy/' + n));
   $('pg-models').innerHTML = [...models].sort().map((m) =>
     `<label style="display:flex;align-items:center;gap:8px;margin:5px 0;font-weight:400;color:var(--text)"><input type="checkbox" value="${esc(m)}" style="width:auto" class="pg-chk" /> <span class="mono" style="font-size:12.5px">${esc(m)}</span></label>`).join('')
-    || '<span class="muted">请先添加渠道</span>';
+    || '<span class="muted">暂无可用模型</span>';
   $('pg-count').textContent = document.querySelectorAll('.pg-chk:checked').length;
   // 清掉加载骨架屏占位（避免刷新后残留）
   const pgPanels = $('pg-panels');
@@ -2741,12 +2848,12 @@ $('btn-pg-send').onclick = async () => {
   const tokenId = $('pg-token').value;
   const prompt = $('pg-prompt').value.trim();
   const models = [...document.querySelectorAll('.pg-chk:checked')].map((i) => i.value);
-  if (!tokenId) return toast('请先选择令牌（没有令牌先去「令牌」页创建）', false);
+  if (!tokenId) return toast('请先选择秘钥（没有秘钥先去「密钥管理」页创建）', false);
   if (!models.length) return toast('请选择至少 1 个模型', false);
   if (models.length > 4) return toast('最多同时对比 4 个模型', false);
   if (!prompt) return toast('请输入 Prompt', false);
   const { status, data } = await api('/admin/api/token-key?id=' + encodeURIComponent(tokenId));
-  if (status !== 200) return toast('无法读取令牌 Key', false);
+  if (status !== 200) return toast('无法读取秘钥 Key', false);
   const key = data.key;
   Object.keys(PG_CTRL).forEach((k) => { try { PG_CTRL[k].abort(); } catch { /* 忽略 */ } });
   $('pg-panels').className = 'pg-grid cols' + Math.max(2, models.length);
@@ -2812,8 +2919,9 @@ async function runPg(i, model, key, prompt) {
     const elapsed = Math.round(performance.now() - started);
     let servedTxt = '-';
     try { servedTxt = decodeURIComponent(served || '-'); } catch { servedTxt = served || '-'; }
+    const channelInfo = isAdminAccount() && served ? `<span>渠道 ${esc(servedTxt)}</span>` : '';
     $('pg-status-' + i).textContent = '完成';
-    $('pg-foot-' + i).innerHTML = `<span>TTFT ${ttft === null ? '-' : ttft}ms</span><span>耗时 ${elapsed}ms</span><span>渠道 ${esc(servedTxt)}</span>${attempts ? `<span>尝试 ${esc(attempts)} 次</span>` : ''}${usage ? `<span>${usage.total_tokens} tokens</span>` : ''}<span class="muted">（已计入使用明细与计费）</span>`;
+    $('pg-foot-' + i).innerHTML = `<span>TTFT ${ttft === null ? '-' : ttft}ms</span><span>耗时 ${elapsed}ms</span>${channelInfo}${attempts ? `<span>尝试 ${esc(attempts)} 次</span>` : ''}${usage ? `<span>${usage.total_tokens} tokens</span>` : ''}<span class="muted">（已计入使用明细与计费）</span>`;
   } catch (err) {
     const isAbort = err && err.name === 'AbortError';
     $('pg-status-' + i).className = 'badge warn';
@@ -2831,22 +2939,22 @@ async function runPg(i, model, key, prompt) {
 const GUIDE_CLIENTS = [
   { id: 'codex', name: 'Codex CLI', desc: 'OpenAI 官方终端编程助手（OpenAI 兼容配置）',
     steps: ['安装 Codex CLI（npm i -g @openai/codex）', '设置下面两个环境变量（可写入 ~/.bashrc / ~/.zshrc）', '重启终端，运行 codex 选择模型即可使用'],
-    code: (base) => `export OPENAI_BASE_URL="${base}"\nexport OPENAI_API_KEY="sk-你的令牌Key"` },
+    code: (base) => `export OPENAI_BASE_URL="${base}"\nexport OPENAI_API_KEY="sk-你的秘钥Key"` },
   { id: 'dify', name: 'Dify', desc: 'LLMOps 平台，模型供应商选 OpenAI-API-compatible',
-    steps: ['设置 → 模型供应商 → 添加「OpenAI-API-compatible」', '模型名称填任意已接入模型（如 deepseek-chat）', 'API Endpoint 填下面的 Base URL，API Key 填令牌'],
+    steps: ['设置 → 模型供应商 → 添加「OpenAI-API-compatible」', '模型名称填任意已接入模型（如 deepseek-chat）', 'API Endpoint 填下面的 Base URL，API Key 填秘钥'],
     code: (base) => `${base}` },
   { id: 'nextchat', name: 'NextChat', desc: '网页版 ChatGPT 客户端',
-    steps: ['打开设置 → 接入点选择「自定义接口 / OpenAI」', '接口地址填下面的 Base URL', 'API Key 填令牌，模型名填任意已接入模型'],
+    steps: ['打开设置 → 接入点选择「自定义接口 / OpenAI」', '接口地址填下面的 Base URL', 'API Key 填秘钥，模型名填任意已接入模型'],
     code: (base) => `${base}` },
   { id: 'chatbox', name: 'Chatbox', desc: '桌面/移动端 AI 客户端',
-    steps: ['设置 → 模型提供方选择「添加自定义提供方」', 'API 域名填下面的 Base URL（不含 /v1 请填完整地址）', 'API 密钥填令牌，选择模型即可对话'],
+    steps: ['设置 → 模型提供方选择「添加自定义提供方」', 'API 域名填下面的 Base URL（不含 /v1 请填完整地址）', 'API 密钥填秘钥，选择模型即可对话'],
     code: (base) => `${base}` },
   { id: 'cherry', name: 'Cherry Studio', desc: '桌面 AI 助手（多模型聚合）',
-    steps: ['设置 → 模型服务 → 添加「OpenAI 兼容」提供商', 'API 地址填下面的 Base URL，密钥填令牌', '开启需要的模型后即可在对话中切换'],
+    steps: ['设置 → 模型服务 → 添加「OpenAI 兼容」提供商', 'API 地址填下面的 Base URL，密钥填秘钥', '开启需要的模型后即可在对话中切换'],
     code: (base) => `${base}` },
   { id: 'sdk', name: 'OpenAI SDK', desc: '任意语言 OpenAI SDK（Python/Node 等）',
-    steps: ['把 SDK 的 base_url 指到下面的 Base URL', 'api_key 填你的令牌', 'model 填任意已接入模型名'],
-    code: (base) => `from openai import OpenAI\nclient = OpenAI(base_url="${base}", api_key="sk-你的令牌Key")\nresp = client.chat.completions.create(model="deepseek-chat", messages=[{"role":"user","content":"你好"}])` },
+    steps: ['把 SDK 的 base_url 指到下面的 Base URL', 'api_key 填你的秘钥', 'model 填任意已接入模型名'],
+    code: (base) => `from openai import OpenAI\nclient = OpenAI(base_url="${base}", api_key="sk-你的秘钥Key")\nresp = client.chat.completions.create(model="deepseek-chat", messages=[{"role":"user","content":"你好"}])` },
   { id: 'claude-code', name: 'Claude Code（说明）', desc: '注意：Claude Code 使用 Anthropic 协议',
     steps: ['Claude Code 需要 Anthropic Messages 协议（/v1/messages），本网关当前仅提供 OpenAI 兼容接口', '如需在终端编程助手场景使用本网关，推荐 Codex CLI 或 OpenClaw（支持 OpenAI 兼容地址）', '后续版本可扩展 Anthropic 协议适配（对应 adapters.js 扩展点）'],
     code: () => '# 暂不支持 ANTHROPIC_BASE_URL 接入；请使用 Codex CLI 替代' },
@@ -2872,12 +2980,10 @@ function buildCmdItems() {
   Object.keys(TITLES).forEach((id) => {
     items.push({ label: TITLES[id], type: '页面', run: () => goPage(id) });
   });
-  (d.channels || []).forEach((c) => items.push({ label: c.name, type: '渠道', run: () => goPage('channels') }));
-  (d.tokens || []).forEach((t) => items.push({ label: t.name, type: '令牌', run: () => goPage('tokens') }));
+  if (isAdminAccount()) (d.channels || []).forEach((c) => items.push({ label: c.name, type: '渠道', run: () => goPage('channels') }));
+  (d.tokens || []).forEach((t) => items.push({ label: t.name, type: '秘钥', run: () => goPage('tokens') }));
   Object.keys(d.policies || {}).forEach((n) => items.push({ label: 'policy/' + n, type: '策略', run: () => goPage('policies') }));
-  const models = new Set();
-  (d.channels || []).forEach((c) => c.models.forEach((m) => models.add(m)));
-  models.forEach((m) => items.push({ label: m, type: '模型', run: () => { $('try-model').value = m; goPage('docs'); } }));
+  availableModels().forEach((m) => items.push({ label: m, type: '模型', run: () => { $('try-model').value = m; goPage('docs'); } }));
   return items;
 }
 

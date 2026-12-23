@@ -268,7 +268,7 @@ function openDrawer(m) {
   $('d-model').textContent = m.name;
   const labels = (m.endpoints || []).map(endpointLabel);
   const supportsOpenAI = (m.endpoints || []).includes('openai');
-  const curl = `curl ${location.origin}/v1/chat/completions \\\n  -H "Authorization: Bearer sk-你的令牌Key" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model": "${m.name}", "messages": [{"role": "user", "content": "你好"}]}'`;
+  const curl = `curl ${location.origin}/v1/chat/completions \\\n  -H "Authorization: Bearer sk-你的秘钥Key" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model": "${m.name}", "messages": [{"role": "user", "content": "你好"}]}'`;
   $('d-body').innerHTML = `
     <h3>模型信息</h3>
     <div class="kv-row"><span>厂商</span><span>${esc(m.vendor || '未分类')}</span></div>

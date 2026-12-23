@@ -92,15 +92,21 @@ async function main() {
   });
   check('添加渠道成功', r.status === 200 && r.data.ok);
   const channelId = r.data.channel.id;
+  const ovCh = await get(`${GW}/admin/api/overview`, admin);
+  check('管理员 overview 仍返回渠道与模型厂商',
+    ovCh.status === 200 && Array.isArray(ovCh.data.channels) && ovCh.data.channels.length >= 1 &&
+    Array.isArray(ovCh.data.models) && ovCh.data.models.every((m) => typeof m.vendor === 'string'));
+  r = await get(`${GW}/admin/api/channel-key?id=${channelId}`, admin);
+  check('管理员可读取渠道完整 API Key', r.status === 200 && r.data.key === 'sk-mock-upstream');
 
   // 6. 渠道连通性测试
   r = await post(`${GW}/admin/api/test-channel`, admin, { channelId });
   check('渠道连通性测试返回上游模型列表',
     r.status === 200 && r.data.ok && r.data.models.includes('mock-gpt-4o'));
 
-  // 7. 创建令牌
-  r = await post(`${GW}/admin/api/tokens`, admin, { action: 'add', name: '测试令牌', channelIds: [] });
-  check('创建令牌成功且 Key 以 sk- 开头', r.status === 200 && r.data.token.key.startsWith('sk-'));
+  // 7. 创建秘钥
+  r = await post(`${GW}/admin/api/tokens`, admin, { action: 'add', name: '测试秘钥', channelIds: [] });
+  check('创建秘钥成功且 Key 以 sk- 开头', r.status === 200 && r.data.token.key.startsWith('sk-'));
   const tokenKey = r.data.token.key;
   const auth = { Authorization: 'Bearer ' + tokenKey };
 
@@ -187,15 +193,15 @@ async function main() {
   check('请求日志记录成功/失败', hasOkLog && hasFailLog);
   check('今日统计已累计', r.data.counters.requests > 0 && r.data.counters.promptTokens > 0);
 
-  // 16. 令牌可停用
-  const tkId = r.data.tokens.find((t) => t.name === '测试令牌').id;
+  // 16. 秘钥可停用
+  const tkId = r.data.tokens.find((t) => t.name === '测试秘钥').id;
   await post(`${GW}/admin/api/tokens`, admin, { action: 'toggle', id: tkId });
   const r2 = await get(`${GW}/v1/models`, auth);
-  check('停用令牌后 API 返回 401', r2.status === 401);
+  check('停用秘钥后 API 返回 401', r2.status === 401);
 
   // 17. embeddings 透传（先恢复好渠道）
   await post(`${GW}/admin/api/channels`, admin, { action: 'toggle', id: channelId }); // 重新启用
-  await post(`${GW}/admin/api/tokens`, admin, { action: 'toggle', id: tkId }); // 恢复令牌
+  await post(`${GW}/admin/api/tokens`, admin, { action: 'toggle', id: tkId }); // 恢复秘钥
   r = await post(`${GW}/v1/embeddings`, auth, { model: 'mock-gpt-4o', input: 'hello' });
   check('embeddings 接口透传成功', r.status === 200 && r.data.data && r.data.data[0].embedding);
 
@@ -212,6 +218,8 @@ async function main() {
   check('公开站点接口返回实时数据（模型/统计）',
     pub.status === 200 && pub.data.siteName && pub.data.stats.models >= 1 &&
     pub.data.models.some((m) => m.model === 'mock-gpt-4o') && !pub.data.models[0].apiKey);
+  check('公开站点接口不暴露渠道，模型带厂商字段',
+    pub.data.models.every((m) => !('channels' in m) && typeof m.vendor === 'string'));
 
   // ===== 新功能：额度 / 倍率计费 / 兑换码 / 站点设置 =====
 
@@ -250,16 +258,16 @@ async function main() {
   r = await post(`${GW}/admin/api/redeem`, admin, { code: code.toLowerCase().replace(/-/g, '') });
   check('兑换码不可重复使用', r.status === 404);
 
-  // 22. 站点名称与令牌 Key 查看
+  // 22. 站点名称与秘钥 Key 查看
   r = await post(`${GW}/admin/api/settings`, admin, { action: 'setSiteName', siteName: '测试中转站' });
   check('修改站点名称成功', r.status === 200);
   const ov3 = await get(`${GW}/admin/api/overview`, admin);
   check('站点名称已生效', ov3.data.siteName === '测试中转站');
-  const tkRow = ov3.data.tokens.find((t) => t.name === '测试令牌');
+  const tkRow = ov3.data.tokens.find((t) => t.name === '测试秘钥');
   r = await get(`${GW}/admin/api/token-key?id=${tkRow.id}`, admin);
-  check('管理端可查看完整令牌 Key', r.status === 200 && r.data.key === tokenKey);
+  check('管理端可查看完整秘钥 Key', r.status === 200 && r.data.key === tokenKey);
 
-  // ===== P0 新功能：路由策略 / 令牌限额 / 日志字段 / 多维统计 / CSV / PII / 模型目录 =====
+  // ===== P0 新功能：路由策略 / 秘钥限额 / 日志字段 / 多维统计 / CSV / PII / 模型目录 =====
 
   // 23. 命名路由策略：failover 链（第一步 mock-fail 返回 500，回退第二步成功）
   r = await post(`${GW}/admin/api/policies`, admin, {
@@ -293,20 +301,20 @@ async function main() {
   r = await post(`${GW}/v1/chat/completions`, auth, { model: 'policy/allfail', messages: [{ role: 'user', content: 'x' }] });
   check('策略全部失败返回 502', r.status === 502);
 
-  // 25. 令牌限额：首次成功、第二次 429 结构化错误
-  r = await post(`${GW}/admin/api/tokens`, admin, { action: 'add', name: '限额令牌', channelIds: [], quotaLimit: 1, resetPeriod: 'daily' });
+  // 25. 秘钥限额：首次成功、第二次 429 结构化错误
+  r = await post(`${GW}/admin/api/tokens`, admin, { action: 'add', name: '限额秘钥', channelIds: [], quotaLimit: 1, resetPeriod: 'daily' });
   const limitedKey = r.data.token.key;
   const authL = { Authorization: 'Bearer ' + limitedKey };
   const rl1 = await post(`${GW}/v1/chat/completions`, authL, { model: 'mock-gpt-4o', messages: [{ role: 'user', content: '1' }] });
   const rl2 = await post(`${GW}/v1/chat/completions`, authL, { model: 'mock-gpt-4o', messages: [{ role: 'user', content: '2' }] });
-  check('令牌限额：首次成功、第二次 429 结构化错误',
+  check('秘钥限额：首次成功、第二次 429 结构化错误',
     rl1.status === 200 && rl2.status === 429 &&
     rl2.data.error.code === 'token_quota_exceeded' && rl2.data.error.metadata.limit_source === 'token_quota');
 
-  // 26. 令牌过期
-  r = await post(`${GW}/admin/api/tokens`, admin, { action: 'add', name: '过期令牌', channelIds: [], expiresAt: '2000-01-01T00:00:00' });
+  // 26. 秘钥过期
+  r = await post(`${GW}/admin/api/tokens`, admin, { action: 'add', name: '过期秘钥', channelIds: [], expiresAt: '2000-01-01T00:00:00' });
   const rm = await get(`${GW}/v1/models`, { Authorization: 'Bearer ' + r.data.token.key });
-  check('过期令牌返回 401', rm.status === 401);
+  check('过期秘钥返回 401', rm.status === 401);
 
   // 27. 多维统计与 CSV 导出
   r = await get(`${GW}/admin/api/stats`, admin);
@@ -345,9 +353,11 @@ async function main() {
   // 30b. P1 前端标记：省钱计算器 / Playground / 接入指南 / Cmd+K
   const homeText = await (await fetch(`${GW}/`)).text();
   check('首页含省钱计算器区块', homeText.includes('省钱计算器') && homeText.includes('calc-official'));
+  check('首页模型价格按厂商展示', homeText.includes('所属厂商') && !homeText.includes('所属渠道'));
   const consoleText = await (await fetch(`${GW}/console`)).text();
   check('控制台含 Playground 页面', consoleText.includes('page-playground') && consoleText.includes('多模型并排对比'));
   check('控制台含接入指南与 Cmd+K', consoleText.includes('第三方接入指南') && consoleText.includes('id="cmdk"') && consoleText.includes('骨架屏'));
+  check('控制台含一键快速创建秘钥按钮', consoleText.includes('id="btn-quick-token"') && consoleText.includes('一键快速创建'));
 
   // 30c. 全新数据文件 + 未设密码 → 随机初始密码可登录（跨机部署场景）
   const freshTmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-gateway-fresh-'));
@@ -386,26 +396,33 @@ async function main() {
   check('普通用户访问渠道管理被拒（403）', r.status === 403);
   r = await get(`${GW}/admin/api/overview`, uadmin);
   check('普通用户 overview 返回本人信息', r.status === 200 && r.data.me.username === 'alice' && r.data.quota === 1000 && r.data.users === null);
+  check('普通用户 overview 不返回渠道信息，模型按厂商返回',
+    !('channels' in r.data) && Array.isArray(r.data.models) && r.data.models.length >= 1 &&
+    r.data.models.every((m) => !('channels' in m) && typeof m.vendor === 'string'));
+  r = await get(`${GW}/admin/api/channel-key?id=${channelId}`, uadmin);
+  check('普通用户无权读取渠道 API Key', r.status === 403);
 
-  // 33. 用户创建自己的令牌并消耗独立额度
-  r = await post(`${GW}/admin/api/tokens`, uadmin, { action: 'add', name: 'alice-令牌', channelIds: [], rpmLimit: 1 });
-  check('用户创建令牌成功（含 RPM 限流）', r.status === 200 && r.data.token.rpmLimit === 1);
+  // 33. 用户创建自己的秘钥并消耗独立额度
+  r = await post(`${GW}/admin/api/tokens`, uadmin, { action: 'add', name: 'alice-秘钥', channelIds: [], rpmLimit: 1 });
+  check('用户创建秘钥成功（含 RPM 限流）', r.status === 200 && r.data.token.rpmLimit === 1);
   const aliceKey = r.data.token.key;
   const authAlice = { Authorization: 'Bearer ' + aliceKey };
   const ovA1 = await get(`${GW}/admin/api/overview`, uadmin);
   r = await post(`${GW}/v1/chat/completions`, authAlice, { model: 'mock-gpt-4o', messages: [{ role: 'user', content: 'hi' }] });
-  check('用户令牌请求成功', r.status === 200);
+  check('用户秘钥请求成功', r.status === 200);
+  check('普通用户秘钥不返回渠道响应头', !r.headers.get('x-provider-served') && r.headers.get('x-gateway-attempts') === '1');
   const ovA2 = await get(`${GW}/admin/api/overview`, uadmin);
   check('扣费来自用户自己的额度池', ovA2.data.quota === ovA1.data.quota - 1);
+  check('普通用户日志不返回渠道字段', ovA2.data.logs.length >= 1 && ovA2.data.logs.every((l) => !('channelName' in l) && !('channelId' in l)));
 
   // 34. RPM 限流：第二次请求触发 429
   r = await post(`${GW}/v1/chat/completions`, authAlice, { model: 'mock-gpt-4o', messages: [{ role: 'user', content: 'hi2' }] });
   check('RPM 限流返回 429 结构化错误', r.status === 429 && r.data.error.code === 'rate_limit_exceeded' && r.data.error.metadata.limit_source === 'rpm');
 
-  // 35. 用户不能查看他人令牌
-  const adminTk = (await get(`${GW}/admin/api/overview`, admin)).data.tokens.find((t) => t.name === '测试令牌');
+  // 35. 用户不能查看他人秘钥
+  const adminTk = (await get(`${GW}/admin/api/overview`, admin)).data.tokens.find((t) => t.name === '测试秘钥');
   r = await get(`${GW}/admin/api/token-key?id=${adminTk.id}`, uadmin);
-  check('普通用户无法查看他人令牌 Key（404）', r.status === 404);
+  check('普通用户无法查看他人秘钥 Key（404）', r.status === 404);
 
   // 36. 兑换码绑定用户：alice 兑换后只有 alice 额度增加
   r = await post(`${GW}/admin/api/redemptions`, admin, { action: 'generate', amount: 500, count: 1 });
@@ -416,12 +433,12 @@ async function main() {
   const ovA4 = await get(`${GW}/admin/api/overview`, uadmin);
   check('兑换只增加兑换者额度', ovA4.data.quota === ovA3.data.quota + 500);
 
-  // 37. 管理员停用用户 → 其令牌立即失效
+  // 37. 管理员停用用户 → 其秘钥立即失效
   const aliceId = ovA4.data.me.id;
   r = await post(`${GW}/admin/api/users`, admin, { action: 'toggle', id: aliceId });
   check('管理员停用用户成功', r.status === 200 && r.data.disabled === true);
   r = await post(`${GW}/v1/chat/completions`, authAlice, { model: 'mock-gpt-4o', messages: [{ role: 'user', content: 'hi3' }] });
-  check('停用用户的令牌失效（401）', r.status === 401);
+  check('停用用户的秘钥失效（401）', r.status === 401);
   // 恢复，避免影响清理
   await post(`${GW}/admin/api/users`, admin, { action: 'toggle', id: aliceId });
 
@@ -429,8 +446,8 @@ async function main() {
   r = await get(`${GW}/api/public/status`);
   check('公开服务状态接口可用（渠道/模型/状态）', r.status === 200 && typeof r.data.channels.total === 'number' && typeof r.data.models === 'number' && ['operational', 'degraded', 'no_channels'].includes(r.data.status));
 
-  r = await post(`${GW}/admin/api/tokens`, admin, { action: 'add', name: '白名单令牌', channelIds: [], models: ['mock-gpt-4o'] });
-  check('令牌支持模型白名单', r.status === 200 && Array.isArray(r.data.token.models) && r.data.token.models.includes('mock-gpt-4o'));
+  r = await post(`${GW}/admin/api/tokens`, admin, { action: 'add', name: '白名单秘钥', channelIds: [], models: ['mock-gpt-4o'] });
+  check('秘钥支持模型白名单', r.status === 200 && Array.isArray(r.data.token.models) && r.data.token.models.includes('mock-gpt-4o'));
   const wlKey = r.data.token.key;
   r = await post(`${GW}/v1/chat/completions`, { Authorization: 'Bearer ' + wlKey }, { model: 'mock-gpt-4o-mini', messages: [{ role: 'user', content: 'x' }] });
   check('白名单外模型返回 403 model_not_allowed', r.status === 403 && r.data.error && r.data.error.code === 'model_not_allowed');

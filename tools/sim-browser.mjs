@@ -134,13 +134,13 @@ async function main() {
   await sleep(1600);
   await shot(cdp, '06-管理员-概览.png', true);
 
-  console.log('== 4. 管理员：令牌页与创建弹窗 ==');
+  console.log('== 4. 管理员：秘钥页与创建弹窗 ==');
   await evaluate(cdp, `document.querySelector('nav a[data-page="tokens"]').click(); true`);
   await sleep(700);
-  await shot(cdp, '07-管理员-令牌页.png');
+  await shot(cdp, '07-管理员-秘钥页.png');
   await evaluate(cdp, `document.querySelector('#btn-add-token').click(); true`);
   await sleep(500);
-  await shot(cdp, '08-令牌创建弹窗.png');
+  await shot(cdp, '08-秘钥创建弹窗.png');
   await evaluate(cdp, `document.querySelector('#modal-token-add .modal-x').click(); true`);
   await sleep(300);
 
@@ -182,15 +182,15 @@ async function main() {
   const hasAdminNav = await evaluate(cdp, `document.querySelectorAll('nav a[data-page="channels"]').length`);
   console.log('  新用户侧边栏含渠道管理:', Boolean(hasAdminNav), '(应为 false)');
 
-  console.log('== 8. 新用户：创建自己的令牌（UI 全流程） ==');
+  console.log('== 8. 新用户：创建自己的秘钥（UI 全流程） ==');
   await evaluate(cdp, `document.querySelector('nav a[data-page="tokens"]').click(); true`);
   await sleep(700);
   await evaluate(cdp, `document.querySelector('#btn-add-token').click(); true`);
   await sleep(500);
-  await evaluate(cdp, SETVAL('#tk-name', uname + ' 的令牌'));
+  await evaluate(cdp, SETVAL('#tk-name', uname + ' 的秘钥'));
   await evaluate(cdp, `document.querySelector('#btn-save-token').click(); true`);
   await sleep(1000);
-  await shot(cdp, '15-新用户-令牌Key仅显示一次.png');
+  await shot(cdp, '15-新用户-秘钥Key仅显示一次.png');
   await evaluate(cdp, `document.querySelector('#modal-token-created .btn.primary')?.click(); true`);
   await sleep(500);
 
