@@ -398,10 +398,31 @@ async function main() {
     marketGpt && marketGpt.usd.tiers.length === 1 && Math.abs(marketGpt.usd.tiers[0].inputPerMillion - 2) < 1e-9 &&
     marketCall && marketCall.billing === 'call' && Math.abs(marketCall.cny.perCall - 0.13065) < 1e-9 &&
     marketVideo && marketVideo.billing === 'video' && Math.abs(marketVideo.cny.videoSecond['2K'] - 2.144) < 1e-9);
+  check('模型广场返回可用令牌分组、标签与端点类型元数据',
+    Array.isArray(marketData.groups) && marketData.groups.length >= 20 &&
+    Array.isArray(marketData.vendors) && marketData.vendors.length >= 10 &&
+    marketClaude && marketClaude.availableGroups.includes('Claude特价') &&
+    marketClaude.tags.includes('对话') && marketClaude.tags.includes('缓存计费') &&
+    marketClaude.supportedEndpointTypes.includes('anthropic') &&
+    marketData.endpoints && marketData.endpoints.openai &&
+    marketCall && marketCall.tags.includes('图像生成') &&
+    marketVideo && marketVideo.tags.includes('视频生成'));
+  const ovCatalog = await get(`${GW}/admin/api/overview`, admin);
+  const ovCatalogClaude = ovCatalog.data.marketCatalog &&
+    ovCatalog.data.marketCatalog.models.find((m) => m.model === 'claude-fable-5-2');
+  check('管理员授权可用完整模型广场目录与筛选元数据',
+    ovCatalog.status === 200 && ovCatalog.data.marketCatalog &&
+    ovCatalog.data.marketCatalog.models.length === marketData.models.length &&
+    ovCatalog.data.marketCatalog.groups.length >= 20 && ovCatalog.data.marketCatalog.endpoints.openai &&
+    ovCatalogClaude && ovCatalogClaude.availableGroups.includes('Claude特价') &&
+    ovCatalogClaude.tags.includes('对话') && !('groupRatio' in ovCatalogClaude));
   const consoleText = await (await fetch(`${GW}/console`)).text();
   check('控制台含 Playground 页面', consoleText.includes('page-playground') && consoleText.includes('多模型并排对比'));
   check('控制台含接入指南与 Cmd+K', consoleText.includes('第三方接入指南') && consoleText.includes('id="cmdk"') && consoleText.includes('骨架屏'));
   check('控制台含一键快速创建秘钥按钮', consoleText.includes('id="btn-quick-token"') && consoleText.includes('一键快速创建'));
+  check('用户授权界面包含模型广场筛选条件',
+    ['ua-model-q', 'ua-filter-vendor', 'ua-filter-group', 'ua-filter-billing', 'ua-filter-tag', 'ua-filter-endpoint']
+      .every((id) => consoleText.includes(`id="${id}"`)));
 
   // 30c. 全新数据文件 + 未设密码 → 随机初始密码可登录（跨机部署场景）
   const freshTmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-gateway-fresh-'));
@@ -555,6 +576,7 @@ async function main() {
 
   // 37. 管理员停用用户 → 其秘钥立即失效
   const aliceId = ovA4.data.me.id;
+  check('普通用户控制台不下发管理员模型目录', !ovA4.data.marketCatalog);
   r = await post(`${GW}/admin/api/users`, admin, { action: 'toggle', id: aliceId });
   check('管理员停用用户成功', r.status === 200 && r.data.disabled === true);
   r = await post(`${GW}/v1/chat/completions`, authAlice, { model: 'mock-gpt-4o', messages: [{ role: 'user', content: 'hi3' }] });
@@ -659,6 +681,28 @@ async function main() {
   check('模型广场默认汇率和折扣可恢复', r.status === 200 && r.data.config.multiplier === 3.35);
   await post(`${GW}/admin/api/users`, admin, { action: 'setMarketRatio', id: aliceId, marketRatio: 1 });
 
+  r = await post(`${GW}/admin/api/users`, admin, {
+    action: 'setAccess', id: aliceId, allowedChannelIds: [], allowedModels: ['gemini-3.1-pro-preview'],
+  });
+  check('可为用户预授权尚未接入的模型广场模型',
+    r.status === 200 && Array.isArray(r.data.allowedModels) && r.data.allowedModels.includes('gemini-3.1-pro-preview'));
+  const alicePreauthorized = await get(`${GW}/admin/api/overview`, uadmin);
+  check('未接入模型的预授权不会提前出现在当前可用模型列表',
+    alicePreauthorized.status === 200 && !alicePreauthorized.data.models.some((m) => m.model === 'gemini-3.1-pro-preview'));
+  await post(`${GW}/admin/api/users`, admin, { action: 'setAccess', id: aliceId, allowedChannelIds: [], allowedModels: [] });
+
+  // “全选现有资源/模型”应等价于全部授权，后续新增资源也自动可见
+  const ovAccessAll = await get(`${GW}/admin/api/overview`, admin);
+  const allChannelIdsForAccess = ovAccessAll.data.channels.map((c) => c.id);
+  const allModelNamesForAccess = [...new Set(ovAccessAll.data.channels.flatMap((c) => c.models || []))];
+  r = await post(`${GW}/admin/api/users`, admin, {
+    action: 'setAccess', id: aliceId,
+    allowedChannelIds: allChannelIdsForAccess, allowedModels: allModelNamesForAccess,
+  });
+  check('全选现有资源与模型会归一为全部授权',
+    r.status === 200 && Array.isArray(r.data.allowedChannelIds) && r.data.allowedChannelIds.length === 0 &&
+    Array.isArray(r.data.allowedModels) && r.data.allowedModels.length === 0);
+
   // 40. 同一个上游账号只配置一次：全部模型模式（优先上游 /v1/models，失败用模型广场清单兜底）
   r = await post(`${GW}/admin/api/channels`, admin, {
     action: 'add', name: '全部模型-上游', type: 'openai', provider: 'custom',
@@ -668,6 +712,10 @@ async function main() {
   check('一个上游账号配置一次即可接入全部上游模型',
     r.status === 200 && allModelCh.allModels === true && allModelCh.modelSource === 'upstream' &&
     Array.isArray(allModelCh.models) && allModelCh.models.length === 2 && allModelCh.models.includes('mock-gpt-4o-mini'));
+  const userWithAllAccess = await get(`${GW}/admin/api/overview`, uadmin);
+  check('全部授权的用户账号自动看到新增的上游供应商资源',
+    userWithAllAccess.status === 200 && Array.isArray(userWithAllAccess.data.resources) &&
+    userWithAllAccess.data.resources.some((x) => x.id === allModelCh.id));
   r = await post(`${GW}/admin/api/channels`, admin, { action: 'syncModels', id: allModelCh.id });
   check('可刷新全部模型资源的上游模型清单',
     r.status === 200 && r.data.modelSource === 'upstream' && r.data.count === 2);

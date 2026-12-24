@@ -108,7 +108,7 @@
     <div class="container">
       <span class="eyebrow">模型广场</span>
       <h1>模型广场</h1>
-      <p class="lead">参考价同步自省省AI模型广场公开行情（默认「全部供应商」视图）。以下人民币价为按本站定价折算后的价格；登录后可查看客户专属倍率与个人生效价，带「已接入」标记的模型可按本站配置调用。</p>
+      <p class="lead">参考价同步自省省AI模型广场公开行情（默认「全部供应商」视图）。可按供应商、可用令牌分组、计费类型、标签和端点类型筛选。以下人民币价为按本站定价折算后的价格；登录后可查看客户专属倍率与个人生效价，带「已接入」标记的模型可按本站配置调用。</p>
       <div class="market-summary">
         <span class="market-pill"><b id="market-count">-</b> 个模型</span>
         <span class="market-pill"><b id="market-vendors">-</b> 个供应商</span>
@@ -123,7 +123,7 @@
     <div class="market-toolbar">
       <div class="search">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-        <input id="market-q" placeholder="搜索模型名、供应商或计费类型…" autocomplete="off" />
+        <input id="market-q" placeholder="搜索模型名、供应商、标签或端点…" autocomplete="off" />
       </div>
       <select id="market-vendor" title="按供应商筛选"><option value="all">全部供应商</option></select>
       <select id="market-billing" title="按计费类型筛选">
@@ -132,6 +132,9 @@
         <option value="call">按次计费</option>
         <option value="video">视频按秒计费</option>
       </select>
+      <select id="market-group" title="按可用令牌分组筛选"><option value="all">全部令牌分组</option></select>
+      <select id="market-tag" title="按标签筛选"><option value="all">全部标签</option></select>
+      <select id="market-endpoint" title="按端点类型筛选"><option value="all">全部端点类型</option></select>
       <select id="market-sort" title="排序方式">
         <option value="name">按名称排序</option>
         <option value="input">按输入价从低到高</option>
@@ -203,9 +206,17 @@ function fmtTokens(n) {
   return String(v);
 }
 const BILLING_LABEL = { token: '按量计费', call: '按次计费', video: '视频按秒计费' };
+const ENDPOINT_LABEL = { anthropic: 'Anthropic', openai: 'OpenAI', gemini: 'Gemini', 'openai-response': 'Responses', 'openai-video': 'OpenAI Video' };
+const TAG_ORDER = ['对话', '图像生成', '视频生成', '代码', '嵌入与重排', '阶梯定价', '缓存计费', '自定义'];
 
 let MARKET = null;
-let q = '', vendor = 'all', billing = 'all', sort = 'name';
+let q = '', vendor = 'all', billing = 'all', group = 'all', tag = 'all', endpoint = 'all', sort = 'name';
+function endpointLabel(type) { return ENDPOINT_LABEL[type] || type; }
+function countBy(items, getter) {
+  const map = new Map();
+  for (const item of items) for (const v of getter(item) || []) if (v) map.set(v, (map.get(v) || 0) + 1);
+  return map;
+}
 
 function priceLine(label, value, unit, cls = '') {
   return `<div class="price-line ${cls}"><span class="price-label">${label}</span><span class="price-value">${value}</span><span class="price-unit">${unit}</span></div>`;
@@ -233,11 +244,42 @@ function priceCell(m, currency) {
   return html;
 }
 function fillFilters() {
-  const names = [...new Set((MARKET.models || []).map((m) => m.vendor || '其他'))].sort((a, b) => a.localeCompare(b, 'zh-CN'));
-  $('market-vendor').innerHTML = '<option value="all">全部供应商</option>' + names.map((v) => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+  const models = MARKET.models || [];
+  const counts = (getter) => countBy(models, getter);
+  const opt = (value, label, count) => `<option value="${esc(value)}">${esc(label)}${count == null ? '' : ` (${count})`}</option>`;
+  const vendorCounts = counts((m) => [m.vendor || '其他']);
+  const names = [...vendorCounts.keys()].sort((a, b) => a.localeCompare(b, 'zh-CN'));
+  $('market-vendor').innerHTML = opt('all', '全部供应商', models.length) +
+    names.map((v) => opt(v, v, vendorCounts.get(v))).join('');
   if (vendor !== 'all' && !names.includes(vendor)) vendor = 'all';
   $('market-vendor').value = vendor;
+  const billingCounts = counts((m) => (m.billing ? [m.billing] : []));
+  $('market-billing').innerHTML = opt('all', '全部计费类型', models.length) +
+    ['token', 'call', 'video'].map((k) => opt(k, BILLING_LABEL[k], billingCounts.get(k) || 0)).join('');
   $('market-billing').value = billing;
+  const groupCounts = counts((m) => m.availableGroups || []);
+  const groupOrder = [...new Set([...(MARKET.groups || []).map((g) => g.name), ...groupCounts.keys()])];
+  const groupDescs = new Map((MARKET.groups || []).map((g) => [g.name, g.description || '']));
+  $('market-group').innerHTML = opt('all', '全部令牌分组', models.length) +
+    groupOrder.map((g) => `<option value="${esc(g)}" title="${esc(groupDescs.get(g) || '')}">${esc(g)} (${groupCounts.get(g) || 0})</option>`).join('');
+  if (group !== 'all' && !groupOrder.includes(group)) group = 'all';
+  $('market-group').value = group;
+  const tagCounts = counts((m) => m.tags || []);
+  const tagOrder = [...tagCounts.keys()].sort((a, b) => {
+    const ia = TAG_ORDER.indexOf(a), ib = TAG_ORDER.indexOf(b);
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b, 'zh-CN');
+  });
+  $('market-tag').innerHTML = opt('all', '全部标签', models.length) +
+    tagOrder.map((t) => opt(t, t, tagCounts.get(t))).join('');
+  if (tag !== 'all' && !tagOrder.includes(tag)) tag = 'all';
+  $('market-tag').value = tag;
+  const endpointCounts = counts((m) => m.supportedEndpointTypes || []);
+  const endpointOrder = [...new Set([...Object.keys(MARKET.endpoints || {}), ...endpointCounts.keys()])]
+    .filter((e) => endpointCounts.has(e));
+  $('market-endpoint').innerHTML = opt('all', '全部端点类型', models.length) +
+    endpointOrder.map((e) => opt(e, endpointLabel(e), endpointCounts.get(e))).join('');
+  if (endpoint !== 'all' && !endpointOrder.includes(endpoint)) endpoint = 'all';
+  $('market-endpoint').value = endpoint;
   $('market-sort').value = sort;
 }
 function sortValue(m) {
@@ -253,7 +295,14 @@ function renderMarket() {
   const list = (MARKET.models || []).filter((m) => {
     if (vendor !== 'all' && (m.vendor || '其他') !== vendor) return false;
     if (billing !== 'all' && m.billing !== billing) return false;
-    if (kw && !(`${m.model} ${m.vendor || ''} ${BILLING_LABEL[m.billing] || ''}`).toLowerCase().includes(kw)) return false;
+    if (group !== 'all' && !(m.availableGroups || []).includes(group)) return false;
+    if (tag !== 'all' && !(m.tags || []).includes(tag)) return false;
+    if (endpoint !== 'all' && !(m.supportedEndpointTypes || []).includes(endpoint)) return false;
+    if (kw) {
+      const hay = [m.model, m.vendor || '', BILLING_LABEL[m.billing] || '', ...(m.tags || []), ...(m.availableGroups || []),
+        ...(m.supportedEndpointTypes || []).map(endpointLabel)].join(' ').toLowerCase();
+      if (!hay.includes(kw)) return false;
+    }
     return true;
   });
   const byName = (a, b) => a.model.localeCompare(b.model, 'en', { numeric: true, sensitivity: 'base' });
@@ -282,6 +331,8 @@ function renderMarket() {
       <span>模型</span><span class="v-hide">供应商</span><span>参考价（USD）</span><span class="r-hide">倍率</span><span>本站价（CNY）</span><span class="a-hide">操作</span>
     </div>` + list.map((m) => {
       const tags = [`<span class="chip gray">${BILLING_LABEL[m.billing] || '按量计费'}</span>`];
+      for (const t of (m.tags || []).slice(0, 4)) tags.push(`<span class="chip gray">${esc(t)}</span>`);
+      for (const e of (m.supportedEndpointTypes || []).slice(0, 3)) tags.push(`<span class="chip gray">${esc(endpointLabel(e))}</span>`);
       if (m.availableInGateway) tags.push('<span class="badge ok">已接入</span>');
       const ratioHtml = `<div class="market-ratio">× ${fmtFactor(effective)}</div>` + (Number(MARKET.customerRatio) !== 1 ? `<small>客户专属 ×${fmtFactor(MARKET.customerRatio)}</small>` : '');
       return `<div class="market-row">
@@ -304,6 +355,9 @@ function renderMarket() {
 $('market-q').addEventListener('input', () => { q = $('market-q').value; renderMarket(); });
 $('market-vendor').addEventListener('change', () => { vendor = $('market-vendor').value; renderMarket(); });
 $('market-billing').addEventListener('change', () => { billing = $('market-billing').value; renderMarket(); });
+$('market-group').addEventListener('change', () => { group = $('market-group').value; renderMarket(); });
+$('market-tag').addEventListener('change', () => { tag = $('market-tag').value; renderMarket(); });
+$('market-endpoint').addEventListener('change', () => { endpoint = $('market-endpoint').value; renderMarket(); });
 $('market-sort').addEventListener('change', () => { sort = $('market-sort').value; renderMarket(); });
 
 (async () => {

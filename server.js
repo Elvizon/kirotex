@@ -194,6 +194,17 @@ export function createGateway(options = {}) {
     if (c.modelsSyncedAt === undefined) c.modelsSyncedAt = null;
     if (c.modelsSyncError === undefined) c.modelsSyncError = null;
   });
+  // 兼容旧授权：若用户显式勾选了“当时全部”的资源/模型，视为全部授权，新增资源/模型也自动可用
+  {
+    const allChannelIds = data.channels.map((c) => c.id);
+    const allModelNames = [...new Set(data.channels.flatMap((c) => c.models || []))];
+    data.users.forEach((u) => {
+      if (u.allowedChannelIds.length && allChannelIds.length &&
+          allChannelIds.every((id) => u.allowedChannelIds.includes(id))) u.allowedChannelIds = [];
+      if (u.allowedModels.length && allModelNames.length &&
+          allModelNames.every((m) => u.allowedModels.includes(m))) u.allowedModels = [];
+    });
+  }
 
   // 页面与静态资源按需读取：改完前端文件刷新即可生效，无需重启
   const sendHtml = (res, fileName) => {
@@ -258,8 +269,31 @@ export function createGateway(options = {}) {
     return { exchangeRate: er, discount: dc, multiplier: Math.round(er * dc * 1e8) / 1e8 };
   }
   function getMarketCatalog() {
-    if (data.marketCatalog && Array.isArray(data.marketCatalog.models) && data.marketCatalog.models.length) return data.marketCatalog;
-    return referenceSnapshot;
+    const snapshot = referenceSnapshot;
+    let catalog = data.marketCatalog && Array.isArray(data.marketCatalog.models) && data.marketCatalog.models.length
+      ? data.marketCatalog
+      : snapshot;
+    if (!catalog || !Array.isArray(catalog.models) || catalog.schemaVersion >= 2) return catalog;
+    // 兼容旧版已同步快照：补充供应商图标、可用令牌分组、标签、端点类型等展示元数据
+    const extras = new Map(((snapshot && snapshot.models) || []).map((m) => [m.model, m]));
+    return {
+      ...catalog,
+      schemaVersion: 2,
+      vendors: catalog.vendors || (snapshot && snapshot.vendors) || [],
+      groups: catalog.groups || (snapshot && snapshot.groups) || [],
+      endpoints: catalog.endpoints || (snapshot && snapshot.endpoints) || {},
+      models: catalog.models.map((m) => {
+        const extra = extras.get(m.model);
+        if (!extra) return { ...m, availableGroups: m.availableGroups || [], tags: m.tags || [] };
+        return {
+          ...m,
+          vendorIcon: m.vendorIcon || extra.vendorIcon || '',
+          availableGroups: m.availableGroups || extra.availableGroups || [],
+          tags: m.tags || extra.tags || [],
+          description: m.description || extra.description || '',
+        };
+      }),
+    };
   }
   function getMarketEntry(model) {
     const catalog = getMarketCatalog();
@@ -1002,6 +1036,9 @@ export function createGateway(options = {}) {
         source: catalog ? catalog.source : 'https://tokenshengsheng.com/pricing',
         fetchedAt: catalog ? catalog.fetchedAt : null,
         pricingVersion: catalog ? catalog.pricingVersion : null,
+        vendors: catalog && Array.isArray(catalog.vendors) ? catalog.vendors : [],
+        groups: catalog && Array.isArray(catalog.groups) ? catalog.groups : [],
+        endpoints: catalog && catalog.endpoints ? catalog.endpoints : {},
         models,
         updatedAt: new Date().toISOString(),
       });
@@ -1279,6 +1316,14 @@ export function createGateway(options = {}) {
         marketSummary.exchangeRate = marketConfigNow.exchangeRate;
         marketSummary.discount = marketConfigNow.discount;
       }
+      const marketCatalogForClient = isAdminUser ? {
+        schemaVersion: marketCatalogNow ? (marketCatalogNow.schemaVersion || 0) : 0,
+        fetchedAt: marketCatalogNow ? marketCatalogNow.fetchedAt : null,
+        groups: marketCatalogNow && Array.isArray(marketCatalogNow.groups) ? marketCatalogNow.groups : [],
+        endpoints: marketCatalogNow && marketCatalogNow.endpoints ? marketCatalogNow.endpoints : {},
+        vendors: marketCatalogNow && Array.isArray(marketCatalogNow.vendors) ? marketCatalogNow.vendors : [],
+        models: ((marketCatalogNow && marketCatalogNow.models) || []).map(({ groupRatio, ...model }) => model),
+      } : undefined;
       return json(res, 200, {
         me: {
           id: user.id, username: user.username, role: user.role, quota: user.quota, disabled: user.disabled, createdAt: user.createdAt,
@@ -1298,6 +1343,7 @@ export function createGateway(options = {}) {
         yuanPerQuota: YUAN_PER_QUOTA,
         pricing: data.pricing,
         market: marketSummary,
+        marketCatalog: marketCatalogForClient,
         defaultPricing: DEFAULT_PRICING,
         redemptions: isAdminUser ? data.redemptions : [],
         quotaLogs: (isAdminUser ? data.quotaLogs : data.quotaLogs.filter((l) => l.userId === user.id)).slice(0, 100),
@@ -1966,14 +2012,21 @@ export function createGateway(options = {}) {
         return json(res, 200, { ok: true, quota: target.quota });
       }
       if (action === 'setAccess') {
-        const allowedChannelIds = Array.isArray(body.allowedChannelIds)
+        let allowedChannelIds = Array.isArray(body.allowedChannelIds)
           ? [...new Set(body.allowedChannelIds.map((id) => String(id)).filter(Boolean))]
           : [];
-        const allowedModels = Array.isArray(body.allowedModels)
+        let allowedModels = Array.isArray(body.allowedModels)
           ? [...new Set(body.allowedModels.map((m) => String(m).trim()).filter(Boolean))]
           : [];
         const missingChannel = allowedChannelIds.find((id) => !data.channels.some((c) => c.id === id));
         if (missingChannel) return json(res, 400, { error: '包含不存在的资源' });
+        // “全选现有资源/模型”与空数组同义：代表全部，且以后新增的资源/模型自动包含
+        const allChannelIds = data.channels.map((c) => c.id);
+        if (allowedChannelIds.length && allChannelIds.length &&
+            allChannelIds.every((id) => allowedChannelIds.includes(id))) allowedChannelIds = [];
+        const allModelNames = [...new Set(data.channels.flatMap((c) => c.models || []))];
+        if (allowedModels.length && allModelNames.length &&
+            allModelNames.every((m) => allowedModels.includes(m))) allowedModels = [];
         store.mutate(() => {
           target.allowedChannelIds = allowedChannelIds;
           target.allowedModels = allowedModels;

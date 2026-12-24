@@ -752,3 +752,31 @@ code.block {
 #page-channels.ck-simple .cm-stats-card,
 #page-channels.ck-simple .cm-banner,
 #page-channels.ck-simple .cm-toolbar-card { display: none !important; }
+
+/* 秘钥弹窗：资源选择更清晰，整行可点且有选中反馈 */
+.tk-resource-option { display: flex; align-items: center; gap: 8px; margin: 3px 0; padding: 5px 6px; border-radius: 7px; font-weight: 400; color: var(--text); cursor: pointer; }
+.tk-resource-option:hover { background: var(--bg); }
+.tk-resource-option:has(input:checked) { background: var(--primary-soft); color: var(--primary); }
+.tk-resource-option input[type="checkbox"] { width: 16px; height: 16px; margin: 0; flex: none; accent-color: var(--primary); cursor: pointer; }
+
+/* 用户授权：按模型广场的供应商 / 令牌分组 / 计费 / 标签 / 端点筛选模型 */
+#modal-user-access .modal { width: 1060px; }
+#ua-channels label { padding: 4px 6px; border-radius: 7px; cursor: pointer; }
+#ua-channels label:hover { background: var(--bg); }
+#ua-channels label:has(input:checked) { background: var(--primary-soft); color: var(--primary); }
+#ua-channels input[type="checkbox"], .ua-model-row input[type="checkbox"] { width: 16px; height: 16px; margin: 0; flex: none; accent-color: var(--primary); cursor: pointer; }
+.ua-filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+.ua-filter-row input[type="search"] { flex: 1 1 100%; height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 9px; font-size: 12.5px; }
+.ua-filter-row select { flex: 1 1 150px; min-width: 130px; width: auto; height: 36px; padding: 0 26px 0 9px; border: 1px solid var(--line); border-radius: 9px; font-size: 12.5px; }
+.ua-model-summary { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 6px; color: var(--text-3); font-size: 12px; line-height: 1.5; }
+.ua-model-row { display: flex; align-items: flex-start; gap: 9px; padding: 8px 6px; border-bottom: 1px solid var(--line); border-radius: 7px; cursor: pointer; }
+.ua-model-row:last-child { border-bottom: none; }
+.ua-model-row:hover { background: var(--bg); }
+.ua-model-row:has(input:checked) { background: var(--primary-soft); }
+.ua-model-row input[type="checkbox"] { margin-top: 2px; }
+.ua-model-main { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.ua-model-name { font-size: 12.5px; font-weight: 600; line-height: 1.45; word-break: break-all; }
+.ua-model-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 11px; color: var(--text-3); }
+.ua-model-meta .chip, .ua-model-meta .badge { margin: 0; }
+.ua-model-side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; max-width: 220px; }
+.ua-model-side .chip { margin: 0; }

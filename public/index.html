@@ -758,8 +758,17 @@
   <div class="modal-body">
     <label>秘钥名称</label><input id="tk-name" placeholder="例如：NextChat / 我的脚本" />
     <label>备注（可选）</label><input id="tk-note" placeholder="" />
-    <label id="tk-channels-label">限制可用渠道（不勾选 = 全部渠道可用）</label>
-    <div id="tk-channels" style="max-height:140px;overflow:auto;border:1px solid var(--line);border-radius:9px;padding:6px 10px"></div>
+    <div id="tk-resource-section">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:14px">
+        <label id="tk-channels-label" style="margin:0">选择可用资源（不勾选 = 全部已授权资源）</label>
+        <span style="display:flex;gap:6px;flex:none">
+          <button type="button" class="btn small" id="tk-resource-all">全选</button>
+          <button type="button" class="btn small" id="tk-resource-clear">清空</button>
+        </span>
+      </div>
+      <div id="tk-channels" style="max-height:140px;overflow:auto;border:1px solid var(--line);border-radius:9px;padding:6px 10px"></div>
+      <p class="hint" id="tk-resource-summary" style="margin:6px 0 0"></p>
+    </div>
     <label id="tk-models-label">允许的模型（可选，每行一个；留空 = 全部模型可用）</label>
     <textarea id="tk-models" rows="3" placeholder="deepseek-chat&#10;qwen-max&#10;policy/prod-chain"></textarea>
     <div class="row2">
@@ -788,11 +797,27 @@
 <div class="modal-mask hidden" id="modal-user-access"><div class="modal">
   <div class="modal-head"><h3 id="user-access-title">用户授权</h3><button class="modal-x" onclick="closeModal('modal-user-access')">✕</button></div>
   <div class="modal-body">
-    <p class="hint" style="margin:0 0 10px">勾选后仅允许所选；不勾选任何项 = 全部可用（默认）。</p>
+    <p class="hint" style="margin:0 0 10px">勾选后仅允许所选；不勾选任何项 = 全部可用（默认）。全部勾选也视为“全部”，以后新增的资源/模型会自动可用。</p>
     <label>允许的资源</label>
     <div id="ua-channels" style="max-height:150px;overflow:auto;border:1px solid var(--line);border-radius:9px;padding:6px 10px"></div>
-    <label>允许的模型</label>
-    <div id="ua-models" style="max-height:180px;overflow:auto;border:1px solid var(--line);border-radius:9px;padding:6px 10px"></div>
+    <label>允许的模型 <span class="muted" id="ua-model-count" style="font-weight:400"></span></label>
+    <div class="ua-filter-row">
+      <input id="ua-model-q" type="search" placeholder="搜索模型名、供应商、标签…" autocomplete="off" />
+      <select id="ua-filter-vendor" title="按供应商筛选"><option value="all">全部供应商</option></select>
+      <select id="ua-filter-group" title="按可用令牌分组筛选"><option value="all">全部令牌分组</option></select>
+      <select id="ua-filter-billing" title="按计费类型筛选"><option value="all">全部计费类型</option></select>
+      <select id="ua-filter-tag" title="按标签筛选"><option value="all">全部标签</option></select>
+      <select id="ua-filter-endpoint" title="按端点类型筛选"><option value="all">全部端点类型</option></select>
+      <button type="button" class="btn small" id="ua-filter-reset">重置</button>
+    </div>
+    <div class="ua-model-summary">
+      <span id="ua-model-summary"></span>
+      <span style="display:flex;gap:6px;flex:none">
+        <button type="button" class="btn small" id="ua-models-select-visible">全选当前筛选</button>
+        <button type="button" class="btn small" id="ua-models-clear">清空</button>
+      </span>
+    </div>
+    <div id="ua-models" style="max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:9px;padding:2px 8px"></div>
     <p class="hint" id="ua-note" style="margin:10px 0 0"></p>
     <div class="modal-foot"><button class="btn" onclick="closeModal('modal-user-access')">取消</button><button class="btn primary" id="btn-save-user-access">保存授权</button></div>
   </div>
@@ -1837,9 +1862,23 @@ $('btn-save-pricing-user').onclick = async () => {
 /* ---------------- 秘钥 ---------------- */
 const PERIOD_LABEL = { none: '不重置', daily: '每日', weekly: '每周', monthly: '每月' };
 
+function updateTokenResourceSummary() {
+  const inputs = [...document.querySelectorAll('#tk-channels input')];
+  const n = inputs.filter((i) => i.checked).length;
+  const isAdmin = isAdminAccount();
+  const el = $('tk-resource-summary');
+  if (!el) return;
+  if (!inputs.length) {
+    el.textContent = isAdmin ? '暂无可选渠道，请先在资源管理添加。' : '暂无已授权资源，请联系管理员授权。';
+  } else {
+    el.textContent = n ? `已选择 ${n} 个资源，仅这些资源可用。` : (isAdmin ? '未选择：全部渠道可用。' : '未选择：全部已授权资源可用。');
+  }
+}
+
 function renderTokens() {
   const d = S.data;
   const isAdmin = isAdminAccount();
+  const prevCheckedResources = new Set([...document.querySelectorAll('#tk-channels input:checked')].map((i) => i.value));
   const stat = (id) => d.tokenStats.find((x) => x.id === id) || { requests: 0, tokensUsed: 0, quotaUsed: 0, limitUsed: 0, quotaLimit: null, resetPeriod: 'none', expiresAt: null, expired: false };
   const rows = d.tokens.map((t) => {
     const st = stat(t.id);
@@ -1877,10 +1916,11 @@ function renderTokens() {
 
   const resources = resourceList();
   $('tk-channels').innerHTML = resources.map((r) =>
-    `<label style="display:flex;align-items:center;gap:8px;margin:6px 0;font-weight:400;color:var(--text)"><input type="checkbox" value="${r.id}" style="width:auto" /> <span>${esc(r.name)}</span></label>`).join('')
+    `<label class="tk-resource-option" title="${esc((r.models || []).slice(0, 8).join('、') + ((r.models || []).length > 8 ? ' 等' : ''))}"><input type="checkbox" value="${r.id}" ${prevCheckedResources.has(r.id) ? 'checked' : ''} /><span>${esc(r.name)}</span><span class="muted" style="margin-left:auto;font-size:11px;white-space:nowrap">${(r.models || []).length} 个模型</span></label>`).join('')
     || `<span class="muted">${isAdmin ? '请先添加渠道' : '暂无已授权资源，请联系管理员'}</span>`;
   $('tk-channels-label').textContent = isAdmin ? '限制可用渠道（不勾选 = 全部渠道可用）' : '选择可用资源（不勾选 = 全部已授权资源）';
   $('tk-models-label').textContent = isAdmin ? '允许的模型（可选，每行一个；留空 = 全部模型可用）' : '允许的模型（可选，每行一个；留空 = 全部已授权模型）';
+  updateTokenResourceSummary();
   const sel = $('guide-token'); const prev = sel.value;
   sel.innerHTML = d.tokens.map((t) => `<option value="${t.id}">${esc(t.name)}（${esc(t.key)}）</option>`).join('') || '<option value="">（还没有秘钥）</option>';
   if (prev) sel.value = prev;
@@ -1898,8 +1938,8 @@ function openTokenModal(editId) {
   $('tk-rpm').value = ''; $('tk-tpm').value = ''; $('tk-models').value = '';
   document.querySelectorAll('#tk-channels input').forEach((i) => (i.checked = false));
   const showChannels = !editId;
-  $('tk-channels-label').style.display = showChannels ? '' : 'none';
-  $('tk-channels').style.display = showChannels ? '' : 'none';
+  $('tk-resource-section').style.display = showChannels ? '' : 'none';
+  updateTokenResourceSummary();
   if (editId) {
     const t = S.data.tokens.find((x) => x.id === editId);
     if (t) {
@@ -1921,6 +1961,15 @@ function openTokenModal(editId) {
 }
 
 $('btn-add-token').onclick = () => openTokenModal(null);
+$('tk-resource-all').onclick = () => {
+  document.querySelectorAll('#tk-channels input').forEach((i) => (i.checked = true));
+  updateTokenResourceSummary();
+};
+$('tk-resource-clear').onclick = () => {
+  document.querySelectorAll('#tk-channels input').forEach((i) => (i.checked = false));
+  updateTokenResourceSummary();
+};
+$('tk-channels').addEventListener('change', updateTokenResourceSummary);
 $('btn-quick-token').onclick = async () => {
   const btn = $('btn-quick-token');
   if (btn.disabled) return;
@@ -3155,6 +3204,153 @@ window.userDelete = async function (id) {
   await load();
 };
 
+const UA_BILLING_LABEL = { token: '按量计费', call: '按次计费', video: '视频按秒计费' };
+const UA_ENDPOINT_LABEL = { anthropic: 'Anthropic', openai: 'OpenAI', gemini: 'Gemini', 'openai-response': 'Responses', 'openai-video': 'OpenAI Video' };
+const UA_TAG_ORDER = ['对话', '图像生成', '视频生成', '代码', '嵌入与重排', '阶梯定价', '缓存计费', '自定义'];
+const UA_FILTERS = { q: '', vendor: 'all', group: 'all', billing: 'all', tag: 'all', endpoint: 'all' };
+let UA_MODELS = [];
+let UA_SELECTED = new Set();
+
+function uaEndpointLabel(type) { return UA_ENDPOINT_LABEL[type] || type; }
+
+function uaModelOptions(user) {
+  const d = S.data || {};
+  const byName = new Map();
+  const add = (name, patch) => {
+    if (!name || byName.has(name)) return;
+    byName.set(name, {
+      name, vendor: '其他', billing: null, tags: [], groups: [], endpoints: [],
+      fromCatalog: false, description: '',
+      ...(patch || {}),
+    });
+  };
+  for (const m of (d.marketCatalog && d.marketCatalog.models) || []) {
+    add(m.model, {
+      vendor: m.vendor || '其他', billing: m.billing || null,
+      tags: Array.isArray(m.tags) ? m.tags : [], groups: Array.isArray(m.availableGroups) ? m.availableGroups : [],
+      endpoints: Array.isArray(m.supportedEndpointTypes) ? m.supportedEndpointTypes : [],
+      fromCatalog: true, description: m.description || '',
+    });
+  }
+  const enabled = new Map((d.models || []).map((m) => [m.model, m]));
+  const entered = new Set();
+  for (const c of d.channels || []) for (const m of c.models || []) entered.add(m);
+  for (const name of entered) {
+    if (byName.has(name)) continue;
+    const info = enabled.get(name);
+    add(name, {
+      vendor: info && info.vendor ? info.vendor : '未分类',
+      tags: ['自定义'], groups: [], endpoints: [], fromCatalog: false,
+    });
+  }
+  for (const name of (user && user.allowedModels) || []) {
+    if (byName.has(name)) continue;
+    add(name, { vendor: '未分类', tags: ['自定义'], groups: [], endpoints: [], fromCatalog: false });
+  }
+  for (const item of byName.values()) item.connected = enabled.has(item.name);
+  return [...byName.values()].sort((a, b) => (a.vendor || '其他').localeCompare(b.vendor || '其他', 'zh-CN') ||
+    a.name.localeCompare(b.name, 'en', { numeric: true, sensitivity: 'base' }));
+}
+
+function uaSetFilterOptions() {
+  const counts = (fn) => {
+    const map = new Map();
+    for (const o of UA_MODELS) for (const v of fn(o)) {
+      const key = String(v ?? '').trim();
+      if (key) map.set(key, (map.get(key) || 0) + 1);
+    }
+    return map;
+  };
+  const make = (id, label, entries, current) => {
+    const el = $(id);
+    el.innerHTML = `<option value="all">${esc(label)} (${UA_MODELS.length})</option>` +
+      entries.map(([value, text, count]) => `<option value="${esc(value)}">${esc(text)} (${count})</option>`).join('');
+    const valid = current === 'all' || entries.some(([value]) => value === current);
+    el.value = valid ? current : 'all';
+    return el.value;
+  };
+  const vendorCounts = counts((o) => [o.vendor || '其他']);
+  const vendors = [...vendorCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-CN'));
+  UA_FILTERS.vendor = make('ua-filter-vendor', '全部供应商', vendors.map(([v, n]) => [v, v, n]), UA_FILTERS.vendor);
+  const groupOrder = ((S.data.marketCatalog && S.data.marketCatalog.groups) || []).map((g) => g.name);
+  const groupCounts = counts((o) => o.groups || []);
+  const groupNames = [...new Set([...groupOrder.filter((g) => groupCounts.has(g)), ...groupCounts.keys()])];
+  UA_FILTERS.group = make('ua-filter-group', '全部令牌分组', groupNames.map((g) => [g, g, groupCounts.get(g) || 0]), UA_FILTERS.group);
+  const billOrder = ['token', 'call', 'video'];
+  const billCounts = counts((o) => (o.billing ? [o.billing] : []));
+  const billKeys = [...billCounts.keys()].sort((a, b) =>
+    (billOrder.indexOf(a) < 0 ? 99 : billOrder.indexOf(a)) - (billOrder.indexOf(b) < 0 ? 99 : billOrder.indexOf(b)));
+  UA_FILTERS.billing = make('ua-filter-billing', '全部计费类型', billKeys.map((k) => [k, UA_BILLING_LABEL[k] || k, billCounts.get(k)]), UA_FILTERS.billing);
+  const tagCounts = counts((o) => o.tags || []);
+  const tagKeys = [...tagCounts.keys()].sort((a, b) => {
+    const ia = UA_TAG_ORDER.indexOf(a), ib = UA_TAG_ORDER.indexOf(b);
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b, 'zh-CN');
+  });
+  UA_FILTERS.tag = make('ua-filter-tag', '全部标签', tagKeys.map((k) => [k, k, tagCounts.get(k)]), UA_FILTERS.tag);
+  const epOrder = Object.keys((S.data.marketCatalog && S.data.marketCatalog.endpoints) || {});
+  const epCounts = counts((o) => o.endpoints || []);
+  const epKeys = [...epCounts.keys()].sort((a, b) => {
+    const ia = epOrder.indexOf(a), ib = epOrder.indexOf(b);
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b);
+  });
+  UA_FILTERS.endpoint = make('ua-filter-endpoint', '全部端点类型', epKeys.map((k) => [k, uaEndpointLabel(k), epCounts.get(k)]), UA_FILTERS.endpoint);
+}
+
+function uaFilteredModels() {
+  const f = UA_FILTERS;
+  const kw = f.q.trim().toLowerCase();
+  return UA_MODELS.filter((o) => {
+    if (f.vendor !== 'all' && (o.vendor || '其他') !== f.vendor) return false;
+    if (f.group !== 'all' && !(o.groups || []).includes(f.group)) return false;
+    if (f.billing !== 'all' && o.billing !== f.billing) return false;
+    if (f.tag !== 'all' && !(o.tags || []).includes(f.tag)) return false;
+    if (f.endpoint !== 'all' && !(o.endpoints || []).includes(f.endpoint)) return false;
+    if (kw) {
+      const hay = [o.name, o.vendor, ...(o.tags || []), ...(o.groups || []), ...(o.endpoints || [])].join(' ').toLowerCase();
+      if (!hay.includes(kw)) return false;
+    }
+    return true;
+  });
+}
+
+function uaUpdateModelSummary() {
+  const list = uaFilteredModels();
+  $('ua-model-count').textContent = `· 模型广场与已接入模型共 ${UA_MODELS.length} 个`;
+  $('ua-model-summary').textContent = `当前显示 ${list.length} 个 · 已勾选 ${UA_SELECTED.size} 个` +
+    (UA_SELECTED.size ? '（保存后仅允许已勾选模型）' : '（未勾选 = 全部模型）');
+}
+
+function renderUaModels() {
+  const list = uaFilteredModels();
+  uaUpdateModelSummary();
+  if (!list.length) {
+    $('ua-models').innerHTML = `<div class="empty" style="padding:26px 12px">没有符合筛选条件的模型，试试「重置」。</div>`;
+    return;
+  }
+  $('ua-models').innerHTML = list.map((o) => {
+    const groups = o.groups || [];
+    const groupTitle = groups.length
+      ? groups.slice(0, 12).join('、') + (groups.length > 12 ? ' 等' : '') + `（${groups.length} 个可用令牌分组）`
+      : '无可用令牌分组';
+    return `<label class="ua-model-row">
+      <input type="checkbox" value="${esc(o.name)}" ${UA_SELECTED.has(o.name) ? 'checked' : ''} />
+      <span class="ua-model-main">
+        <span class="ua-model-name mono">${esc(o.name)}</span>
+        <span class="ua-model-meta">
+          <span class="chip">${esc(o.vendor || '其他')}</span>
+          <span class="chip gray">${esc(UA_BILLING_LABEL[o.billing] || (o.fromCatalog ? '其他计费' : '自定义模型'))}</span>
+          ${(o.tags || []).map((t) => `<span class="chip gray">${esc(t)}</span>`).join('')}
+          ${(o.endpoints || []).map((e) => `<span class="chip gray" title="端点类型">${esc(uaEndpointLabel(e))}</span>`).join('')}
+        </span>
+      </span>
+      <span class="ua-model-side">
+        ${o.connected ? '<span class="badge ok">已接入</span>' : '<span class="chip gray">未接入</span>'}
+        <span class="chip gray" title="${esc(groupTitle)}">令牌组 ${groups.length}</span>
+      </span>
+    </label>`;
+  }).join('');
+}
+
 window.editUserAccess = function (id) {
   const u = S.data.users.find((x) => x.id === id);
   if (!u) return;
@@ -3165,23 +3361,51 @@ window.editUserAccess = function (id) {
   $('ua-channels').innerHTML = channels.map((c) =>
     `<label style="display:flex;align-items:center;gap:8px;margin:6px 0;font-weight:400;color:var(--text)"><input type="checkbox" value="${esc(c.id)}" ${allowedChannels.has(c.id) ? 'checked' : ''} style="width:auto" /> <span>${esc(c.name)}${c.enabled ? '' : ' <span class="muted">（停用）</span>'}</span></label>`).join('')
     || '<span class="muted">暂无资源</span>';
-  const allowedModelSet = new Set(u.allowedModels || []);
-  const models = [...new Set(channels.flatMap((c) => c.models || []))].sort();
-  $('ua-models').innerHTML = models.map((m) =>
-    `<label style="display:flex;align-items:center;gap:8px;margin:6px 0;font-weight:400;color:var(--text)"><input type="checkbox" value="${esc(m)}" ${allowedModelSet.has(m) ? 'checked' : ''} style="width:auto" /> <span class="mono" style="font-size:12px">${esc(m)}</span></label>`).join('')
-    || '<span class="muted">暂无模型</span>';
-  $('ua-note').textContent = '不勾选任何资源 = 允许全部资源；不勾选任何模型 = 允许全部模型。';
+  UA_MODELS = uaModelOptions(u);
+  UA_SELECTED = new Set(u.allowedModels || []);
+  Object.assign(UA_FILTERS, { q: '', vendor: 'all', group: 'all', billing: 'all', tag: 'all', endpoint: 'all' });
+  $('ua-model-q').value = '';
+  uaSetFilterOptions();
+  renderUaModels();
+  $('ua-note').textContent = '不勾选任何资源 = 允许全部资源；不勾选任何模型 = 允许全部模型。全部勾选同样视为“全部”，以后新增的资源/模型会自动可用。';
   openModal('modal-user-access');
 };
 
 $('btn-save-user-access').onclick = async () => {
   if (!S.editUserId) return;
   const allowedChannelIds = [...document.querySelectorAll('#ua-channels input:checked')].map((i) => i.value);
-  const allowedModels = [...document.querySelectorAll('#ua-models input:checked')].map((i) => i.value);
+  const allowedModels = [...UA_SELECTED];
   const { status, data } = await api('/admin/api/users', { action: 'setAccess', id: S.editUserId, allowedChannelIds, allowedModels });
   if (status === 200) { toast('授权已保存'); closeModal('modal-user-access'); await load(); }
   else toast(data.error || '保存失败', false);
 };
+$('ua-model-q').addEventListener('input', () => { UA_FILTERS.q = $('ua-model-q').value; renderUaModels(); });
+for (const [id, key] of [
+  ['ua-filter-vendor', 'vendor'], ['ua-filter-group', 'group'], ['ua-filter-billing', 'billing'],
+  ['ua-filter-tag', 'tag'], ['ua-filter-endpoint', 'endpoint'],
+]) {
+  $(id).addEventListener('change', () => { UA_FILTERS[key] = $(id).value; renderUaModels(); });
+}
+$('ua-filter-reset').onclick = () => {
+  Object.assign(UA_FILTERS, { q: '', vendor: 'all', group: 'all', billing: 'all', tag: 'all', endpoint: 'all' });
+  $('ua-model-q').value = '';
+  uaSetFilterOptions();
+  renderUaModels();
+};
+$('ua-models-select-visible').onclick = () => {
+  for (const m of uaFilteredModels()) UA_SELECTED.add(m.name);
+  renderUaModels();
+};
+$('ua-models-clear').onclick = () => {
+  UA_SELECTED.clear();
+  renderUaModels();
+};
+$('ua-models').addEventListener('change', (e) => {
+  const cb = e.target.closest('input[type="checkbox"]');
+  if (!cb) return;
+  if (cb.checked) UA_SELECTED.add(cb.value); else UA_SELECTED.delete(cb.value);
+  uaUpdateModelSummary();
+});
 
 /* ---------------- 邀请码（管理员） ---------------- */
 function renderInvites() {
