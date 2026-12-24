@@ -242,10 +242,37 @@
 
       <!-- 模型价格 -->
       <section class="page hidden" id="page-pricing">
+        <div class="panel" id="pricing-market-panel" style="display:none">
+          <div class="panel-head"><h3>模型广场定价系数</h3><a class="btn small" href="/pricing" target="_blank" rel="noopener">查看前台模型广场 ↗</a></div>
+          <p class="hint">参考站公开美元价 × 汇率 × 折扣 = 本站人民币价；<b>汇率 × 折扣 = 模型广场倍率</b>。此系数作用于同步的全部参考价，客户专属倍率作为附加系数继续生效。汇率和折扣仅在管理员控制台可见，不会下发给客户。</p>
+          <div class="row2">
+            <div><label>汇率（1 USD = ? CNY）</label><input id="market-exchange-rate" type="number" min="0.0001" max="1000" step="0.01" placeholder="请输入汇率" /></div>
+            <div><label>折扣（0.5 = 五折，1 = 原价）</label><input id="market-discount" type="number" min="0" max="1000" step="0.01" placeholder="请输入折扣" /></div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px">
+            <span class="badge info">模型广场倍率 <b id="market-multiplier">-</b></span>
+            <button class="btn primary" id="btn-save-market-formula">保存定价系数</button>
+            <button class="btn" id="btn-sync-market-prices">同步参考站价格</button>
+            <span class="hint" id="market-sync-info" style="margin:0"></span>
+          </div>
+        </div>
+        <div class="panel" id="pricing-customer-panel" style="display:none">
+          <h3>客户专属倍率（附加）</h3>
+          <p class="hint">客户专属倍率在「模型广场定价系数」折算出的标准价基础上再叠加：客户最终价 = 标准价 × 客户专属倍率，实际扣费同样生效。1 = 不额外调整，0.8 = 八折。本设置不改变可用资源/模型；授权请在「用户管理 → 授权」里调整。</p>
+          <div class="row2">
+            <div><label>选择客户</label><select id="pricing-user-select"></select></div>
+            <div><label>客户专属倍率（1 = 不额外调整）</label><input id="pricing-user-ratio" type="number" min="0" max="1000" step="0.01" placeholder="例如 0.80" /></div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px">
+            <button class="btn primary" id="btn-save-pricing-user">保存客户专属倍率</button>
+            <span class="hint" id="pricing-customer-note" style="margin:0"></span>
+          </div>
+        </div>
         <div class="panel">
-          <h3>模型价格（倍率计费）</h3>
-          <p class="hint">计费口径：每百万 Token = 倍率 × 10,000 额度（1 额度 = 100 tokens）。
-            未自定义的模型按内置默认倍率计费，点击「调整倍率」可覆盖。</p>
+          <div class="panel-head"><h3>模型价格（倍率计费）</h3><a class="btn small" href="/pricing" target="_blank" rel="noopener">查看前台模型广场 ↗</a></div>
+          <p class="hint">计费口径：每百万 Token = 倍率 × 10,000 额度（1 额度 = 100 tokens；金额口径 1 额度 = 0.01 元）。
+            标准价来自内置默认倍率或管理员设置的基础倍率；点击「调整基础倍率」可修改标准价，客户专属倍率请使用上方「客户专属倍率（附加）」。</p>
+          <p class="hint" id="pricing-personal-note" style="display:none"></p>
           <div class="ptabs" id="pricing-tabs"></div>
           <div id="pricing-table"></div>
         </div>
@@ -363,7 +390,17 @@
       </section>
 
       <!-- 资源管理（渠道） -->
-      <section class="page hidden" id="page-channels">
+      <section class="page hidden ck-simple" id="page-channels">
+        <div class="ck-simple-head">
+          <div>
+            <div class="ck-simple-title">一个上游账号，接入全部模型</div>
+            <p class="ck-simple-desc">同一家供应商只需填写一次 Base URL 和 API Key。新资源默认开启「接入全部模型」：优先读取上游 /v1/models，失败时使用已同步的模型广场清单兜底，不再逐项维护模型列表。</p>
+          </div>
+          <div class="ck-simple-actions">
+            <button class="btn primary" id="ck-simple-add">＋ 添加供应商资源</button>
+            <button class="btn" id="ck-toggle-advanced">显示高级工具</button>
+          </div>
+        </div>
         <!-- 平台 + 子导航 -->
         <div class="cm-nav">
           <div class="cm-platform">
@@ -621,15 +658,15 @@
                 <li><b>充值：</b>在「充值」页提交充值申请（1 元 = 100 额度），管理员确认后到账；也可在「兑换码」页兑换管理员发放的卡密。</li>
                 <li><b>对账与安全：</b>「使用明细」看每次请求；「设置」改密码；「2FA」目前只有签名会话保护说明。</li>
               </ol>
-              <p class="role-hint">普通用户不会看到：资源管理、用户管理、邀请码、路由策略；模型价格页只能查看，倍率调整由管理员完成。</p>
+              <p class="role-hint">普通用户不会看到：资源管理、用户管理、邀请码、路由策略；「模型价格」页只读并显示自己的客户专属倍率与折后价；模型广场独立页面为 /pricing，展示参考站同步价与已折算的客户价格。</p>
             </div>
             <div class="role-card">
               <div class="role-card-head"><span class="badge ok">管理员</span><span class="role-card-sub">建站与日常运营</span></div>
               <ol class="role-steps">
                 <li><b>先改密码：</b>首次用 admin 登录（初始密码见启动终端或 <code>ADMIN_PASSWORD</code>），到「设置 → 修改我的密码」修改初始密码。</li>
-                <li><b>加上游渠道：</b>「资源管理」→「+」→ 选平台预设 → 填 Base URL 与上游 API Key → 测试连通性 → 保存；可填写上游账户余额并点击同步余额。</li>
+                <li><b>加上游渠道：</b>「资源管理」→「添加供应商资源」→ 选平台预设 → 填 Base URL 与上游 API Key → 保存。新资源默认勾选「接入全部模型」，一个上游账号只需配置一次：优先读取上游 /v1/models，失败时用模型广场清单兜底；需要时也可填写上游账户余额并点击同步余额。</li>
                 <li><b>开本站账号：</b>「用户管理」直接创建用户；或用「邀请码」生成一次性注册码发给对方。</li>
-                <li><b>定价格：</b>「模型价格」查看并按需调整输入/输出倍率（普通用户只读）。</li>
+                <li><b>定价格：</b>「模型价格」设置模型广场定价系数并同步参考站价格；也可选择具体客户设置客户专属附加倍率（1 = 不额外调整），客户专属价与实扣费用同步生效。</li>
                 <li><b>审核与充值：</b>「充值」页审核用户提交的充值申请；也可给指定用户手动充值（演示包 / 手动）；或在「兑换码」生成卡密。</li>
                 <li><b>路由与站点：</b>「路由策略」配 failover / weighted；「设置」改站点名称、清空日志；侧栏平台卡片与「模型配置」的配置动作由管理员完成。</li>
               </ol>
@@ -775,7 +812,9 @@
       <input id="ch-apikey" class="mono" type="password" placeholder="sk-..." style="flex:1;min-width:0" />
       <button type="button" class="btn small" id="btn-toggle-ch-apikey" title="显示 / 隐藏 API Key">显示</button>
     </div>
-    <label>模型列表（一行一个，或逗号分隔）</label><textarea id="ch-models" rows="3" placeholder="deepseek-chat&#10;deepseek-reasoner"></textarea>
+    <label style="display:flex;align-items:center;gap:8px;margin-top:14px;font-weight:500;color:var(--text)"><input id="ch-all-models" type="checkbox" style="width:auto" /><span>接入该上游账号全部模型（推荐）</span></label>
+    <p class="hint" id="ch-all-models-hint" style="margin:7px 0 2px"></p>
+    <label id="ch-models-label">模型列表（一行一个，或逗号分隔）</label><textarea id="ch-models" rows="3" placeholder="deepseek-chat&#10;deepseek-reasoner"></textarea>
     <div class="row2">
       <div><label>上游账户余额（手动校准）</label><input id="ch-balance" type="number" step="0.01" placeholder="如 100.00" /></div>
       <div><label>余额币种</label><select id="ch-currency"><option value="USD">USD</option><option value="CNY">CNY</option></select></div>
@@ -835,7 +874,7 @@
 <script>
 'use strict';
 const $ = (id) => document.getElementById(id);
-const S = { data: null, page: 'overview', pricingTab: 'all', logPage: 0, logFilter: { model: '', status: '' }, editChannelId: null, editModel: null, editTokenId: null, editUserId: null, usageDim: 'model', sideMore: false,
+const S = { data: null, page: 'overview', pricingTab: 'all', pricingUserId: '', logPage: 0, logFilter: { model: '', status: '' }, editChannelId: null, editModel: null, editTokenId: null, editUserId: null, usageDim: 'model', sideMore: false,
   ck: { tab: 'overview', q: '', provider: 'all', view: 'grid', filter: 'all', tag: 'all', sort: 'name', dir: 'asc', range: 30,
     capsule: true, hideDisabled: false, results: {}, testing: false, testedAt: 0, prefsLoaded: false, bannerHidden: false, policyHidden: false } };
 const PAGE_SIZE = 20;
@@ -1603,11 +1642,61 @@ function logsHtml(logs) {
 }
 
 /* ---------------- 模型价格 ---------------- */
+function marketRatioOf(user) {
+  const ratio = Number(user && user.marketRatio);
+  return Number.isFinite(ratio) && ratio >= 0 ? ratio : 1;
+}
+function fmtMarketRatio(value) {
+  const ratio = Number(value);
+  return (Number.isFinite(ratio) ? ratio : 1).toFixed(2);
+}
+function fmtMarketMultiplier(value) {
+  const n = Number(value);
+  return Number.isFinite(n) ? String(Math.round(n * 10000) / 10000) : '-';
+}
+
 function renderPricing() {
   const d = S.data;
   const isAdmin = isAdminAccount();
   const canEditPricing = isAdmin;
   const models = modelList();
+  const users = (d.users || []).filter((u) => u.role !== 'admin');
+  const market = d.market || {};
+  if (isAdmin) {
+    $('pricing-market-panel').style.display = '';
+    $('market-exchange-rate').value = market.exchangeRate == null ? '6.7' : market.exchangeRate;
+    $('market-discount').value = market.discount == null ? '0.5' : market.discount;
+    $('market-multiplier').textContent = fmtMarketMultiplier(market.multiplier);
+    $('market-sync-info').textContent = market.count
+      ? `已同步 ${market.count} 个模型 · ${fmtTime(market.fetchedAt)} · 数据版本 ${String(market.pricingVersion || '-').slice(0, 10)}`
+      : '尚未同步参考站价格';
+  } else {
+    $('pricing-market-panel').style.display = 'none';
+  }
+  let selectedUser = null;
+  let marketRatio = 1;
+  if (isAdmin) {
+    if (S.pricingUserId && !users.some((u) => u.id === S.pricingUserId)) S.pricingUserId = '';
+    selectedUser = users.find((u) => u.id === S.pricingUserId) || null;
+    marketRatio = selectedUser ? marketRatioOf(selectedUser) : 1;
+    $('pricing-customer-panel').style.display = '';
+    $('pricing-personal-note').style.display = 'none';
+    $('pricing-user-select').innerHTML = '<option value="">标准价（不指定客户）</option>' + users.map((u) =>
+      `<option value="${esc(u.id)}">${esc(u.username)}（× ${fmtMarketRatio(marketRatioOf(u))}）</option>`).join('');
+    $('pricing-user-select').value = S.pricingUserId;
+    $('pricing-user-ratio').value = selectedUser ? marketRatio : '1';
+    $('pricing-user-ratio').disabled = !selectedUser;
+    $('btn-save-pricing-user').disabled = !selectedUser;
+    $('pricing-customer-note').textContent = selectedUser
+      ? `当前预览客户「${selectedUser.username}」：客户专属倍率 × ${fmtMarketRatio(marketRatio)}（叠加在标准倍率上）`
+      : '当前预览标准价。选择客户后可调整其客户专属倍率。';
+  } else {
+    marketRatio = marketRatioOf(d.me);
+    $('pricing-customer-panel').style.display = 'none';
+    $('pricing-personal-note').style.display = '';
+    $('pricing-personal-note').textContent = `模型广场标准倍率：× ${fmtMarketMultiplier(market.multiplier)}；你的客户专属倍率：× ${fmtMarketRatio(marketRatio)}（叠加在标准倍率上，对实际扣费同样生效）`;
+  }
+
   const vendorList = isAdmin ? [] : [...new Set(models.map((m) => m.vendor || '未分类'))].sort((a, b) => a.localeCompare(b, 'zh-CN'));
   const tabs = isAdmin
     ? [{ id: 'all', label: '全部模型' }].concat((d.channels || []).map((c) => ({ id: c.id, label: c.name })))
@@ -1616,55 +1705,73 @@ function renderPricing() {
   $('pricing-tabs').innerHTML = tabs.map((t) =>
     `<span class="ptab ${t.id === S.pricingTab ? 'active' : ''}" onclick="S.pricingTab='${t.id}';renderPricing()">${esc(t.label)}</span>`).join('');
 
+  const modelInfo = new Map(models.map((m) => [m.model, m]));
   const rows = [];
   if (isAdmin) {
     const seen = new Set();
+    const customerChannels = selectedUser && Array.isArray(selectedUser.allowedChannelIds) ? selectedUser.allowedChannelIds : [];
+    const customerModels = selectedUser && Array.isArray(selectedUser.allowedModels) ? selectedUser.allowedModels : [];
     for (const c of d.channels || []) {
       if (!c.enabled || (S.pricingTab !== 'all' && c.id !== S.pricingTab)) continue;
+      if (selectedUser && customerChannels.length && !customerChannels.includes(c.id)) continue;
       for (const m of c.models) {
+        if (selectedUser && customerModels.length && !customerModels.includes(m)) continue;
         if (seen.has(m)) continue;
         seen.add(m);
+        const info = modelInfo.get(m);
         const def = d.defaultPricing[m];
         const custom = d.pricing[m];
-        const ir = custom ? custom.inputRatio : (def ? def.input : 1);
-        const or = custom ? custom.outputRatio : (def ? def.output : 1);
-        rows.push({ model: m, channel: c.name, ir, or, custom: Boolean(custom) });
+        const baseIr = info ? info.inputRatio : (custom ? custom.inputRatio : (def ? def.input : 1));
+        const baseOr = info ? info.outputRatio : (custom ? custom.outputRatio : (def ? def.output : 1));
+        rows.push({
+          model: m, channel: c.name, ir: baseIr * marketRatio, or: baseOr * marketRatio,
+          custom: Boolean(custom), pricingSource: info && info.pricingSource || (custom ? 'custom' : 'default'),
+        });
       }
     }
   } else {
     for (const m of models) {
       const vendor = m.vendor || '未分类';
       if (S.pricingTab !== 'all' && S.pricingTab !== 'vendor:' + vendorList.indexOf(vendor)) continue;
-      rows.push({ model: m.model, vendor, ir: m.inputRatio, or: m.outputRatio, custom: Boolean(m.customPricing) });
+      rows.push({
+        model: m.model, vendor, ir: m.inputRatio * marketRatio, or: m.outputRatio * marketRatio,
+        custom: Boolean(m.customPricing), pricingSource: m.pricingSource || (m.customPricing ? 'custom' : 'default'),
+      });
     }
   }
   rows.sort((a, b) => a.model.localeCompare(b.model));
   const ownerLabel = isAdmin ? '所属渠道' : '厂商';
+  const ratioSuffix = marketRatio === 1 ? '' : '（生效）';
+  const actionLabel = isAdmin && selectedUser ? '调整基础倍率' : '调整倍率';
+  const emptyText = isAdmin
+    ? (selectedUser ? '当前客户在该筛选下没有可用模型，请检查客户授权或资源状态' : '当前筛选下没有模型，请先在「资源管理」添加渠道')
+    : '当前暂无可用模型，请联系管理员配置';
   $('pricing-table').innerHTML = rows.length
-    ? `<table><thead><tr><th>模型</th><th>${ownerLabel}</th><th>输入倍率</th><th>输出倍率</th><th>输入（额度/百万Token）</th><th>输出（额度/百万Token）</th><th>定价</th><th>操作</th></tr></thead><tbody>` +
+    ? `<table><thead><tr><th>模型</th><th>${ownerLabel}</th><th>输入倍率${ratioSuffix}</th><th>输出倍率${ratioSuffix}</th><th>输入（额度/百万Token）</th><th>输出（额度/百万Token）</th><th>定价</th><th>操作</th></tr></thead><tbody>` +
       rows.map((r) => `<tr>
         <td class="mono"><b>${esc(r.model)}</b></td>
         <td>${esc(isAdmin ? r.channel : r.vendor)}</td>
-        <td class="mono">× ${r.ir}</td>
-        <td class="mono">× ${r.or}</td>
+        <td class="mono">× ${Number(r.ir.toFixed(6))}</td>
+        <td class="mono">× ${Number(r.or.toFixed(6))}</td>
         <td class="mono">${nf(Math.round(r.ir * 10000))}</td>
         <td class="mono">${nf(Math.round(r.or * 10000))}</td>
-        <td>${r.custom ? '<span class="badge warn">自定义</span>' : '<span class="chip gray">默认</span>'}</td>
+        <td>${r.pricingSource === 'custom' ? '<span class="badge warn">自定义</span>' : r.pricingSource === 'reference' ? '<span class="badge info">参考价</span>' : '<span class="chip gray">默认</span>'}</td>
         <td>${canEditPricing
-          ? `<button class="btn small" onclick="editPricing('${esc(r.model).replace(/'/g, "\\'")}')">调整倍率</button>`
+          ? `<button class="btn small" onclick="editPricing('${esc(r.model).replace(/'/g, "\\'")}')">${actionLabel}</button>`
           : '<span style="color:var(--text-4);font-size:12px">仅管理员可调</span>'}</td>
       </tr>`).join('') + '</tbody></table>'
-    : `<div class="empty">${isAdmin ? '当前筛选下没有模型，请先在「资源管理」添加渠道' : '当前暂无可用模型，请联系管理员配置'}</div>`;
+    : `<div class="empty">${emptyText}</div>`;
 }
 
 function editPricing(model) {
   const d = S.data;
   const custom = d.pricing[model];
+  const info = (d.models || []).find((m) => m.model === model);
   const def = d.defaultPricing[model] || { input: 1, output: 1 };
   S.editModel = model;
   $('pr-model').value = model;
-  $('pr-input').value = custom ? custom.inputRatio : def.input;
-  $('pr-output').value = custom ? custom.outputRatio : def.output;
+  $('pr-input').value = custom ? custom.inputRatio : (info ? info.inputRatio : def.input);
+  $('pr-output').value = custom ? custom.outputRatio : (info ? info.outputRatio : def.output);
   openModal('modal-pricing');
 }
 $('btn-save-pricing').onclick = async () => {
@@ -1673,6 +1780,57 @@ $('btn-save-pricing').onclick = async () => {
     inputRatio: parseFloat($('pr-input').value), outputRatio: parseFloat($('pr-output').value),
   });
   if (status === 200) { toast('倍率已保存'); closeModal('modal-pricing'); await load(); }
+  else toast(data.error || '保存失败', false);
+};
+
+function updateMarketFormulaPreview() {
+  const exchangeRate = Number($('market-exchange-rate').value);
+  const discount = Number($('market-discount').value);
+  $('market-multiplier').textContent = Number.isFinite(exchangeRate) && Number.isFinite(discount)
+    ? fmtMarketMultiplier(exchangeRate * discount)
+    : '-';
+}
+$('market-exchange-rate').addEventListener('input', updateMarketFormulaPreview);
+$('market-discount').addEventListener('input', updateMarketFormulaPreview);
+$('btn-save-market-formula').onclick = async () => {
+  const exchangeRate = Number($('market-exchange-rate').value);
+  const discount = Number($('market-discount').value);
+  if (!Number.isFinite(exchangeRate) || exchangeRate <= 0) return toast('汇率必须是大于 0 的数字', false);
+  if (!Number.isFinite(discount) || discount < 0) return toast('折扣必须是大于等于 0 的数字', false);
+  const { status, data } = await api('/admin/api/pricing', { action: 'setMarketFormula', exchangeRate, discount });
+  if (status === 200) { toast('模型广场定价系数已保存'); await load(); }
+  else toast(data.error || '保存失败', false);
+};
+$('btn-sync-market-prices').onclick = async () => {
+  const btn = $('btn-sync-market-prices');
+  if (btn.disabled) return;
+  btn.disabled = true;
+  const oldText = btn.textContent;
+  btn.textContent = '同步中…';
+  try {
+    const { status, data } = await api('/admin/api/pricing', { action: 'syncMarket' });
+    if (status === 200) {
+      toast(`已同步 ${data.count} 个模型价格`);
+      await load();
+    } else toast(data.error || '同步失败', false);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = oldText;
+  }
+};
+
+$('pricing-user-select').onchange = () => {
+  S.pricingUserId = $('pricing-user-select').value;
+  renderPricing();
+};
+$('btn-save-pricing-user').onclick = async () => {
+  if (!S.pricingUserId) return toast('请选择客户', false);
+  const marketRatio = Number($('pricing-user-ratio').value);
+  if (!Number.isFinite(marketRatio) || marketRatio < 0 || marketRatio > 1000) {
+    return toast('倍率必须是 0 到 1000 之间的数字', false);
+  }
+  const { status, data } = await api('/admin/api/users', { action: 'setMarketRatio', id: S.pricingUserId, marketRatio });
+  if (status === 200) { toast('客户专属倍率已保存'); await load(); }
   else toast(data.error || '保存失败', false);
 };
 
@@ -2061,14 +2219,15 @@ const CK_PREFS_KEY = 'console-ck-prefs';
 const CK_TYPE_LABEL = { openai: 'OpenAI 兼容', ollama: 'Ollama 本地', claude: 'Claude', gemini: 'Gemini' };
 const CK_PLATFORM_LABEL = {
   hunyuan: '腾讯混元', deepseek: 'DeepSeek', dashscope: '通义千问', moonshot: 'Kimi',
-  siliconflow: '硅基流动', zhipu: '智谱 GLM', openrouter: 'OpenRouter', ollama: 'Ollama', custom: '自定义接口',
+  siliconflow: '硅基流动', zhipu: '智谱 GLM', openrouter: 'OpenRouter', tokenshengsheng: '省省AI', ollama: 'Ollama', custom: '自定义接口',
 };
 const CK_PLATFORM_LOGO = {
   hunyuan: '/brands/hunyuan.svg', deepseek: '/brands/deepseek.svg', dashscope: '/brands/qwen.svg',
   moonshot: '/brands/kimi.svg', siliconflow: '/brands/siliconflow.png', zhipu: '/brands/zhipu.png',
-  openrouter: '/brands/openrouter.svg', ollama: '/brands/ollama.svg', custom: '/brands/custom.svg',
+  openrouter: '/brands/openrouter.svg', tokenshengsheng: '/brands/tokenshengsheng.svg',
+  ollama: '/brands/ollama.svg', custom: '/brands/custom.svg',
 };
-const CK_TOP_PLATFORMS = ['deepseek'];
+const CK_TOP_PLATFORMS = ['deepseek', 'tokenshengsheng'];
 const CK_MORE_PLATFORMS = ['hunyuan', 'dashscope', 'moonshot', 'zhipu', 'siliconflow', 'openrouter', 'ollama', 'custom'];
 const CK_FEATURED = [
   { id: 'claude', label: 'Claude', logo: '/brands/claude.svg', meta: 'Anthropic' },
@@ -2191,7 +2350,7 @@ function openSideTool(kind) {
       { icon: '<rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/>', title: '渠道一键检测', desc: '批量测试上游连通性与模型列表', action: "closeModal('modal-tool');goPage('channels')" },
       { icon: '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5"/>', title: '模型价格与倍率', desc: '查看实时价格，设置单模型倍率', action: "closeModal('modal-tool');goPage('pricing')" },
       { icon: '<path d="M16 3h1a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-1"/><path d="M8 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h1"/><path d="M12 8v8"/><path d="m9 11 3-3 3 3"/>', title: '路由与故障转移', desc: '配置 failover / weighted 命名策略', action: "closeModal('modal-tool');goPage('policies')" },
-      { icon: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', title: '省钱计算器', desc: '打开前台省钱计算器，对比官方参考价', action: "window.open('/#savings','_blank')" },
+    { icon: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', title: '模型广场', desc: '查看实时模型价格与我的专属倍率', action: "window.open('/pricing','_blank')" },
     ];
     title.textContent = '技能';
     body.innerHTML = `<p class="hint" style="margin-bottom:12px">常用能力快捷入口</p><div class="skill-list">` +
@@ -2247,14 +2406,15 @@ function ckUsageMap() {
   return map;
 }
 function ckFilteredChannels(usage) {
-  const kw = S.ck.q.trim().toLowerCase();
+  const simpleMode = document.getElementById('page-channels')?.classList.contains('ck-simple');
+  const kw = simpleMode ? '' : S.ck.q.trim().toLowerCase();
   let list = S.data.channels.slice();
-  if (S.ck.provider !== 'all') list = list.filter((c) => (c.provider || '') === S.ck.provider);
-  if (S.ck.filter === 'on') list = list.filter((c) => c.enabled);
-  if (S.ck.filter === 'off') list = list.filter((c) => !c.enabled);
-  if (S.ck.hideDisabled) list = list.filter((c) => c.enabled);
-  if (S.ck.tag !== 'all') list = list.filter((c) => c.models.includes(S.ck.tag));
-  if (kw) list = list.filter((c) => (c.name + ' ' + c.baseUrl + ' ' + (c.note || '') + ' ' + c.models.join(' ')).toLowerCase().includes(kw));
+  if (!simpleMode && S.ck.provider !== 'all') list = list.filter((c) => (c.provider || '') === S.ck.provider);
+  if (!simpleMode && S.ck.filter === 'on') list = list.filter((c) => c.enabled);
+  if (!simpleMode && S.ck.filter === 'off') list = list.filter((c) => !c.enabled);
+  if (!simpleMode && S.ck.hideDisabled) list = list.filter((c) => c.enabled);
+  if (!simpleMode && S.ck.tag !== 'all') list = list.filter((c) => c.models.includes(S.ck.tag));
+  if (!simpleMode && kw) list = list.filter((c) => (c.name + ' ' + c.baseUrl + ' ' + (c.note || '') + ' ' + c.models.join(' ')).toLowerCase().includes(kw));
   const u = (c) => usage[c.id] || { requests: 0, tokens: 0, cost: 0, errors: 0, latency: 0 };
   const sorters = {
     name: (a, b) => a.name.localeCompare(b.name, 'zh-CN'),
@@ -2347,6 +2507,7 @@ function ckTestBadge(id) {
 }
 function ckChannelActions(c) {
   return `<button class="btn small" onclick="ckTest('${c.id}')">测试</button>
+    ${c.allModels ? `<button class="btn small" onclick="syncChannelModels('${c.id}')">刷新模型</button>` : ''}
     <button class="btn small" onclick="syncChannelBilling('${c.id}')">同步余额</button>
     <button class="btn small" onclick="editChannel('${c.id}')">编辑</button>
     <button class="btn small" onclick="toggleChannel('${c.id}')">${c.enabled ? '停用' : '启用'}</button>
@@ -2382,7 +2543,7 @@ function renderCkOverview(list, usage) {
         </div>
         <div class="ck-url">${esc(c.baseUrl)}</div>
         <div title="${esc(billingSummary(c))}" style="margin-top:4px;font-size:11px;color:#8a99b1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">上游余额：${esc(upstreamBalanceLabel(c))}</div>
-        <div class="ck-chips">${c.models.slice(0, 4).map((m) => `<span class="chip">${esc(m)}</span>`).join('')}${c.models.length > 4 ? `<span class="chip gray">+${c.models.length - 4}</span>` : ''}</div>
+        <div class="ck-chips">${c.allModels ? `<span class="badge info" title="来源：${c.modelSource === 'upstream' ? '上游 /v1/models' : '模型广场清单'}">全部模型</span><span class="chip gray">${c.models.length} 个</span>` : `${c.models.slice(0, 4).map((m) => `<span class="chip">${esc(m)}</span>`).join('')}${c.models.length > 4 ? `<span class="chip gray">+${c.models.length - 4}</span>` : ''}`}</div>
         ${caps}
         <div class="ck-card-foot">${ckChannelActions(c)}</div>
       </article>`;
@@ -2395,7 +2556,7 @@ function renderCkOverview(list, usage) {
     if (compact) {
       return `<tr>
         <td><span class="name">${esc(c.name)}</span><span class="sub mono">${esc(c.baseUrl)}</span></td>
-        <td>${c.models.length} 个模型</td>
+        <td>${c.allModels ? '<span class="badge info">全部模型</span> ' : ''}${c.models.length} 个模型</td>
         <td>${c.enabled ? '<span class="badge ok">启用</span>' : '<span class="badge err">停用</span>'}</td>
         <td class="mono">${nf(u.requests)}</td>
         <td><div class="ck-actions">${ckChannelActions(c)}</div></td>
@@ -2404,7 +2565,7 @@ function renderCkOverview(list, usage) {
     return `<tr>
       <td><span class="name">${esc(c.name)}</span><span class="sub mono">${esc(c.baseUrl)}</span></td>
       <td><span class="badge neutral">${esc(ckPlatformLabel(c.provider))}</span></td>
-      <td>${c.models.slice(0, 3).map((m) => `<span class="chip gray">${esc(m)}</span>`).join('')}${c.models.length > 3 ? `<span class="chip gray">+${c.models.length - 3}</span>` : ''}</td>
+      <td>${c.allModels ? `<span class="badge info">全部模型</span><span class="chip gray">${c.models.length} 个</span>` : `${c.models.slice(0, 3).map((m) => `<span class="chip gray">${esc(m)}</span>`).join('')}${c.models.length > 3 ? `<span class="chip gray">+${c.models.length - 3}</span>` : ''}`}</td>
       <td>${esc(upstreamBalanceLabel(c))}</td>
       <td>${c.enabled ? '<span class="badge ok">启用</span>' : '<span class="badge err">停用</span>'}</td>
       <td class="mono">${nf(u.requests)}</td>
@@ -2482,6 +2643,7 @@ function renderCkCheck(list) {
 }
 function renderChannels() {
   if (!S.data || !isAdminAccount()) return;
+  if ($('page-channels').classList.contains('ck-simple')) S.ck.tab = 'overview';
   fillPresets();
   if (!S.ck.prefsLoaded) { ckPrefsLoad(); S.ck.prefsLoaded = true; }
   ckSyncControls();
@@ -2561,6 +2723,15 @@ function billingSummary(c) {
   return parts.length ? parts.join(' · ') : '尚未同步上游余额';
 }
 
+function updateAllModelsUI() {
+  const on = $('ch-all-models').checked;
+  $('ch-models-label').style.display = on ? 'none' : '';
+  $('ch-models').style.display = on ? 'none' : '';
+  $('ch-all-models-hint').textContent = on
+    ? '同一上游账号只需配置一次：保存时优先读取上游 /v1/models，失败时使用已同步的模型广场清单兜底，不再逐项维护模型列表。'
+    : '每个模型一行，或逗号分隔；可点击「测试连通性」自动补全上游模型。';
+}
+
 function collectChannelForm() {
   return {
     name: $('ch-name').value.trim(),
@@ -2573,6 +2744,7 @@ function collectChannelForm() {
     note: $('ch-note').value.trim(),
     upstreamBalance: $('ch-balance').value === '' ? null : Number($('ch-balance').value),
     upstreamCurrency: $('ch-currency').value || 'USD',
+    allModels: $('ch-all-models').checked,
   };
 }
 
@@ -2603,11 +2775,13 @@ function openAddChannel(presetId) {
   $('ch-apikey').type = 'password'; $('ch-apikey').placeholder = 'sk-...';
   $('btn-toggle-ch-apikey').textContent = '显示';
   $('ch-models').value = ''; $('ch-enabled').value = '1'; $('ch-test-result').textContent = '';
+  $('ch-all-models').checked = true;
   $('ch-billing-info').textContent = '尚未同步上游余额';
   fillPresets();
   const psel = $('ch-preset');
   if (presetId && [...psel.options].some((o) => o.value === presetId)) psel.value = presetId;
   applyPreset();
+  updateAllModelsUI();
   openModal('modal-channel');
 }
 $('btn-add-channel').onclick = () => openAddChannel(null);
@@ -2630,6 +2804,12 @@ window.editChannel = async function (id) {
   $('ch-currency').value = c.upstreamCurrency || 'USD';
   $('ch-billing-info').textContent = billingSummary(c);
   $('ch-models').value = c.models.join('\n');
+  $('ch-all-models').checked = Boolean(c.allModels);
+  updateAllModelsUI();
+  if (c.allModels) {
+    const source = c.modelSource === 'upstream' ? '上游 /v1/models' : c.modelSource === 'market' ? '模型广场清单兜底' : '已配置清单';
+    $('ch-all-models-hint').textContent = `已开启全部模型：当前 ${c.models.length} 个（来源：${source}${c.modelsSyncedAt ? '，同步于 ' + fmtTime(c.modelsSyncedAt) : ''}）。保存时重新拉取，也可在资源卡上点「刷新模型」。`;
+  }
   $('ch-enabled').value = c.enabled ? '1' : '0';
   $('ch-note').value = c.note || ''; $('ch-test-result').textContent = '';
   openModal('modal-channel');
@@ -2655,12 +2835,19 @@ window.syncChannelBilling = async function (id) {
   else toast('上游余额探测失败：' + (billing.error || '未知错误'), false);
   await load();
 };
+window.syncChannelModels = async function (id) {
+  const { status, data } = await api('/admin/api/channels', { action: 'syncModels', id });
+  if (status !== 200) return toast(data.error || '刷新模型失败', false);
+  toast(`已刷新 ${data.count} 个模型` + (data.modelSource === 'market' ? '（模型广场兜底）' : '（上游 /v1/models）'));
+  await load();
+};
 window.delChannel = async function (id) {
   if (!confirm('确定删除该渠道？相关秘钥的渠道限制也会同步移除。')) return;
   await api('/admin/api/channels', { action: 'delete', id }); await load();
 };
 
 $('ch-preset').onchange = applyPreset;
+$('ch-all-models').onchange = updateAllModelsUI;
 $('btn-toggle-ch-apikey').onclick = () => {
   const input = $('ch-apikey');
   const show = input.type === 'password';
@@ -2691,16 +2878,33 @@ $('btn-save-channel').onclick = async () => {
   const f = collectChannelForm();
   if (!f.name) return toast('请填写渠道名称', false);
   if (!f.baseUrl) return toast('请填写 Base URL', false);
-  if (!f.models.length) return toast('请至少填写一个模型名', false);
+  if (!f.allModels && !f.models.length) return toast('请至少填写一个模型名，或勾选「接入全部模型」', false);
   if (f.type !== 'ollama' && !f.apiKey && !S.editChannelId) return toast('请填写 API Key（Ollama 除外）', false);
   const body = { action: S.editChannelId ? 'update' : 'add', ...f, id: S.editChannelId || undefined };
   if (S.editChannelId && !f.apiKey) body.keepKey = true;
   const { status, data } = await api('/admin/api/channels', body);
-  if (status === 200) { toast('渠道已保存'); closeModal('modal-channel'); await load(); }
+  if (status === 200) {
+    const ch = data.channel || {};
+    let message = '渠道已保存';
+    if (ch.allModels) {
+      message += `，已接入 ${ch.models.length} 个模型（${ch.modelSource === 'market' ? '模型广场兜底' : '上游 /v1/models'}）`;
+    }
+    toast(message);
+    closeModal('modal-channel');
+    await load();
+  }
   else toast(data.error || '保存失败', false);
 };
 
 /* ---- 资源管理交互（静态元素，绑定一次） ---- */
+$('ck-simple-add').onclick = () => openAddChannel(null);
+$('ck-toggle-advanced').onclick = () => {
+  const page = $('page-channels');
+  const simple = page.classList.toggle('ck-simple');
+  if (simple) S.ck.tab = 'overview';
+  $('ck-toggle-advanced').textContent = simple ? '显示高级工具' : '收起高级工具';
+  renderChannels();
+};
 document.querySelectorAll('#ck-tabs .cm-tab').forEach((b) => { b.onclick = () => { S.ck.tab = b.dataset.ctab; renderChannels(); }; });
 document.querySelectorAll('#ck-viewtog button').forEach((b) => { b.onclick = () => { S.ck.view = b.dataset.view; ckPrefsSave(); renderChannels(); }; });
 $('ck-platform').onchange = () => { S.ck.provider = $('ck-platform').value; renderChannels(); };
@@ -2879,9 +3083,11 @@ function renderUsers() {
     <td class="mono">${nf(u.quota)} 额度</td>
     <td class="mono">${u.tokenCount}</td>
     <td>${accessText}</td>
+    <td class="mono">${u.role === 'admin' ? '<span class="muted">不参与</span>' : '× ' + fmtMarketRatio(marketRatioOf(u))}</td>
     <td>${u.disabled ? '<span class="badge err">已停用</span>' : '<span class="badge ok">正常</span>'}</td>
     <td style="white-space:nowrap">
       <button class="btn small" onclick="userSetQuota('${u.id}')">设额度</button>
+      ${u.role !== 'admin' ? `<button class="btn small" onclick="userSetMarketRatio('${u.id}')">设客户倍率</button>` : ''}
       ${u.role !== 'admin' ? `<button class="btn small" onclick="editUserAccess('${u.id}')">授权</button>` : ''}
       <button class="btn small" onclick="userResetPwd('${u.id}')">重置密码</button>
       ${u.username !== 'admin' ? `<button class="btn small" onclick="userToggle('${u.id}')">${u.disabled ? '启用' : '停用'}</button>
@@ -2889,7 +3095,7 @@ function renderUsers() {
     </td>
   </tr>`;
   }).join('');
-  $('user-table').innerHTML = `<table><thead><tr><th>用户名</th><th>角色</th><th>额度</th><th>秘钥数</th><th>授权范围</th><th>状态</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table>`;
+  $('user-table').innerHTML = `<table><thead><tr><th>用户名</th><th>角色</th><th>额度</th><th>秘钥数</th><th>授权范围</th><th>客户专属倍率</th><th>状态</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
 $('btn-create-user').onclick = async () => {
@@ -2914,6 +3120,18 @@ window.userSetQuota = async function (id) {
   if (!Number.isFinite(amount) || amount < 0) return toast('无效额度', false);
   await api('/admin/api/users', { action: 'setQuota', id, quota: amount });
   await load();
+};
+
+window.userSetMarketRatio = async function (id) {
+  const u = S.data.users.find((x) => x.id === id);
+  if (!u || u.role === 'admin') return;
+  const v = prompt(`设置用户「${u.username}」的客户专属倍率（叠加在模型广场标准倍率上，1 = 不额外调整，0.8 = 八折）：`, fmtMarketRatio(marketRatioOf(u)));
+  if (v === null) return;
+  const marketRatio = Number(v);
+  if (!Number.isFinite(marketRatio) || marketRatio < 0 || marketRatio > 1000) return toast('倍率必须是 0 到 1000 之间的数字', false);
+  const { status, data } = await api('/admin/api/users', { action: 'setMarketRatio', id, marketRatio });
+  if (status === 200) { toast('客户专属倍率已保存'); await load(); }
+  else toast(data.error || '保存失败', false);
 };
 
 window.userResetPwd = async function (id) {

@@ -742,3 +742,13 @@ code.block {
   .cm-stats-title { border-right: none; padding-right: 0; }
   .cm-stats-actions { border-left: none; padding-left: 0; }
 }
+
+/* 资源管理 · 简洁模式（默认）：一个上游账号一张资源卡 */
+.ck-simple-head { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; padding: 18px 20px; margin: 0 0 18px; border: 1px solid #dce8fb; border-radius: 16px; background: linear-gradient(135deg, #f5f9ff, #fff); box-shadow: 0 4px 20px rgba(34, 80, 150, .06); }
+.ck-simple-title { font-size: 17px; font-weight: 650; color: #17243d; margin-bottom: 5px; }
+.ck-simple-desc { margin: 0; max-width: 760px; color: #667b97; font-size: 12.5px; line-height: 1.7; }
+.ck-simple-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+#page-channels.ck-simple .cm-nav,
+#page-channels.ck-simple .cm-stats-card,
+#page-channels.ck-simple .cm-banner,
+#page-channels.ck-simple .cm-toolbar-card { display: none !important; }

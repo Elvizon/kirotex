@@ -23,6 +23,7 @@ import { JsonStore, verifyPassword, hashPassword } from './lib/store.js';
 import { PROVIDER_PRESETS, DEFAULT_PRICING } from './lib/providers.js';
 import { buildHeaders, transformRequestBody, joinUpstreamUrl, extractUsage, extractFinishReason } from './lib/adapters.js';
 import { maskPii } from './lib/mask.js';
+import { normalizeReferencePricing, scaleMarketPrices, REFERENCE_PRICING_URL } from './lib/reference-pricing.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const MAX_ATTEMPTS = 3; // 同一请求最多尝试几个渠道
@@ -112,6 +113,15 @@ export function createGateway(options = {}) {
   data.rechargeRequests ||= []; // 用户充值申请：{ id, userId, amountYuan, quota, note, status, ... }
   data.settings ||= {};
   if (typeof data.settings.initialQuota !== 'number') data.settings.initialQuota = 1000; // 新用户初始额度
+  data.marketConfig ||= {};
+  if (!Number.isFinite(data.marketConfig.exchangeRate) || data.marketConfig.exchangeRate <= 0) data.marketConfig.exchangeRate = 6.7;
+  if (!Number.isFinite(data.marketConfig.discount) || data.marketConfig.discount < 0) data.marketConfig.discount = 0.5;
+  if (data.marketCatalog && !Array.isArray(data.marketCatalog.models)) data.marketCatalog = null;
+  // 仓库内带一份公开参考价快照；管理员点击同步后以 data.marketCatalog 持久化结果为准。
+  let referenceSnapshot = null;
+  try {
+    referenceSnapshot = JSON.parse(fs.readFileSync(path.join(__dirname, 'public', 'market-prices.json'), 'utf8'));
+  } catch { /* 首次启动或快照缺失时由管理员同步生成 */ }
 
   // ---- 多用户迁移：单管理员老数据 → admin 用户 ----
   if (!Array.isArray(data.users) || !data.users.length) {
@@ -142,6 +152,7 @@ export function createGateway(options = {}) {
     if (!u.role) u.role = 'user';
     if (!Array.isArray(u.allowedChannelIds)) u.allowedChannelIds = []; // 空数组 = 全部资源
     if (!Array.isArray(u.allowedModels)) u.allowedModels = []; // 空数组 = 全部模型
+    if (typeof u.marketRatio !== 'number' || !Number.isFinite(u.marketRatio) || u.marketRatio < 0) u.marketRatio = 1; // 模型广场客户专属倍率
   });
   // 邀请码关联到注册用户 id；清理已删除用户的邀请码使用记录（兼容旧的仅 usedBy 数据）
   const userIdByName = new Map(data.users.map((u) => [u.username, u.id]));
@@ -178,6 +189,10 @@ export function createGateway(options = {}) {
     if (!c.upstreamCurrency) c.upstreamCurrency = 'USD';
     if (c.upstreamBalanceUpdatedAt === undefined) c.upstreamBalanceUpdatedAt = null;
     if (c.billing === undefined) c.billing = null; // 最近一次自动探测结果
+    if (typeof c.allModels !== 'boolean') c.allModels = false; // 一次配置接入该上游全部模型
+    if (!c.modelSource) c.modelSource = 'manual'; // manual | upstream | market
+    if (c.modelsSyncedAt === undefined) c.modelsSyncedAt = null;
+    if (c.modelsSyncError === undefined) c.modelsSyncError = null;
   });
 
   // 页面与静态资源按需读取：改完前端文件刷新即可生效，无需重启
@@ -213,12 +228,77 @@ export function createGateway(options = {}) {
   // ---- 计费：模型倍率 + 额度扣除 ----
   function getPricing(model) {
     const p = data.pricing[model];
+    if (p && typeof p.inputRatio === 'number' && typeof p.outputRatio === 'number') {
+      return { inputRatio: p.inputRatio, outputRatio: p.outputRatio, custom: true };
+    }
+    const marketEntry = getMarketEntry(model);
+    if (marketEntry && marketEntry.billing === 'token' && marketEntry.usd &&
+        Number.isFinite(marketEntry.usd.inputPerMillion) && Number.isFinite(marketEntry.usd.outputPerMillion)) {
+      const multiplier = getMarketConfig().multiplier;
+      return {
+        inputRatio: marketEntry.usd.inputPerMillion * multiplier / 100,
+        outputRatio: marketEntry.usd.outputPerMillion * multiplier / 100,
+        custom: false, reference: true,
+      };
+    }
     const fallback = DEFAULT_PRICING[model] || { input: 1, output: 1 };
     return {
-      inputRatio: p && typeof p.inputRatio === 'number' ? p.inputRatio : fallback.input,
-      outputRatio: p && typeof p.outputRatio === 'number' ? p.outputRatio : fallback.output,
-      custom: Boolean(p),
+      inputRatio: fallback.input,
+      outputRatio: fallback.output,
+      custom: false,
     };
+  }
+  // 模型广场参考价全局费率：本站价 = 参考站公开美元价 × 汇率 × 折扣。
+  function getMarketConfig() {
+    const raw = data.marketConfig || {};
+    const exchangeRate = Number(raw.exchangeRate);
+    const discount = Number(raw.discount);
+    const er = Number.isFinite(exchangeRate) && exchangeRate > 0 ? exchangeRate : 6.7;
+    const dc = Number.isFinite(discount) && discount >= 0 ? discount : 0.5;
+    return { exchangeRate: er, discount: dc, multiplier: Math.round(er * dc * 1e8) / 1e8 };
+  }
+  function getMarketCatalog() {
+    if (data.marketCatalog && Array.isArray(data.marketCatalog.models) && data.marketCatalog.models.length) return data.marketCatalog;
+    return referenceSnapshot;
+  }
+  function getMarketEntry(model) {
+    const catalog = getMarketCatalog();
+    if (!catalog || !Array.isArray(catalog.models)) return null;
+    return catalog.models.find((m) => m.model === model) || null;
+  }
+  function marketModelNames() {
+    const catalog = getMarketCatalog();
+    return [...new Set(((catalog && catalog.models) || []).map((m) => m.model).filter(Boolean))];
+  }
+  // “全部模型”资源：优先读取上游 /models；失败时由调用方使用模型广场清单兜底
+  async function discoverUpstreamModels(channel) {
+    const started = Date.now();
+    const url = joinUpstreamUrl(channel.baseUrl, '/models');
+    try {
+      const response = await fetch(url, {
+        headers: buildHeaders(channel, {}),
+        signal: AbortSignal.timeout(8000),
+      });
+      const text = await response.text();
+      let models = [];
+      try {
+        const parsed = JSON.parse(text);
+        const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.data) ? parsed.data : []);
+        models = [...new Set(list.map((m) => typeof m === 'string' ? m : (m && m.id)).filter(Boolean).map((m) => String(m).trim()).filter(Boolean))];
+      } catch { /* 非 JSON 响应按失败处理 */ }
+      return {
+        ok: response.ok, status: response.status, latencyMs: Date.now() - started, models,
+        error: response.ok ? null : 'HTTP ' + response.status,
+      };
+    } catch (err) {
+      return { ok: false, status: 0, latencyMs: Date.now() - started, models: [], error: String(err && err.message ? err.message : err) };
+    }
+  }
+  // 模型广场客户倍率：管理员为 1（标准价）；普通用户默认 1，可由管理员单独设置
+  function getUserMarketRatio(user) {
+    if (!user || user.role === 'admin') return 1;
+    const ratio = Number(user.marketRatio);
+    return Number.isFinite(ratio) && ratio >= 0 ? ratio : 1;
   }
 
   // ---- 用户级资源/模型授权 ----
@@ -281,12 +361,14 @@ export function createGateway(options = {}) {
         if (restrict && !userAllowedModel(owner, model)) continue;
         if (byModel.has(model)) continue;
         const pr = getPricing(model);
+        const reference = getMarketEntry(model);
         byModel.set(model, {
           model,
-          vendor: catalogVendor(model),
+          vendor: reference && reference.vendor ? reference.vendor : catalogVendor(model),
           inputRatio: pr.inputRatio,
           outputRatio: pr.outputRatio,
           customPricing: pr.custom,
+          pricingSource: pr.reference ? 'reference' : pr.custom ? 'custom' : 'default',
         });
       }
     }
@@ -345,10 +427,10 @@ export function createGateway(options = {}) {
     return result;
   }
 
-  function calcCost(model, promptTokens, completionTokens) {
+  function calcCost(model, promptTokens, completionTokens, marketRatio = 1) {
     const pr = getPricing(model);
     // 向上取整：任何有效请求至少消耗 1 额度
-    return Math.ceil((promptTokens * pr.inputRatio + completionTokens * pr.outputRatio) / TOKENS_PER_QUOTA);
+    return Math.ceil((promptTokens * pr.inputRatio * marketRatio + completionTokens * pr.outputRatio * marketRatio) / TOKENS_PER_QUOTA);
   }
 
   function deductQuota(model, promptTokens, completionTokens) {
@@ -362,7 +444,8 @@ export function createGateway(options = {}) {
 
   // 每用户额度扣费：从秘钥所属用户额度池扣除
   function deductUserQuota(userId, model, promptTokens, completionTokens) {
-    const cost = calcCost(model, promptTokens, completionTokens);
+    const owner = data.users.find((u) => u.id === userId);
+    const cost = calcCost(model, promptTokens, completionTokens, getUserMarketRatio(owner));
     store.mutate((d) => {
       const u = d.users.find((x) => x.id === userId);
       if (u) u.quota = Math.max(0, u.quota - cost);
@@ -811,6 +894,8 @@ export function createGateway(options = {}) {
     if (req.method === 'GET' && p === '/console') return sendHtml(res, 'index.html');
     // 公开模型目录页
     if (req.method === 'GET' && p === '/models') return sendHtml(res, 'models.html');
+    // 模型广场（独立页面）
+    if (req.method === 'GET' && (p === '/pricing' || p === '/pricing.html')) return sendHtml(res, 'pricing.html');
     // 公开服务状态页（借鉴 RelaySwitch 的状态页 / 每日检测）
     if (req.method === 'GET' && p === '/status') return sendHtml(res, 'status.html');
     // 公共设计系统样式
@@ -856,6 +941,69 @@ export function createGateway(options = {}) {
           successRate: totalLogs ? Math.round((okLogs / totalLogs) * 1000) / 10 : 100,
         },
         models,
+      });
+    }
+
+    // --- 模型广场：公开标准价；登录后按当前用户的授权范围与模型广场倍率返回 ---
+    if (req.method === 'GET' && p === '/api/public/pricing') {
+      const viewer = getSessionUser(req);
+      const marketRatio = getUserMarketRatio(viewer);
+      const models = listEnabledModels(viewer).map((m) => ({
+        ...m,
+        marketRatio,
+        baseInputRatio: m.inputRatio,
+        baseOutputRatio: m.outputRatio,
+        inputRatio: m.inputRatio * marketRatio,
+        outputRatio: m.outputRatio * marketRatio,
+        effectiveInputRatio: m.inputRatio * marketRatio,
+        effectiveOutputRatio: m.outputRatio * marketRatio,
+        baseInputPriceYuan: m.inputRatio * 100,
+        baseOutputPriceYuan: m.outputRatio * 100,
+        inputPriceYuan: m.inputRatio * marketRatio * 100,
+        outputPriceYuan: m.outputRatio * marketRatio * 100,
+        inputQuotaPerMillion: Math.round(m.inputRatio * marketRatio * 10000),
+        outputQuotaPerMillion: Math.round(m.outputRatio * marketRatio * 10000),
+      }));
+      return json(res, 200, {
+        siteName: data.meta.siteName,
+        loggedIn: Boolean(viewer),
+        viewer: viewer ? { username: viewer.username, role: viewer.role } : null,
+        marketRatio,
+        isStandardPrice: marketRatio === 1,
+        yuanPerQuota: YUAN_PER_QUOTA,
+        models,
+        updatedAt: new Date().toISOString(),
+      });
+    }
+
+    // --- 模型广场参考价（全部供应商视图，USD）× 汇率 × 折扣 → 本站人民币价 ---
+    if (req.method === 'GET' && p === '/api/public/market-prices') {
+      const viewer = getSessionUser(req);
+      const config = getMarketConfig();
+      const customerRatio = getUserMarketRatio(viewer);
+      const effectiveMultiplier = Math.round(config.multiplier * customerRatio * 1e8) / 1e8;
+      const catalog = getMarketCatalog();
+      const enabledModels = new Set(listEnabledModels(viewer).map((m) => m.model));
+      const models = ((catalog && catalog.models) || []).map((entry) => {
+        const { groupRatio, ...publicEntry } = entry; // 参考站分组折扣属于内部定价信息
+        return {
+          ...publicEntry,
+          availableInGateway: enabledModels.has(entry.model),
+          cny: scaleMarketPrices(entry.usd, effectiveMultiplier),
+        };
+      });
+      return json(res, 200, {
+        siteName: data.meta.siteName,
+        loggedIn: Boolean(viewer),
+        viewer: viewer ? { username: viewer.username, role: viewer.role } : null,
+        config: { multiplier: config.multiplier },
+        customerRatio,
+        effectiveMultiplier,
+        source: catalog ? catalog.source : 'https://tokenshengsheng.com/pricing',
+        fetchedAt: catalog ? catalog.fetchedAt : null,
+        pricingVersion: catalog ? catalog.pricingVersion : null,
+        models,
+        updatedAt: new Date().toISOString(),
       });
     }
 
@@ -918,7 +1066,7 @@ export function createGateway(options = {}) {
         passwordHash: hashPassword(password),
         role: 'user', quota: data.settings.initialQuota,
         disabled: false, createdAt: new Date().toISOString(),
-        allowedChannelIds: [], allowedModels: [],
+        allowedChannelIds: [], allowedModels: [], marketRatio: 1,
       };
       store.mutate((d) => {
         d.users.push(item);
@@ -1117,10 +1265,25 @@ export function createGateway(options = {}) {
       for (const l of logs) {
         if (l.time.slice(0, 10) === todayKey) userQuotaUsedToday += l.cost || 0;
       }
+      const marketConfigNow = getMarketConfig();
+      const marketCatalogNow = getMarketCatalog();
+      const marketSummary = {
+        multiplier: marketConfigNow.multiplier,
+        count: ((marketCatalogNow && marketCatalogNow.models) || []).length,
+        fetchedAt: marketCatalogNow ? marketCatalogNow.fetchedAt : null,
+        pricingVersion: marketCatalogNow ? marketCatalogNow.pricingVersion : null,
+        source: marketCatalogNow ? marketCatalogNow.source : null,
+      };
+      // 汇率、折扣属于内部定价信息，仅管理员控制台下发
+      if (isAdminUser) {
+        marketSummary.exchangeRate = marketConfigNow.exchangeRate;
+        marketSummary.discount = marketConfigNow.discount;
+      }
       return json(res, 200, {
         me: {
           id: user.id, username: user.username, role: user.role, quota: user.quota, disabled: user.disabled, createdAt: user.createdAt,
           allowedChannelIds: user.allowedChannelIds || [], allowedModels: user.allowedModels || [],
+          marketRatio: getUserMarketRatio(user),
         },
         channels: isAdminUser ? data.channels.map((c) => ({ ...c, apiKey: JsonStore.maskSecret(c.apiKey) })) : undefined,
         resources: isAdminUser ? undefined : authorizedResourcesFor(user),
@@ -1134,6 +1297,7 @@ export function createGateway(options = {}) {
         quotaUsedToday: isAdminUser ? data.counters.quotaUsed || 0 : userQuotaUsedToday,
         yuanPerQuota: YUAN_PER_QUOTA,
         pricing: data.pricing,
+        market: marketSummary,
         defaultPricing: DEFAULT_PRICING,
         redemptions: isAdminUser ? data.redemptions : [],
         quotaLogs: (isAdminUser ? data.quotaLogs : data.quotaLogs.filter((l) => l.userId === user.id)).slice(0, 100),
@@ -1144,6 +1308,7 @@ export function createGateway(options = {}) {
           id: u.id, username: u.username, role: u.role, quota: u.quota, disabled: u.disabled, createdAt: u.createdAt,
           tokenCount: data.tokens.filter((t) => t.userId === u.id).length,
           allowedChannelIds: u.allowedChannelIds || [], allowedModels: u.allowedModels || [],
+          marketRatio: getUserMarketRatio(u),
         })) : null,
         rechargeRequests: (isAdminUser ? data.rechargeRequests : data.rechargeRequests.filter((r) => r.userId === user.id)).slice(0, 200),
         invites: isAdminUser ? data.invites : null,
@@ -1159,13 +1324,39 @@ export function createGateway(options = {}) {
       if (action === 'add' || action === 'update') {
         const id = body.id || JsonStore.genId('ch');
         const existing = data.channels.find((c) => c.id === id);
-        const models = [...new Set((body.models || []).map((m) => String(m).trim()).filter(Boolean))];
         if (!body.name || !body.baseUrl) return json(res, 400, { error: 'name 和 baseUrl 不能为空' });
-        if (!models.length) return json(res, 400, { error: '至少填写一个模型名' });
         // 编辑时 Key 留空 + keepKey = 保持原 Key 不变
         const keepKey = action === 'update' && body.keepKey && existing;
         if (!body.apiKey && body.type !== 'ollama' && !keepKey) {
           return json(res, 400, { error: '需要填写 API Key（Ollama 类型除外）' });
+        }
+        const channelType = body.type || 'openai';
+        const normalizedBaseUrl = String(body.baseUrl).replace(/\/+$/, '');
+        const resolvedApiKey = keepKey ? existing.apiKey : (body.apiKey || '');
+        let models = [...new Set((body.models || []).map((m) => String(m).trim()).filter(Boolean))];
+        const allModels = body.allModels !== undefined ? Boolean(body.allModels) : Boolean(existing && existing.allModels);
+        let modelSource = existing ? existing.modelSource || 'manual' : 'manual';
+        let modelsSyncedAt = existing ? existing.modelsSyncedAt || null : null;
+        let modelsSyncError = existing ? existing.modelsSyncError || null : null;
+        if (allModels) {
+          // 同一上游账号只配置一次：优先读取上游模型清单；失败时使用已同步的模型广场清单兜底。
+          const probe = await discoverUpstreamModels({ baseUrl: normalizedBaseUrl, type: channelType, apiKey: resolvedApiKey });
+          if (probe.ok && probe.models.length) {
+            models = probe.models;
+            modelSource = 'upstream';
+            modelsSyncError = null;
+          } else {
+            models = marketModelNames();
+            modelSource = 'market';
+            modelsSyncError = probe.error || '上游未返回模型，已使用模型广场清单';
+          }
+          if (!models.length) return json(res, 400, { error: '无法获取上游模型，且模型广场清单为空，请稍后重试或手动填写模型' });
+          modelsSyncedAt = new Date().toISOString();
+        } else {
+          modelSource = 'manual';
+          modelsSyncedAt = null;
+          modelsSyncError = null;
+          if (!models.length) return json(res, 400, { error: '至少填写一个模型名' });
         }
         let upstreamBalance = existing ? (existing.upstreamBalance ?? null) : null;
         if (body.upstreamBalance !== undefined) {
@@ -1188,13 +1379,14 @@ export function createGateway(options = {}) {
           ? null
           : (balanceChanged ? new Date().toISOString() : (existing ? existing.upstreamBalanceUpdatedAt || null : new Date().toISOString()));
         const item = {
-          id, name: body.name, type: body.type || 'openai',
+          id, name: body.name, type: channelType,
           provider: body.provider !== undefined ? String(body.provider || '').slice(0, 40) : (existing ? existing.provider || '' : ''),
-          baseUrl: body.baseUrl.replace(/\/+$/, ''),
-          apiKey: keepKey ? existing.apiKey : body.apiKey || '', models, enabled: body.enabled !== false,
+          baseUrl: normalizedBaseUrl,
+          apiKey: resolvedApiKey, models, enabled: body.enabled !== false,
           createdAt: existing ? existing.createdAt : Date.now(), note: body.note || '',
           upstreamBalance, upstreamCurrency, upstreamBalanceUpdatedAt,
           billing: existing ? (existing.billing || null) : null,
+          allModels, modelSource, modelsSyncedAt, modelsSyncError,
         };
         store.mutate((d) => {
           if (existing) Object.assign(existing, item);
@@ -1218,6 +1410,28 @@ export function createGateway(options = {}) {
           ch.enabled = !ch.enabled;
         });
         return json(res, 200, { ok: true, enabled: ch.enabled });
+      }
+      if (action === 'syncModels') {
+        const ch = data.channels.find((c) => c.id === body.id);
+        if (!ch) return json(res, 404, { error: '渠道不存在' });
+        if (!ch.allModels) return json(res, 400, { error: '该资源未开启「全部模型」' });
+        const probe = await discoverUpstreamModels(ch);
+        const fromUpstream = probe.ok && probe.models.length;
+        const models = fromUpstream ? probe.models : marketModelNames();
+        const modelSource = fromUpstream ? 'upstream' : 'market';
+        const modelsSyncError = fromUpstream ? null : (probe.error || '上游未返回模型，已使用模型广场清单');
+        store.mutate((d) => {
+          const target = d.channels.find((c) => c.id === body.id);
+          if (!target) return;
+          target.models = models;
+          target.modelSource = modelSource;
+          target.modelsSyncedAt = new Date().toISOString();
+          target.modelsSyncError = modelsSyncError;
+        });
+        return json(res, 200, {
+          ok: true, count: models.length, modelSource,
+          upstreamOk: Boolean(probe.ok), upstreamStatus: probe.status || 0, error: probe.error || null,
+        });
       }
       if (action === 'syncBilling') {
         if (body.id) {
@@ -1569,6 +1783,53 @@ export function createGateway(options = {}) {
       if (!needAdmin()) return;
       const body = await readJson();
       if (!body) return json(res, 400, { error: '非法 JSON' });
+      if (body.action === 'setMarketFormula') {
+        const exchangeRate = Number(body.exchangeRate);
+        const discount = Number(body.discount);
+        if (!Number.isFinite(exchangeRate) || exchangeRate <= 0 || exchangeRate > 1000) {
+          return json(res, 400, { error: '汇率必须是大于 0 且不超过 1000 的数字' });
+        }
+        if (!Number.isFinite(discount) || discount < 0 || discount > 1000) {
+          return json(res, 400, { error: '折扣必须是 0 到 1000 之间的数字' });
+        }
+        const config = {
+          exchangeRate: Math.round(exchangeRate * 10000) / 10000,
+          discount: Math.round(discount * 10000) / 10000,
+        };
+        store.mutate((d) => { d.marketConfig = config; });
+        return json(res, 200, {
+          ok: true,
+          config: { ...config, multiplier: Math.round(config.exchangeRate * config.discount * 1e8) / 1e8 },
+        });
+      }
+      if (body.action === 'syncMarket') {
+        let snapshot;
+        try {
+          const response = await fetch(REFERENCE_PRICING_URL, {
+            headers: { accept: 'application/json', 'user-agent': 'MinMaxAI-Market-Prices/1.0 (admin sync)' },
+            signal: AbortSignal.timeout(30000),
+          });
+          if (!response.ok) throw new Error('HTTP ' + response.status);
+          snapshot = normalizeReferencePricing(await response.json());
+        } catch (err) {
+          return json(res, 502, { error: '参考站价格同步失败：' + String(err && err.message ? err.message : err).slice(0, 160) });
+        }
+        store.mutate((d) => {
+          d.marketCatalog = snapshot;
+          // 之前使用模型广场清单兜底的「全部模型」资源，跟随同步结果刷新模型清单
+          const names = snapshot.models.map((m) => m.model);
+          for (const c of d.channels) {
+            if (c.allModels && c.modelSource === 'market') {
+              c.models = names;
+              c.modelsSyncedAt = snapshot.fetchedAt;
+              c.modelsSyncError = null;
+            }
+          }
+        });
+        return json(res, 200, {
+          ok: true, count: snapshot.models.length, fetchedAt: snapshot.fetchedAt, pricingVersion: snapshot.pricingVersion,
+        });
+      }
       const model = String(body.model || '').trim();
       if (!model) return json(res, 400, { error: '缺少模型名' });
       if (body.action === 'set') {
@@ -1687,10 +1948,10 @@ export function createGateway(options = {}) {
           passwordHash: hashPassword(body.password),
           role: body.role === 'admin' ? 'admin' : 'user',
           quota: initialQuota, disabled: false, createdAt: new Date().toISOString(),
-          allowedChannelIds: [], allowedModels: [],
+          allowedChannelIds: [], allowedModels: [], marketRatio: 1,
         };
         store.mutate((d) => d.users.push(item));
-        return json(res, 200, { ok: true, user: { id: item.id, username: item.username, role: item.role, quota: item.quota, disabled: false, allowedChannelIds: [], allowedModels: [] } });
+        return json(res, 200, { ok: true, user: { id: item.id, username: item.username, role: item.role, quota: item.quota, disabled: false, allowedChannelIds: [], allowedModels: [], marketRatio: 1 } });
       }
       const target = data.users.find((u) => u.id === body.id);
       if (!target) return json(res, 404, { error: '用户不存在' });
@@ -1718,6 +1979,16 @@ export function createGateway(options = {}) {
           target.allowedModels = allowedModels;
         });
         return json(res, 200, { ok: true, allowedChannelIds, allowedModels });
+      }
+      if (action === 'setMarketRatio') {
+        if (target.role === 'admin') return json(res, 400, { error: '管理员账号不参与客户倍率' });
+        const ratio = Number(body.marketRatio);
+        if (!Number.isFinite(ratio) || ratio < 0 || ratio > 1000) {
+          return json(res, 400, { error: '模型广场倍率必须是 0 到 1000 之间的数字' });
+        }
+        const rounded = Math.round(ratio * 10000) / 10000;
+        store.mutate(() => { target.marketRatio = rounded; });
+        return json(res, 200, { ok: true, marketRatio: target.marketRatio });
       }
       if (action === 'resetPassword') {
         if (!body.password || String(body.password).length < 6) return json(res, 400, { error: '密码至少 6 位' });

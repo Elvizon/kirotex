@@ -1,0 +1,2458 @@
+{
+  "source": "https://tokenshengsheng.com/pricing",
+  "api": "https://tokenshengsheng.com/api/pricing",
+  "fetchedAt": "2026-12-24T06:49:49.490Z",
+  "pricingVersion": "a42d372ccf0b5dd13ecf71203521f9d2",
+  "currency": "USD",
+  "priceBasis": "all-groups-min",
+  "models": [
+    {
+      "model": "claude-fable-5-2",
+      "vendor": "Anthropic",
+      "vendorId": 1,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 0.7,
+      "supportedEndpointTypes": [
+        "anthropic",
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 5.6,
+        "outputPerMillion": 28,
+        "cacheReadPerMillion": 0.14,
+        "cacheWritePerMillion": 7,
+        "tiers": []
+      }
+    },
+    {
+      "model": "deepseek-v4.1-flash-261017",
+      "vendor": "DeepSeek",
+      "vendorId": 7,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 0.8,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 1.6,
+        "outputPerMillion": 6.4,
+        "cacheReadPerMillion": 0.032,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      }
+    },
+    {
+      "model": "kimi-k3.1-pro",
+      "vendor": "Moonshot",
+      "vendorId": 8,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 0.8,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 10.4,
+        "outputPerMillion": 54.4,
+        "cacheReadPerMillion": 1.04,
+        "cacheWritePerMillion": 10.4,
+        "tiers": []
+      }
+    },
+    {
+      "model": "gemini-3.1-pro-preview",
+      "vendor": "Google",
+      "vendorId": 2,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "gemini",
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 2,
+        "outputPerMillion": 12,
+        "cacheReadPerMillion": 0.2,
+        "cacheWritePerMillion": 4.5,
+        "tiers": [
+          {
+            "aboveInputTokens": 272000,
+            "inputPerMillion": 4,
+            "outputPerMillion": 18,
+            "cacheReadPerMillion": 0.4,
+            "cacheWritePerMillion": 4.5
+          }
+        ]
+      }
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "vendor": "OpenAI",
+      "vendorId": 3,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 0.5,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 1,
+        "outputPerMillion": 5,
+        "cacheReadPerMillion": 0.05,
+        "cacheWritePerMillion": 1.25,
+        "tiers": [
+          {
+            "aboveInputTokens": 272000,
+            "inputPerMillion": 2,
+            "outputPerMillion": 7.5,
+            "cacheReadPerMillion": 0.1,
+            "cacheWritePerMillion": 2.5
+          }
+        ]
+      }
+    },
+    {
+      "model": "MiniMax-H3",
+      "vendor": "其他",
+      "vendorId": null,
+      "quotaType": 2,
+      "billing": "video",
+      "groupRatio": 0.8,
+      "supportedEndpointTypes": [
+        "openai-video"
+      ],
+      "usd": {
+        "videoSecond": {
+          "2K": 0.64,
+          "768P": 0.4
+        }
+      }
+    },
+    {
+      "model": "Seedance 2.0",
+      "vendor": "其他",
+      "vendorId": null,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 75,
+        "outputPerMillion": 75,
+        "cacheReadPerMillion": null,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      }
+    },
+    {
+      "model": "claude-fable-5",
+      "vendor": "Anthropic",
+      "vendorId": 1,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 0.7,
+      "supportedEndpointTypes": [
+        "anthropic",
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 7,
+        "outputPerMillion": 35,
+        "cacheReadPerMillion": 0.7,
+        "cacheWritePerMillion": 8.75,
+        "tiers": []
+      }
+    },
+    {
+      "model": "claude-fable-5-1",
+      "vendor": "Anthropic",
+      "vendorId": 1,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 0.7,
+      "supportedEndpointTypes": [
+        "anthropic",
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 7,
+        "outputPerMillion": 35,
+        "cacheReadPerMillion": 0.175,
+        "cacheWritePerMillion": 8.75,
+        "tiers": []
+      }
+    },
+    {
+      "model": "claude-haiku-4-5",
+      "vendor": "Anthropic",
+      "vendorId": 1,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 0.7,
+      "supportedEndpointTypes": [
+        "anthropic",
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 0.7,
+        "outputPerMillion": 3.5,
+        "cacheReadPerMillion": 0.07,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      }
+    },
+    {
+      "model": "claude-haiku-4-5-20251001",
+      "vendor": "Anthropic",
+      "vendorId": 1,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "anthropic",
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 1,
+        "outputPerMillion": 5,
+        "cacheReadPerMillion": 0.1,
+        "cacheWritePerMillion": 1.25,
+        "tiers": []
+      }
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "vendor": "Anthropic",
+      "vendorId": 1,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 0.7,
+      "supportedEndpointTypes": [
+        "anthropic",
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 0.07,
+        "outputPerMillion": 0.35,
+        "cacheReadPerMillion": 0.007,
+        "cacheWritePerMillion": 0.0875,
+        "tiers": [
+          {
+            "aboveInputTokens": 1000000,
+            "inputPerMillion": 0.35,
+            "outputPerMillion": 1.75,
+            "cacheReadPerMillion": 0.035,
+            "cacheWritePerMillion": 0.4375
+          }
+        ]
+      }
+    },
+    {
+      "model": "claude-opus-4-5",
+      "vendor": "Anthropic",
+      "vendorId": 1,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "anthropic",
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 5,
+        "outputPerMillion": 25,
+        "cacheReadPerMillion": 0.5,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      }
+    },
+    {
+      "model": "claude-opus-4-5-20251101",
+      "vendor": "Anthropic",
+      "vendorId": 1,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "anthropic",
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 5,
+        "outputPerMillion": 25,
+        "cacheReadPerMillion": 0.5,
+        "cacheWritePerMillion": 6.25,
+        "tiers": []
+      }
+    },
+    {
+      "model": "claude-opus-4-6",
+      "vendor": "Anthropic",
+      "vendorId": 1,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 0.7,
+      "supportedEndpointTypes": [
+        "anthropic",
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 3.5,
+        "outputPerMillion": 17.5,
+        "cacheReadPerMillion": 0.35,
+        "cacheWritePerMillion": 4.375,
+        "tiers": []
+      }
+    },
+    {
+      "model": "claude-opus-4-7",
+      "vendor": "Anthropic",
+      "vendorId": 1,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 0.7,
+      "supportedEndpointTypes": [
+        "anthropic",
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 3.5,
+        "outputPerMillion": 17.5,
+        "cacheReadPerMillion": 0.35,
+        "cacheWritePerMillion": 4.375,
+        "tiers": []
+      }
+    },
+    {
+      "model": "claude-opus-4-8",
+      "vendor": "Anthropic",
+      "vendorId": 1,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 0.7,
+      "supportedEndpointTypes": [
+        "anthropic",
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 3.5,
+        "outputPerMillion": 17.5,
+        "cacheReadPerMillion": 0.35,
+        "cacheWritePerMillion": 4.375,
+        "tiers": []
+      }
+    },
+    {
+      "model": "claude-opus-5",
+      "vendor": "Anthropic",
+      "vendorId": 1,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 0.7,
+      "supportedEndpointTypes": [
+        "anthropic",
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 3.5,
+        "outputPerMillion": 17.5,
+        "cacheReadPerMillion": 0.35,
+        "cacheWritePerMillion": 4.375,
+        "tiers": []
+      }
+    },
+    {
+      "model": "claude-opus-5-5",
+      "vendor": "Anthropic",
+      "vendorId": 1,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 0.7,
+      "supportedEndpointTypes": [
+        "anthropic",
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 2.8,
+        "outputPerMillion": 14,
+        "cacheReadPerMillion": 0.14,
+        "cacheWritePerMillion": 3.5,
+        "tiers": []
+      }
+    },
+    {
+      "model": "claude-opus-5-6",
+      "vendor": "Anthropic",
+      "vendorId": 1,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "anthropic",
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 4,
+        "outputPerMillion": 20,
+        "cacheReadPerMillion": 0.2,
+        "cacheWritePerMillion": 5,
+        "tiers": []
+      }
+    },
+    {
+      "model": "claude-sonnet-4-5",
+      "vendor": "Anthropic",
+      "vendorId": 1,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 0.7,
+      "supportedEndpointTypes": [
+        "anthropic",
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 2.1,
+        "outputPerMillion": 10.5,
+        "cacheReadPerMillion": 0.21,
+        "cacheWritePerMillion": 2.625,
+        "tiers": []
+      }
+    },
+    {
+      "model": "claude-sonnet-4-5-20250929",
+      "vendor": "Anthropic",
+      "vendorId": 1,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "anthropic",
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 3,
+        "outputPerMillion": 15,
+        "cacheReadPerMillion": 0.3,
+        "cacheWritePerMillion": 3.75,
+        "tiers": []
+      }
+    },
+    {
+      "model": "claude-sonnet-4-6",
+      "vendor": "Anthropic",
+      "vendorId": 1,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 0.7,
+      "supportedEndpointTypes": [
+        "anthropic",
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 2.1,
+        "outputPerMillion": 10.5,
+        "cacheReadPerMillion": 0.21,
+        "cacheWritePerMillion": 2.625,
+        "tiers": []
+      }
+    },
+    {
+      "model": "claude-sonnet-5",
+      "vendor": "Anthropic",
+      "vendorId": 1,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 0.7,
+      "supportedEndpointTypes": [
+        "anthropic",
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 1.4,
+        "outputPerMillion": 7,
+        "cacheReadPerMillion": 0.14,
+        "cacheWritePerMillion": 1.75,
+        "tiers": []
+      }
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "vendor": "Anthropic",
+      "vendorId": 1,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 0.7,
+      "supportedEndpointTypes": [
+        "anthropic",
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 1.4,
+        "outputPerMillion": 7,
+        "cacheReadPerMillion": 0.07,
+        "cacheWritePerMillion": 1.75,
+        "tiers": []
+      }
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "vendor": "Anthropic",
+      "vendorId": 1,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "anthropic",
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 2,
+        "outputPerMillion": 10,
+        "cacheReadPerMillion": 0.1,
+        "cacheWritePerMillion": 2.5,
+        "tiers": []
+      }
+    },
+    {
+      "model": "deepseek-v3.2",
+      "vendor": "DeepSeek",
+      "vendorId": 7,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 0.8,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 1.6,
+        "outputPerMillion": 2.4,
+        "cacheReadPerMillion": null,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      }
+    },
+    {
+      "model": "deepseek-v4-flash",
+      "vendor": "DeepSeek",
+      "vendorId": 7,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 0.8,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 1.6,
+        "outputPerMillion": 6.4,
+        "cacheReadPerMillion": 0.032,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      }
+    },
+    {
+      "model": "deepseek-v4-flash-0731",
+      "vendor": "DeepSeek",
+      "vendorId": 7,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 0.8,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 2.4,
+        "outputPerMillion": 7.2,
+        "cacheReadPerMillion": 0.24,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      }
+    },
+    {
+      "model": "deepseek-v4-pro",
+      "vendor": "DeepSeek",
+      "vendorId": 7,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 0.7,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 6.3,
+        "outputPerMillion": 18.9,
+        "cacheReadPerMillion": 0.21,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      }
+    },
+    {
+      "model": "deepseek-v4-pro-0813",
+      "vendor": "DeepSeek",
+      "vendorId": 7,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 0.8,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 7.2,
+        "outputPerMillion": 21.6,
+        "cacheReadPerMillion": 0.72,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      }
+    },
+    {
+      "model": "deepseek-v4.1-flash",
+      "vendor": "DeepSeek",
+      "vendorId": 7,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 0.8,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 1.6,
+        "outputPerMillion": 6.4,
+        "cacheReadPerMillion": 0.032,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      }
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "vendor": "DeepSeek",
+      "vendorId": 7,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 0.8,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 1.6,
+        "outputPerMillion": 6.4,
+        "cacheReadPerMillion": 0.032,
+        "cacheWritePerMillion": 1.6,
+        "tiers": []
+      }
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "vendor": "DeepSeek",
+      "vendorId": 7,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 0.8,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 1.6,
+        "outputPerMillion": 6.4,
+        "cacheReadPerMillion": 0.032,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      }
+    },
+    {
+      "model": "doubao-seedance-2-0",
+      "vendor": "字节跳动",
+      "vendorId": 9,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "openai-video"
+      ],
+      "usd": {
+        "inputPerMillion": 28,
+        "outputPerMillion": 46,
+        "cacheReadPerMillion": null,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      },
+      "seedancePricing": {
+        "mode": "token",
+        "default_resolution": "720P",
+        "default_duration": 5,
+        "token_prices": {
+          "default": 46,
+          "image": 46,
+          "video": 28
+        }
+      }
+    },
+    {
+      "model": "doubao-seedance-2-0-260128",
+      "vendor": "字节跳动",
+      "vendorId": 9,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "openai-video"
+      ],
+      "usd": {
+        "inputPerMillion": 28,
+        "outputPerMillion": 46,
+        "cacheReadPerMillion": null,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      },
+      "seedancePricing": {
+        "mode": "token",
+        "default_resolution": "720P",
+        "default_duration": 5,
+        "token_prices": {
+          "default": 46,
+          "image": 46,
+          "video": 28
+        }
+      }
+    },
+    {
+      "model": "doubao-seedance-2-0-fast",
+      "vendor": "字节跳动",
+      "vendorId": 9,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "openai-video"
+      ],
+      "usd": {
+        "inputPerMillion": 75,
+        "outputPerMillion": 75,
+        "cacheReadPerMillion": null,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      },
+      "seedancePricing": {
+        "mode": "token",
+        "default_resolution": "720P",
+        "default_duration": 5,
+        "token_prices": {
+          "default": 37,
+          "image": 37,
+          "video": 22
+        }
+      }
+    },
+    {
+      "model": "doubao-seedance-2-0-fast-260128",
+      "vendor": "字节跳动",
+      "vendorId": 9,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "openai-video"
+      ],
+      "usd": {
+        "inputPerMillion": 45,
+        "outputPerMillion": 45,
+        "cacheReadPerMillion": null,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      },
+      "seedancePricing": {
+        "mode": "token",
+        "default_resolution": "720P",
+        "default_duration": 5,
+        "token_prices": {
+          "default": 37,
+          "image": 37,
+          "video": 22
+        }
+      }
+    },
+    {
+      "model": "doubao-seedance-2-0-mini",
+      "vendor": "字节跳动",
+      "vendorId": 9,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "openai-video"
+      ],
+      "usd": {
+        "inputPerMillion": 75,
+        "outputPerMillion": 75,
+        "cacheReadPerMillion": null,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      },
+      "seedancePricing": {
+        "mode": "token",
+        "default_resolution": "720P",
+        "default_duration": 5,
+        "token_prices": {
+          "default": 23,
+          "image": 23,
+          "video": 14
+        }
+      }
+    },
+    {
+      "model": "doubao-seedance-2-0-mini-260615",
+      "vendor": "字节跳动",
+      "vendorId": 9,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "openai-video"
+      ],
+      "usd": {
+        "inputPerMillion": 75,
+        "outputPerMillion": 75,
+        "cacheReadPerMillion": null,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      },
+      "seedancePricing": {
+        "mode": "token",
+        "default_resolution": "720P",
+        "default_duration": 5,
+        "token_prices": {
+          "default": 23,
+          "image": 23,
+          "video": 14
+        }
+      }
+    },
+    {
+      "model": "doubao-seedance-2-5",
+      "vendor": "字节跳动",
+      "vendorId": 9,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "openai-video"
+      ],
+      "usd": {
+        "inputPerMillion": 75,
+        "outputPerMillion": 75,
+        "cacheReadPerMillion": null,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      },
+      "seedancePricing": {
+        "mode": "token",
+        "default_resolution": "720P",
+        "default_duration": 5,
+        "token_prices": {
+          "default": 70,
+          "image": 70,
+          "video": 42
+        }
+      }
+    },
+    {
+      "model": "doubao-seedance-2-5-260628",
+      "vendor": "字节跳动",
+      "vendorId": 9,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "openai-video"
+      ],
+      "usd": {
+        "inputPerMillion": 70,
+        "outputPerMillion": 70,
+        "cacheReadPerMillion": null,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      },
+      "seedancePricing": {
+        "mode": "token",
+        "default_resolution": "720P",
+        "default_duration": 5,
+        "token_prices": {
+          "default": 70,
+          "image": 70,
+          "video": 42
+        }
+      }
+    },
+    {
+      "model": "doubao-seedream-5-0-flash-260915",
+      "vendor": "字节跳动",
+      "vendorId": 9,
+      "quotaType": 1,
+      "billing": "call",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "perCall": 0.12
+      }
+    },
+    {
+      "model": "doubao-seedream-5-0-pro-260628",
+      "vendor": "字节跳动",
+      "vendorId": 9,
+      "quotaType": 1,
+      "billing": "call",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "perCall": 0.6
+      }
+    },
+    {
+      "model": "doubao-seedream-5-5-261028",
+      "vendor": "字节跳动",
+      "vendorId": 9,
+      "quotaType": 1,
+      "billing": "call",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "perCall": 0.23
+      }
+    },
+    {
+      "model": "gemini-2.5-flash-image",
+      "vendor": "Google",
+      "vendorId": 2,
+      "quotaType": 1,
+      "billing": "call",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "gemini",
+        "openai"
+      ],
+      "usd": {
+        "perCall": 0.039
+      }
+    },
+    {
+      "model": "gemini-3-flash-preview",
+      "vendor": "Google",
+      "vendorId": 2,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "gemini",
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 0.5,
+        "outputPerMillion": 3,
+        "cacheReadPerMillion": 0.05,
+        "cacheWritePerMillion": 1,
+        "tiers": []
+      }
+    },
+    {
+      "model": "gemini-3-pro-image",
+      "vendor": "Google",
+      "vendorId": 2,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "gemini",
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 2,
+        "outputPerMillion": 120,
+        "cacheReadPerMillion": null,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      }
+    },
+    {
+      "model": "gemini-3-pro-image-preview",
+      "vendor": "Google",
+      "vendorId": 2,
+      "quotaType": 1,
+      "billing": "call",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "gemini",
+        "openai"
+      ],
+      "usd": {
+        "perCall": 0.11
+      }
+    },
+    {
+      "model": "gemini-3-pro-image-preview-v1",
+      "vendor": "Google",
+      "vendorId": 2,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "gemini",
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 2,
+        "outputPerMillion": 120,
+        "cacheReadPerMillion": null,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      }
+    },
+    {
+      "model": "gemini-3.1-flash-image",
+      "vendor": "Google",
+      "vendorId": 2,
+      "quotaType": 1,
+      "billing": "call",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "gemini",
+        "openai"
+      ],
+      "usd": {
+        "perCall": 0.3
+      }
+    },
+    {
+      "model": "gemini-3.1-flash-image-preview",
+      "vendor": "Google",
+      "vendorId": 2,
+      "quotaType": 1,
+      "billing": "call",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "gemini",
+        "openai"
+      ],
+      "usd": {
+        "perCall": 0.1
+      }
+    },
+    {
+      "model": "gemini-3.1-flash-image-preview-v1",
+      "vendor": "Google",
+      "vendorId": 2,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "gemini",
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 0.5,
+        "outputPerMillion": 60,
+        "cacheReadPerMillion": null,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      }
+    },
+    {
+      "model": "gemini-3.1-flash-image-v1",
+      "vendor": "Google",
+      "vendorId": 2,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "gemini",
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 0.5,
+        "outputPerMillion": 60,
+        "cacheReadPerMillion": null,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      }
+    },
+    {
+      "model": "gemini-3.1-flash-lite",
+      "vendor": "Google",
+      "vendorId": 2,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 5,
+      "supportedEndpointTypes": [
+        "gemini",
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 1.25,
+        "outputPerMillion": 7.5,
+        "cacheReadPerMillion": 0.125,
+        "cacheWritePerMillion": 5,
+        "tiers": []
+      }
+    },
+    {
+      "model": "gemini-3.1-pro-high",
+      "vendor": "Google",
+      "vendorId": 2,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "gemini",
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 75,
+        "outputPerMillion": 300,
+        "cacheReadPerMillion": null,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      }
+    },
+    {
+      "model": "gemini-3.1-pro-preview-low",
+      "vendor": "Google",
+      "vendorId": 2,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "gemini",
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 75,
+        "outputPerMillion": 300,
+        "cacheReadPerMillion": null,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      }
+    },
+    {
+      "model": "gemini-3.5-flash",
+      "vendor": "Google",
+      "vendorId": 2,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "gemini",
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 1.5,
+        "outputPerMillion": 9,
+        "cacheReadPerMillion": 0.15,
+        "cacheWritePerMillion": 1,
+        "tiers": []
+      }
+    },
+    {
+      "model": "gemini-3.5-flash-high",
+      "vendor": "Google",
+      "vendorId": 2,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "gemini",
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 1.5,
+        "outputPerMillion": 9,
+        "cacheReadPerMillion": null,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      }
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "vendor": "Google",
+      "vendorId": 2,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "gemini",
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 75,
+        "outputPerMillion": 300,
+        "cacheReadPerMillion": null,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      }
+    },
+    {
+      "model": "gemini-3.5-flash-low",
+      "vendor": "Google",
+      "vendorId": 2,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "gemini",
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 1.5,
+        "outputPerMillion": 9,
+        "cacheReadPerMillion": null,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      }
+    },
+    {
+      "model": "gemini-3.6-flash",
+      "vendor": "Google",
+      "vendorId": 2,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "gemini",
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 0.75,
+        "outputPerMillion": 3.75,
+        "cacheReadPerMillion": 0.075,
+        "cacheWritePerMillion": 0.5,
+        "tiers": []
+      }
+    },
+    {
+      "model": "gemini-3.7-flash",
+      "vendor": "Google",
+      "vendorId": 2,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "gemini",
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 0.75,
+        "outputPerMillion": 3.75,
+        "cacheReadPerMillion": 0.075,
+        "cacheWritePerMillion": 0.5,
+        "tiers": []
+      }
+    },
+    {
+      "model": "gemini-3.8-flash",
+      "vendor": "Google",
+      "vendorId": 2,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "gemini",
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 0.75,
+        "outputPerMillion": 3.75,
+        "cacheReadPerMillion": 0.075,
+        "cacheWritePerMillion": 0.5,
+        "tiers": []
+      }
+    },
+    {
+      "model": "gemini-4-argon",
+      "vendor": "Google",
+      "vendorId": 2,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "gemini",
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 4,
+        "outputPerMillion": 20,
+        "cacheReadPerMillion": 0.2,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      }
+    },
+    {
+      "model": "gemini-4-carbon",
+      "vendor": "Google",
+      "vendorId": 2,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "gemini",
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 4,
+        "outputPerMillion": 20,
+        "cacheReadPerMillion": 0.2,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      }
+    },
+    {
+      "model": "gemini-4-helium",
+      "vendor": "Google",
+      "vendorId": 2,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "gemini",
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 75,
+        "outputPerMillion": 300,
+        "cacheReadPerMillion": null,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      }
+    },
+    {
+      "model": "gemini-4-hydrogen",
+      "vendor": "Google",
+      "vendorId": 2,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "gemini",
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 1.5,
+        "outputPerMillion": 7.5,
+        "cacheReadPerMillion": 0.075,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      }
+    },
+    {
+      "model": "gemini-4-neon",
+      "vendor": "Google",
+      "vendorId": 2,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "gemini",
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 3,
+        "outputPerMillion": 15,
+        "cacheReadPerMillion": 0.15,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      }
+    },
+    {
+      "model": "gemini-helium",
+      "vendor": "Google",
+      "vendorId": 2,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "gemini",
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 1.5,
+        "outputPerMillion": 7.5,
+        "cacheReadPerMillion": 0.075,
+        "cacheWritePerMillion": 1.875,
+        "tiers": []
+      }
+    },
+    {
+      "model": "gemini-nano-banana-2.1",
+      "vendor": "Google",
+      "vendorId": 2,
+      "quotaType": 1,
+      "billing": "call",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "gemini",
+        "openai"
+      ],
+      "usd": {
+        "perCall": 0.11
+      }
+    },
+    {
+      "model": "gemini-nano-banana-3",
+      "vendor": "Google",
+      "vendorId": 2,
+      "quotaType": 1,
+      "billing": "call",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "gemini",
+        "openai"
+      ],
+      "usd": {
+        "perCall": 0.15
+      }
+    },
+    {
+      "model": "glm-5.1",
+      "vendor": "智谱",
+      "vendorId": 5,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 0.8,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 4.8,
+        "outputPerMillion": 19.2,
+        "cacheReadPerMillion": 1.04,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      }
+    },
+    {
+      "model": "glm-5.2",
+      "vendor": "智谱",
+      "vendorId": 5,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 0.5,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 4,
+        "outputPerMillion": 14,
+        "cacheReadPerMillion": 1,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      }
+    },
+    {
+      "model": "glm-5.3",
+      "vendor": "智谱",
+      "vendorId": 5,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 0.5,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 4,
+        "outputPerMillion": 14,
+        "cacheReadPerMillion": 1,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      }
+    },
+    {
+      "model": "glm-5.3-flash",
+      "vendor": "智谱",
+      "vendorId": 5,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 0.8,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 0.64,
+        "outputPerMillion": 2.24,
+        "cacheReadPerMillion": 0.184,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      }
+    },
+    {
+      "model": "glm-5.4",
+      "vendor": "智谱",
+      "vendorId": 5,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 0.5,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 4,
+        "outputPerMillion": 14,
+        "cacheReadPerMillion": 1,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      }
+    },
+    {
+      "model": "gpt-5.2",
+      "vendor": "OpenAI",
+      "vendorId": 3,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 0.25,
+        "outputPerMillion": 2,
+        "cacheReadPerMillion": 0.01785714,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      }
+    },
+    {
+      "model": "gpt-5.6-luna",
+      "vendor": "OpenAI",
+      "vendorId": 3,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 0.5,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 0.1,
+        "outputPerMillion": 0.6,
+        "cacheReadPerMillion": 0.01,
+        "cacheWritePerMillion": 0.125,
+        "tiers": [
+          {
+            "aboveInputTokens": 272000,
+            "inputPerMillion": 0.2,
+            "outputPerMillion": 0.9,
+            "cacheReadPerMillion": 0.02,
+            "cacheWritePerMillion": 0.25
+          }
+        ]
+      }
+    },
+    {
+      "model": "gpt-5.6-sol",
+      "vendor": "OpenAI",
+      "vendorId": 3,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 0.5,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 2,
+        "outputPerMillion": 10,
+        "cacheReadPerMillion": 0.2,
+        "cacheWritePerMillion": 2.5,
+        "tiers": [
+          {
+            "aboveInputTokens": 272000,
+            "inputPerMillion": 4,
+            "outputPerMillion": 15,
+            "cacheReadPerMillion": 0.4,
+            "cacheWritePerMillion": 5
+          }
+        ]
+      }
+    },
+    {
+      "model": "gpt-5.6-terra",
+      "vendor": "OpenAI",
+      "vendorId": 3,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 0.5,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 1,
+        "outputPerMillion": 6,
+        "cacheReadPerMillion": 0.1,
+        "cacheWritePerMillion": 1.25,
+        "tiers": [
+          {
+            "aboveInputTokens": 272000,
+            "inputPerMillion": 2,
+            "outputPerMillion": 9,
+            "cacheReadPerMillion": 0.2,
+            "cacheWritePerMillion": 2.5
+          }
+        ]
+      }
+    },
+    {
+      "model": "gpt-6-astra",
+      "vendor": "OpenAI",
+      "vendorId": 3,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 0.5,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 5,
+        "outputPerMillion": 25,
+        "cacheReadPerMillion": 0.5,
+        "cacheWritePerMillion": 6.25,
+        "tiers": [
+          {
+            "aboveInputTokens": 272000,
+            "inputPerMillion": 10,
+            "outputPerMillion": 37.5,
+            "cacheReadPerMillion": 1,
+            "cacheWritePerMillion": 12.5
+          }
+        ]
+      }
+    },
+    {
+      "model": "gpt-6-luna",
+      "vendor": "OpenAI",
+      "vendorId": 3,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 0.5,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 0.05,
+        "outputPerMillion": 0.25,
+        "cacheReadPerMillion": 0.005,
+        "cacheWritePerMillion": 0.0625,
+        "tiers": [
+          {
+            "aboveInputTokens": 272000,
+            "inputPerMillion": 0.1,
+            "outputPerMillion": 0.375,
+            "cacheReadPerMillion": 0.01,
+            "cacheWritePerMillion": 0.125
+          }
+        ]
+      }
+    },
+    {
+      "model": "gpt-6-sol",
+      "vendor": "OpenAI",
+      "vendorId": 3,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 0.5,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 1,
+        "outputPerMillion": 5,
+        "cacheReadPerMillion": 0.1,
+        "cacheWritePerMillion": 1.25,
+        "tiers": [
+          {
+            "aboveInputTokens": 272000,
+            "inputPerMillion": 2,
+            "outputPerMillion": 7.5,
+            "cacheReadPerMillion": 0.2,
+            "cacheWritePerMillion": 2.5
+          }
+        ]
+      }
+    },
+    {
+      "model": "gpt-6.1-sol",
+      "vendor": "OpenAI",
+      "vendorId": 3,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 0.5,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 1,
+        "outputPerMillion": 5,
+        "cacheReadPerMillion": 0.05,
+        "cacheWritePerMillion": 1.25,
+        "tiers": [
+          {
+            "aboveInputTokens": 272000,
+            "inputPerMillion": 2,
+            "outputPerMillion": 7.5,
+            "cacheReadPerMillion": 0.1,
+            "cacheWritePerMillion": 2.5
+          }
+        ]
+      }
+    },
+    {
+      "model": "gpt-6.1-terra",
+      "vendor": "OpenAI",
+      "vendorId": 3,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 0.5,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 0.5,
+        "outputPerMillion": 2.5,
+        "cacheReadPerMillion": 0.025,
+        "cacheWritePerMillion": 0.625,
+        "tiers": [
+          {
+            "aboveInputTokens": 272000,
+            "inputPerMillion": 1,
+            "outputPerMillion": 3.75,
+            "cacheReadPerMillion": 0.05,
+            "cacheWritePerMillion": 1.25
+          }
+        ]
+      }
+    },
+    {
+      "model": "gpt-6.2-astra",
+      "vendor": "OpenAI",
+      "vendorId": 3,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 0.5,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 4,
+        "outputPerMillion": 20,
+        "cacheReadPerMillion": 0.2,
+        "cacheWritePerMillion": 5,
+        "tiers": [
+          {
+            "aboveInputTokens": 272000,
+            "inputPerMillion": 8,
+            "outputPerMillion": 30,
+            "cacheReadPerMillion": 0.4,
+            "cacheWritePerMillion": 10
+          }
+        ]
+      }
+    },
+    {
+      "model": "gpt-6.3-astra",
+      "vendor": "OpenAI",
+      "vendorId": 3,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 0.5,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 4,
+        "outputPerMillion": 20,
+        "cacheReadPerMillion": 0.2,
+        "cacheWritePerMillion": 5,
+        "tiers": [
+          {
+            "aboveInputTokens": 272000,
+            "inputPerMillion": 8,
+            "outputPerMillion": 30,
+            "cacheReadPerMillion": 0.4,
+            "cacheWritePerMillion": 10
+          }
+        ]
+      }
+    },
+    {
+      "model": "gpt-image-2",
+      "vendor": "OpenAI",
+      "vendorId": 3,
+      "quotaType": 1,
+      "billing": "call",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "perCall": 0.13
+      }
+    },
+    {
+      "model": "gpt-image-2-high",
+      "vendor": "OpenAI",
+      "vendorId": 3,
+      "quotaType": 1,
+      "billing": "call",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "perCall": 0.13
+      }
+    },
+    {
+      "model": "gpt-image-2-low",
+      "vendor": "OpenAI",
+      "vendorId": 3,
+      "quotaType": 1,
+      "billing": "call",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "perCall": 0.13
+      }
+    },
+    {
+      "model": "gpt-image-2-medium",
+      "vendor": "OpenAI",
+      "vendorId": 3,
+      "quotaType": 1,
+      "billing": "call",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "perCall": 0.13
+      }
+    },
+    {
+      "model": "gpt-image-2-v2",
+      "vendor": "OpenAI",
+      "vendorId": 3,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 6,
+        "outputPerMillion": 30,
+        "cacheReadPerMillion": null,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      }
+    },
+    {
+      "model": "gpt-image-2.5-flare",
+      "vendor": "OpenAI",
+      "vendorId": 3,
+      "quotaType": 1,
+      "billing": "call",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "perCall": 0.2
+      }
+    },
+    {
+      "model": "gpt-image-2.5-flare-v1",
+      "vendor": "OpenAI",
+      "vendorId": 3,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 3.5,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 28,
+        "outputPerMillion": 105,
+        "cacheReadPerMillion": null,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      }
+    },
+    {
+      "model": "gpt-image-2.5-sunburst",
+      "vendor": "OpenAI",
+      "vendorId": 3,
+      "quotaType": 1,
+      "billing": "call",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "perCall": 0.2
+      }
+    },
+    {
+      "model": "gpt-image-2.5-sunburst-v1",
+      "vendor": "OpenAI",
+      "vendorId": 3,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 3.5,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 28,
+        "outputPerMillion": 105,
+        "cacheReadPerMillion": null,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      }
+    },
+    {
+      "model": "gpt-image-2.6-flare",
+      "vendor": "OpenAI",
+      "vendorId": 3,
+      "quotaType": 1,
+      "billing": "call",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "perCall": 0.2
+      }
+    },
+    {
+      "model": "gpt-image-2.6-flare-v1",
+      "vendor": "OpenAI",
+      "vendorId": 3,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 3.5,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 17.5,
+        "outputPerMillion": 105,
+        "cacheReadPerMillion": null,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      }
+    },
+    {
+      "model": "gpt-image-2.6-sunburst",
+      "vendor": "OpenAI",
+      "vendorId": 3,
+      "quotaType": 1,
+      "billing": "call",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "perCall": 0.2
+      }
+    },
+    {
+      "model": "gpt-image-2.6-sunburst-v1",
+      "vendor": "OpenAI",
+      "vendorId": 3,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 3.5,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 17.5,
+        "outputPerMillion": 105,
+        "cacheReadPerMillion": null,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      }
+    },
+    {
+      "model": "grok-4",
+      "vendor": "xAI",
+      "vendorId": 11,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 3,
+        "outputPerMillion": 15,
+        "cacheReadPerMillion": 0.75,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      }
+    },
+    {
+      "model": "grok-4.3",
+      "vendor": "xAI",
+      "vendorId": 11,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 1.25,
+        "outputPerMillion": 2.5,
+        "cacheReadPerMillion": 0.2,
+        "cacheWritePerMillion": 1,
+        "tiers": []
+      }
+    },
+    {
+      "model": "grok-4.5",
+      "vendor": "xAI",
+      "vendorId": 11,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 2,
+        "outputPerMillion": 6,
+        "cacheReadPerMillion": 0.5,
+        "cacheWritePerMillion": 1,
+        "tiers": []
+      }
+    },
+    {
+      "model": "grok-4.6",
+      "vendor": "xAI",
+      "vendorId": 11,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "openai",
+        "openai-response"
+      ],
+      "usd": {
+        "inputPerMillion": 2,
+        "outputPerMillion": 6,
+        "cacheReadPerMillion": 0.5,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      }
+    },
+    {
+      "model": "grok-4.7",
+      "vendor": "xAI",
+      "vendorId": 11,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 2.1,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 157.5,
+        "outputPerMillion": 157.5,
+        "cacheReadPerMillion": null,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      }
+    },
+    {
+      "model": "happywan",
+      "vendor": "其他",
+      "vendorId": null,
+      "quotaType": 2,
+      "billing": "video",
+      "groupRatio": 0.8,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "videoSecond": {
+          "1080P": 0.96,
+          "480P": 0.24,
+          "720P": 0.48
+        }
+      }
+    },
+    {
+      "model": "happywan-prime",
+      "vendor": "其他",
+      "vendorId": null,
+      "quotaType": 2,
+      "billing": "video",
+      "groupRatio": 0.8,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "videoSecond": {
+          "1080P": 1.44,
+          "480P": 0.36,
+          "720P": 0.72
+        }
+      }
+    },
+    {
+      "model": "kimi-k2.6",
+      "vendor": "Moonshot",
+      "vendorId": 8,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 0.5,
+      "supportedEndpointTypes": [
+        "openai",
+        "anthropic"
+      ],
+      "usd": {
+        "inputPerMillion": 3.25,
+        "outputPerMillion": 13.5,
+        "cacheReadPerMillion": 0.55,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      }
+    },
+    {
+      "model": "kimi-k2.7-code",
+      "vendor": "Moonshot",
+      "vendorId": 8,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 0.8,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 5.2,
+        "outputPerMillion": 21.6,
+        "cacheReadPerMillion": 0.52,
+        "cacheWritePerMillion": 6.5,
+        "tiers": []
+      }
+    },
+    {
+      "model": "kimi-k3",
+      "vendor": "Moonshot",
+      "vendorId": 8,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 0.8,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 16,
+        "outputPerMillion": 80,
+        "cacheReadPerMillion": 1.6,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      }
+    },
+    {
+      "model": "kimi-k3.1-pro-highspeed",
+      "vendor": "Moonshot",
+      "vendorId": 8,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 0.8,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 20.8,
+        "outputPerMillion": 108.8,
+        "cacheReadPerMillion": 1.04,
+        "cacheWritePerMillion": 20.8,
+        "tiers": []
+      }
+    },
+    {
+      "model": "mimo-v2.5-pro",
+      "vendor": "其他",
+      "vendorId": null,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 0.7,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 2.1,
+        "outputPerMillion": 4.2,
+        "cacheReadPerMillion": 0.0175,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      }
+    },
+    {
+      "model": "mimo-v2.6-flash",
+      "vendor": "其他",
+      "vendorId": null,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 1,
+        "outputPerMillion": 2,
+        "cacheReadPerMillion": 0.2,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      }
+    },
+    {
+      "model": "mimo-v2.6-pro",
+      "vendor": "其他",
+      "vendorId": null,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 3,
+        "outputPerMillion": 6,
+        "cacheReadPerMillion": 0.025,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      }
+    },
+    {
+      "model": "mimo-v2.6-pro-ultraspeed",
+      "vendor": "其他",
+      "vendorId": null,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 30,
+        "outputPerMillion": 60,
+        "cacheReadPerMillion": 0.25,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      }
+    },
+    {
+      "model": "muse-chat",
+      "vendor": "其他",
+      "vendorId": null,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 1.25,
+        "outputPerMillion": 4.25,
+        "cacheReadPerMillion": 0.15,
+        "cacheWritePerMillion": null,
+        "tiers": []
+      }
+    },
+    {
+      "model": "muse-image",
+      "vendor": "其他",
+      "vendorId": null,
+      "quotaType": 1,
+      "billing": "call",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "perCall": 0.01
+      }
+    },
+    {
+      "model": "muse-video",
+      "vendor": "其他",
+      "vendorId": null,
+      "quotaType": 1,
+      "billing": "call",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "perCall": 0.6
+      }
+    },
+    {
+      "model": "nano-banana-2-flash",
+      "vendor": "其他",
+      "vendorId": null,
+      "quotaType": 1,
+      "billing": "call",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "gemini",
+        "openai"
+      ],
+      "usd": {
+        "perCall": 0.1
+      }
+    },
+    {
+      "model": "nano-banana-2-pro",
+      "vendor": "其他",
+      "vendorId": null,
+      "quotaType": 1,
+      "billing": "call",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "gemini",
+        "openai"
+      ],
+      "usd": {
+        "perCall": 0.11
+      }
+    },
+    {
+      "model": "nano-banana-2.1",
+      "vendor": "其他",
+      "vendorId": null,
+      "quotaType": 1,
+      "billing": "call",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "gemini",
+        "openai"
+      ],
+      "usd": {
+        "perCall": 0.11
+      }
+    },
+    {
+      "model": "qwen3.7-max",
+      "vendor": "阿里巴巴",
+      "vendorId": 6,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 0.8,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 2,
+        "outputPerMillion": 6,
+        "cacheReadPerMillion": 0.2,
+        "cacheWritePerMillion": 2.5,
+        "tiers": []
+      }
+    },
+    {
+      "model": "qwen3.8-flash",
+      "vendor": "阿里巴巴",
+      "vendorId": 6,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 0.8,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 0.64,
+        "outputPerMillion": 2.16,
+        "cacheReadPerMillion": 0.08,
+        "cacheWritePerMillion": 1,
+        "tiers": []
+      }
+    },
+    {
+      "model": "qwen3.8-max",
+      "vendor": "阿里巴巴",
+      "vendorId": 6,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 0.8,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 9.6,
+        "outputPerMillion": 28.8,
+        "cacheReadPerMillion": 1.2,
+        "cacheWritePerMillion": 12,
+        "tiers": []
+      }
+    },
+    {
+      "model": "qwen4-max",
+      "vendor": "阿里巴巴",
+      "vendorId": 6,
+      "quotaType": 0,
+      "billing": "token",
+      "groupRatio": 0.8,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "inputPerMillion": 8,
+        "outputPerMillion": 24,
+        "cacheReadPerMillion": 0.4,
+        "cacheWritePerMillion": 10,
+        "tiers": []
+      }
+    },
+    {
+      "model": "seedream-5-5",
+      "vendor": "其他",
+      "vendorId": null,
+      "quotaType": 1,
+      "billing": "call",
+      "groupRatio": 1,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "perCall": 0.2
+      }
+    },
+    {
+      "model": "wan3.0-video",
+      "vendor": "其他",
+      "vendorId": null,
+      "quotaType": 2,
+      "billing": "video",
+      "groupRatio": 0.8,
+      "supportedEndpointTypes": [
+        "openai"
+      ],
+      "usd": {
+        "videoSecond": {
+          "1080P": 0.96,
+          "480P": 0.24,
+          "720P": 0.48
+        }
+      }
+    }
+  ]
+}

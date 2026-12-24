@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="icon" type="image/png" href="/favicon.png?v=4" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4" />
+<title>模型广场 · MinMaxAI</title>
+<link rel="stylesheet" href="/app.css?v=2" />
+<style>
+  .market-hero { padding: 62px 0 30px; }
+  .market-hero h1 { font-size: clamp(32px, 4.5vw, 52px); margin: 12px 0 12px; line-height: 1.08; letter-spacing: -.035em; }
+  .market-hero .lead { max-width: 760px; color: var(--text-2); font-size: 15.5px; line-height: 1.7; margin: 0; }
+  .market-summary { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 22px; }
+  .market-pill { display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 6px 13px; border: 1px solid var(--border); border-radius: 999px; background: #fff; color: var(--text-2); font-size: 12.5px; box-shadow: var(--shadow-xs); }
+  .market-pill b { color: var(--text); font-weight: 650; font-variant-numeric: tabular-nums; }
+  .market-pill.accent { background: var(--primary-soft); border-color: transparent; color: var(--primary); }
+  .market-pill.accent b { color: inherit; }
+  .market-pill.warm { background: #fff7e8; border-color: #f5dfb8; color: #976010; }
+  .market-pill.warm b { color: inherit; }
+  .market-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 28px 0 16px; }
+  .market-toolbar .search { flex: 1; min-width: 220px; display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 14px; border: 1px solid var(--border); border-radius: 11px; background: #fff; box-shadow: var(--shadow-xs); }
+  .market-toolbar .search input { flex: 1; border: none; outline: none; background: none; height: 100%; padding: 0; font-size: 14px; box-shadow: none !important; }
+  .market-toolbar .search svg { color: var(--text-3); flex: none; }
+  .market-toolbar select { height: 42px; width: auto; border-radius: 11px; font-size: 13px; padding: 0 30px 0 12px; background-color: #fff; }
+  .market-count { margin-left: auto; color: var(--text-3); font-size: 12.5px; white-space: nowrap; }
+  .market-table { overflow: hidden; overflow: clip; }
+  .market-row { display: grid; grid-template-columns: minmax(0, 1.15fr) 100px minmax(160px, 1fr) 78px minmax(160px, 1fr) 50px; gap: 18px; align-items: center; padding: 16px 20px; border-bottom: 1px solid var(--border); }
+  .market-row:last-child { border-bottom: none; }
+  .market-row.head { padding: 11px 20px; background: var(--bg-subtle); color: var(--text-3); font-size: 11.5px; font-weight: 500; position: sticky; top: var(--header-h); z-index: 2; }
+  .market-row:not(.head):hover { background: var(--bg-subtle); }
+  .market-model { min-width: 0; }
+  .market-name { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; color: var(--text); font-family: var(--font-mono); font-size: 13px; font-weight: 600; line-height: 1.45; word-break: break-all; }
+  .market-model-sub { margin-top: 5px; color: var(--text-3); font-size: 11px; line-height: 1.55; }
+  .market-vendor { display: inline-flex; align-items: center; min-height: 24px; max-width: 100%; padding: 2px 8px; border-radius: 999px; background: var(--bg-subtle); color: var(--text-2); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .market-price-group { display: flex; flex-direction: column; gap: 3px; color: var(--text); font-size: 12.5px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+  .price-line { display: flex; align-items: baseline; gap: 4px; white-space: nowrap; }
+  .price-label { color: var(--text-3); font-size: 11px; min-width: 30px; }
+  .price-value { font-weight: 600; }
+  .price-unit { color: var(--text-3); font-size: 10.5px; }
+  .price-line.sub .price-label { min-width: 36px; }
+  .price-line.sub { color: var(--text-3); font-size: 11px; }
+  .price-line.sub .price-value { font-weight: 500; }
+  .price-badge { display: inline-flex; min-width: 36px; color: var(--text-3); font-size: 10.5px; }
+  .market-ratio { color: var(--text-2); font-family: var(--font-mono); font-size: 12px; line-height: 1.6; white-space: nowrap; }
+  .market-ratio small { display: block; color: var(--text-3); font-size: 10.5px; line-height: 1.5; white-space: normal; }
+  .market-tiers { margin-top: 4px; color: var(--text-3); font-size: 10.5px; line-height: 1.55; }
+  .market-tiers summary { cursor: pointer; color: var(--text-3); outline: none; user-select: none; }
+  .market-tiers summary:hover { color: var(--text); }
+  .market-tiers .tier-line { margin-top: 3px; white-space: normal; }
+  .market-copy { border: none; background: none; color: var(--text-3); font-size: 12px; cursor: pointer; padding: 5px 2px; white-space: nowrap; }
+  .market-copy:hover { color: var(--primary); }
+  .market-empty { padding: 60px 20px; text-align: center; color: var(--text-3); font-size: 13.5px; line-height: 1.7; }
+  .market-foot { margin: 15px 2px 0; color: var(--text-3); font-size: 12px; line-height: 1.75; }
+  .market-foot a { color: var(--text-2); text-decoration: underline; }
+  .market-cta { margin-top: 28px; padding: 22px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
+  .market-cta h3 { margin: 0 0 5px; font-size: 16px; }
+  .market-cta p { margin: 0; color: var(--text-3); font-size: 12.5px; line-height: 1.65; }
+  .market-cta-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .market-legend { color: var(--text-3); font-size: 11.5px; margin: -3px 2px 14px; line-height: 1.65; }
+  .market-legend b { color: var(--text-2); font-weight: 600; }
+  @media (max-width: 1080px) {
+    .market-row { grid-template-columns: minmax(0, 1.15fr) minmax(150px, 1fr) 74px minmax(150px, 1fr) 48px; }
+    .market-row.head .v-hide, .market-row .v-hide { display: none; }
+  }
+  @media (max-width: 900px) {
+    .market-row { grid-template-columns: minmax(0, 1.15fr) minmax(145px, 1fr) minmax(145px, 1fr) 42px; gap: 13px; padding: 14px 16px; }
+    .market-row.head { padding: 10px 16px; }
+    .market-row .r-hide, .market-row.head .r-hide { display: none; }
+    .market-count { margin-left: 0; }
+  }
+  @media (max-width: 680px) {
+    .market-hero { padding-top: 44px; }
+    .market-row { grid-template-columns: minmax(0, 1fr) minmax(120px, .9fr) minmax(120px, .9fr); }
+    .market-row .a-hide, .market-row.head .a-hide { display: none; }
+    .market-toolbar .search { flex-basis: 100%; }
+    .market-toolbar select { flex: 1 1 120px; }
+    .market-cta-actions { width: 100%; }
+    .market-cta-actions .btn { flex: 1; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="container">
+    <a class="brand" href="/">
+      <img class="brand-logo" src="/logo.png?v=4" alt="Logo" />
+      <span id="brand-name" class="brand-word">MinMax<span class="brand-ai">AI</span></span>
+    </a>
+    <nav class="site-nav">
+      <a href="/">首页</a>
+      <a href="/pricing" class="active">模型广场</a>
+      <a href="/models">模型目录</a>
+      <a href="/#features">核心特性</a>
+      <a href="/#pricing">模型价格</a>
+      <a href="/#how">快速开始</a>
+    </nav>
+    <div class="hdr-actions">
+      <a class="btn btn-ghost btn-sm" href="/console">登录</a>
+      <a class="btn btn-primary btn-sm" href="/console">进入控制台</a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="market-hero">
+    <div class="container">
+      <span class="eyebrow">模型广场</span>
+      <h1>模型广场</h1>
+      <p class="lead">参考价同步自省省AI模型广场公开行情（默认「全部供应商」视图）。以下人民币价为按本站定价折算后的价格；登录后可查看客户专属倍率与个人生效价，带「已接入」标记的模型可按本站配置调用。</p>
+      <div class="market-summary">
+        <span class="market-pill"><b id="market-count">-</b> 个模型</span>
+        <span class="market-pill"><b id="market-vendors">-</b> 个供应商</span>
+        <span class="market-pill accent" id="market-ratio-chip">模型广场倍率</span>
+        <span class="market-pill warm" id="market-customer-chip" style="display:none"></span>
+        <a class="btn btn-outline btn-sm" id="market-login-link" href="/console">登录查看客户专属价 →</a>
+      </div>
+    </div>
+  </section>
+
+  <div class="container" style="padding-bottom:72px">
+    <div class="market-toolbar">
+      <div class="search">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input id="market-q" placeholder="搜索模型名、供应商或计费类型…" autocomplete="off" />
+      </div>
+      <select id="market-vendor" title="按供应商筛选"><option value="all">全部供应商</option></select>
+      <select id="market-billing" title="按计费类型筛选">
+        <option value="all">全部计费类型</option>
+        <option value="token">按量计费</option>
+        <option value="call">按次计费</option>
+        <option value="video">视频按秒计费</option>
+      </select>
+      <select id="market-sort" title="排序方式">
+        <option value="name">按名称排序</option>
+        <option value="input">按输入价从低到高</option>
+        <option value="output">按输出价从低到高</option>
+        <option value="vendor">按供应商排序</option>
+      </select>
+      <span class="market-count" id="market-result-count"></span>
+    </div>
+    <p class="market-legend"><b>参考价（USD）</b>来自参考站公开价；<b>本站价（CNY）</b>为按本站定价折算后的人民币价格。登录后展示客户专属倍率与个人生效价；带「已接入」标记的模型可按本站定价实际调用。</p>
+    <div class="card market-table" id="market-table">
+      <div class="market-empty">正在加载模型价格…</div>
+    </div>
+    <p class="market-foot" id="market-foot">价格按人民币展示，实际扣费按请求 Token 逐次计算并向上取整为整数额度（1 额度 = 0.01 元）。</p>
+
+    <div class="card market-cta">
+      <div>
+        <h3>价格透明，按需选用</h3>
+        <p>模型广场展示同步后的全部参考价与人民币换算价；带「已接入」标记的模型可到控制台创建秘钥并按当前账号的生效倍率调用。</p>
+      </div>
+      <div class="market-cta-actions">
+        <a class="btn btn-outline" href="/models">浏览模型目录</a>
+        <a class="btn btn-primary" href="/console">进入控制台 →</a>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="foot-bottom" style="margin-top:0;border-top:none;padding-top:0">
+      <span>© 2026 <span id="brand-name-foot" class="brand-word">MinMax<span class="brand-ai">AI</span></span> · 仅供学习与自用</span>
+      <span style="display:flex;flex-wrap:wrap;gap:14px"><a href="/pricing" style="color:var(--text-3)">模型广场</a><a href="/models" style="color:var(--text-3)">模型目录</a><a href="/" style="color:var(--text-3)">返回首页</a></span>
+    </div>
+  </div>
+</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const brandHtml = (name) => {
+  const text = String(name || 'MinMaxAI');
+  return /AI$/.test(text) ? esc(text.slice(0, -2)) + '<span class="brand-ai">AI</span>' : esc(text);
+};
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true; }
+  catch {
+    const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); return true; } catch { return false; } finally { document.body.removeChild(ta); }
+  }
+}
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.style.display = 'block';
+  clearTimeout(t._h); t._h = setTimeout(() => { t.style.display = 'none'; }, 2200);
+}
+function fmtPrice(v) {
+  if (v === null || v === undefined || !Number.isFinite(Number(v))) return '-';
+  return Number(v).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+}
+function fmtFactor(v) {
+  const n = Number(v);
+  return Number.isFinite(n) ? n.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 4 }) : '-';
+}
+function fmtTokens(n) {
+  const v = Number(n || 0);
+  if (v >= 1000000) return (v / 1000000).toLocaleString('zh-CN', { maximumFractionDigits: 2 }) + 'M';
+  if (v >= 1000) return (v / 1000).toLocaleString('zh-CN', { maximumFractionDigits: 1 }) + 'K';
+  return String(v);
+}
+const BILLING_LABEL = { token: '按量计费', call: '按次计费', video: '视频按秒计费' };
+
+let MARKET = null;
+let q = '', vendor = 'all', billing = 'all', sort = 'name';
+
+function priceLine(label, value, unit, cls = '') {
+  return `<div class="price-line ${cls}"><span class="price-label">${label}</span><span class="price-value">${value}</span><span class="price-unit">${unit}</span></div>`;
+}
+function priceCell(m, currency) {
+  const p = m[currency] || {};
+  const sym = currency === 'usd' ? '$' : '¥';
+  if (m.billing === 'call') {
+    return priceLine('每次', `${sym}${fmtPrice(p.perCall)}`, '/ 次');
+  }
+  if (m.billing === 'video') {
+    const entries = Object.entries(p.videoSecond || {});
+    if (!entries.length) return '<span class="muted">-</span>';
+    return entries.map(([res, price]) => `<div class="price-line"><span class="price-badge">${esc(res)}</span><span class="price-value">${sym}${fmtPrice(price)}</span><span class="price-unit">/ 秒</span></div>`).join('');
+  }
+  let html = '';
+  html += priceLine('输入', `${sym}${fmtPrice(p.inputPerMillion)}`, '/ 百万 Token');
+  html += priceLine('输出', `${sym}${fmtPrice(p.outputPerMillion)}`, '/ 百万 Token');
+  if (p.cacheReadPerMillion !== null && p.cacheReadPerMillion !== undefined) html += priceLine('缓存读', `${sym}${fmtPrice(p.cacheReadPerMillion)}`, '/ 百万 Token', 'sub');
+  if (p.cacheWritePerMillion !== null && p.cacheWritePerMillion !== undefined) html += priceLine('缓存写', `${sym}${fmtPrice(p.cacheWritePerMillion)}`, '/ 百万 Token', 'sub');
+  if (Array.isArray(p.tiers) && p.tiers.length) {
+    html += `<details class="market-tiers"><summary>阶梯价 ${p.tiers.length} 档</summary>` + p.tiers.map((t) =>
+      `<div class="tier-line">输入 &gt; ${fmtTokens(t.aboveInputTokens)}：${sym}${fmtPrice(t.inputPerMillion)} / 输出 ${sym}${fmtPrice(t.outputPerMillion)}（每百万 Token）</div>`).join('') + '</details>';
+  }
+  return html;
+}
+function fillFilters() {
+  const names = [...new Set((MARKET.models || []).map((m) => m.vendor || '其他'))].sort((a, b) => a.localeCompare(b, 'zh-CN'));
+  $('market-vendor').innerHTML = '<option value="all">全部供应商</option>' + names.map((v) => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+  if (vendor !== 'all' && !names.includes(vendor)) vendor = 'all';
+  $('market-vendor').value = vendor;
+  $('market-billing').value = billing;
+  $('market-sort').value = sort;
+}
+function sortValue(m) {
+  const c = m.cny || {};
+  if (m.billing === 'token') return Number(c.inputPerMillion ?? Infinity);
+  if (m.billing === 'call') return Number(c.perCall ?? Infinity);
+  const vals = Object.values(c.videoSecond || {}).map(Number).filter(Number.isFinite);
+  return vals.length ? Math.min(...vals) : Infinity;
+}
+function renderMarket() {
+  if (!MARKET) return;
+  const kw = q.trim().toLowerCase();
+  const list = (MARKET.models || []).filter((m) => {
+    if (vendor !== 'all' && (m.vendor || '其他') !== vendor) return false;
+    if (billing !== 'all' && m.billing !== billing) return false;
+    if (kw && !(`${m.model} ${m.vendor || ''} ${BILLING_LABEL[m.billing] || ''}`).toLowerCase().includes(kw)) return false;
+    return true;
+  });
+  const byName = (a, b) => a.model.localeCompare(b.model, 'en', { numeric: true, sensitivity: 'base' });
+  const sorters = {
+    name: byName,
+    input: (a, b) => sortValue(a) - sortValue(b) || byName(a, b),
+    output: (a, b) => {
+      const val = (m) => {
+        const c = m.cny || {};
+        if (m.billing === 'token') return Number(c.outputPerMillion ?? Infinity);
+        if (m.billing === 'video') return sortValue(m);
+        return Number(c.perCall ?? Infinity);
+      };
+      return val(a) - val(b) || byName(a, b);
+    },
+    vendor: (a, b) => (a.vendor || '其他').localeCompare(b.vendor || '其他', 'zh-CN') || byName(a, b),
+  };
+  list.sort(sorters[sort] || sorters.name);
+  $('market-result-count').textContent = `共 ${list.length} 个模型`;
+  if (!list.length) {
+    $('market-table').innerHTML = `<div class="market-empty">${MARKET.models.length ? '没有匹配的模型，请调整搜索词或筛选条件。' : '参考站价格尚未同步，请联系管理员。'}</div>`;
+    return;
+  }
+  const effective = Number(MARKET.effectiveMultiplier);
+  $('market-table').innerHTML = `<div class="market-row head">
+      <span>模型</span><span class="v-hide">供应商</span><span>参考价（USD）</span><span class="r-hide">倍率</span><span>本站价（CNY）</span><span class="a-hide">操作</span>
+    </div>` + list.map((m) => {
+      const tags = [`<span class="chip gray">${BILLING_LABEL[m.billing] || '按量计费'}</span>`];
+      if (m.availableInGateway) tags.push('<span class="badge ok">已接入</span>');
+      const ratioHtml = `<div class="market-ratio">× ${fmtFactor(effective)}</div>` + (Number(MARKET.customerRatio) !== 1 ? `<small>客户专属 ×${fmtFactor(MARKET.customerRatio)}</small>` : '');
+      return `<div class="market-row">
+        <div class="market-model">
+          <div class="market-name">${esc(m.model)}</div>
+          <div class="market-model-sub">${tags.join(' ')}</div>
+        </div>
+        <span class="market-vendor v-hide" title="${esc(m.vendor || '其他')}">${esc(m.vendor || '其他')}</span>
+        <div class="market-price-group">${priceCell(m, 'usd')}</div>
+        <div class="r-hide">${ratioHtml}</div>
+        <div class="market-price-group">${priceCell(m, 'cny')}</div>
+        <button class="market-copy a-hide" data-model="${esc(m.model)}" title="复制模型名">复制</button>
+      </div>`;
+    }).join('');
+  $('market-table').querySelectorAll('.market-copy').forEach((b) => {
+    b.addEventListener('click', () => copyText(b.dataset.model).then((ok) => toast(ok ? '已复制模型名' : '复制失败')));
+  });
+}
+
+$('market-q').addEventListener('input', () => { q = $('market-q').value; renderMarket(); });
+$('market-vendor').addEventListener('change', () => { vendor = $('market-vendor').value; renderMarket(); });
+$('market-billing').addEventListener('change', () => { billing = $('market-billing').value; renderMarket(); });
+$('market-sort').addEventListener('change', () => { sort = $('market-sort').value; renderMarket(); });
+
+(async () => {
+  try {
+    const res = await fetch('/api/public/market-prices', { cache: 'no-store' });
+    if (!res.ok) throw new Error(String(res.status));
+    MARKET = await res.json();
+    const siteName = MARKET.siteName || 'MinMaxAI';
+    document.title = '模型广场 · ' + siteName;
+    $('brand-name').innerHTML = brandHtml(siteName);
+    $('brand-name-foot').innerHTML = brandHtml(siteName);
+    const models = MARKET.models || [];
+    $('market-count').textContent = models.length;
+    $('market-vendors').textContent = new Set(models.map((m) => m.vendor || '其他')).size;
+    const c = MARKET.config || {};
+    $('market-ratio-chip').innerHTML = `模型广场倍率 <b>× ${fmtFactor(c.multiplier)}</b>`;
+    const customerChip = $('market-customer-chip');
+    if (MARKET.loggedIn && MARKET.viewer && MARKET.viewer.role !== 'admin') {
+      customerChip.style.display = '';
+      customerChip.innerHTML = `客户专属倍率 <b>×${fmtFactor(MARKET.customerRatio)}</b>` + (Number(MARKET.customerRatio) !== 1 ? ` · 你的生效倍率 <b>×${fmtFactor(MARKET.effectiveMultiplier)}</b>` : '');
+    } else {
+      customerChip.style.display = 'none';
+    }
+    $('market-login-link').style.display = MARKET.loggedIn ? 'none' : '';
+    const when = MARKET.fetchedAt ? new Date(MARKET.fetchedAt).toLocaleString('zh-CN', { hour12: false }) : '';
+    const sourceLabel = MARKET.source ? `<a href="${esc(MARKET.source)}" target="_blank" rel="noopener noreferrer">省省AI 模型广场</a>` : '省省AI 模型广场';
+    $('market-foot').innerHTML = `参考价来源：${sourceLabel} 公开行情（默认「全部供应商」视图）。人民币价已按本站定价规则折算；登录后按客户专属倍率展示个人生效价。` +
+      (when ? ` 最近同步：${esc(when)}${MARKET.pricingVersion ? ` · 版本 ${esc(String(MARKET.pricingVersion).slice(0, 12))}` : ''}。` : '') +
+      ' 1 额度 = 0.01 元，实际请求按 Token 逐次计费并向上取整为整数额度。';
+    fillFilters();
+    renderMarket();
+  } catch (err) {
+    $('market-table').innerHTML = '<div class="market-empty">模型广场数据加载失败（' + esc(err.message) + '），请确认网关正在运行。</div>';
+  }
+})();
+</script>
+</body>
+</html>

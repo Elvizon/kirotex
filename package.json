@@ -8,7 +8,8 @@
     "start": "node server.js",
     "mock": "node mock-upstream.js",
     "test": "node test/smoke-test.mjs",
-    "catalog": "node tools/update-model-catalog.mjs"
+    "catalog": "node tools/update-model-catalog.mjs",
+    "market:prices": "node tools/sync-market-prices.mjs"
   },
   "engines": {
     "node": ">=18"

@@ -96,6 +96,9 @@ async function main() {
   check('管理员 overview 仍返回渠道与模型厂商',
     ovCh.status === 200 && Array.isArray(ovCh.data.channels) && ovCh.data.channels.length >= 1 &&
     Array.isArray(ovCh.data.models) && ovCh.data.models.every((m) => typeof m.vendor === 'string'));
+  const tsPreset = (ovCh.data.presets || []).find((p) => p.id === 'tokenshengsheng');
+  check('内置省省AI预设并填入正确 Base URL',
+    tsPreset && tsPreset.baseUrl === 'https://tokenshengsheng.com/v1' && tsPreset.type === 'openai' && tsPreset.needKey === true);
   r = await get(`${GW}/admin/api/channel-key?id=${channelId}`, admin);
   check('管理员可读取渠道完整 API Key', r.status === 200 && r.data.key === 'sk-mock-upstream');
   r = await post(`${GW}/admin/api/channels`, admin, { action: 'syncBilling', id: channelId });
@@ -362,10 +365,39 @@ async function main() {
     !('inputRatio' in sampleCatalogModel) && !('outputRatio' in sampleCatalogModel) &&
     !('model_ratio' in sampleCatalogModel) && !('completion_ratio' in sampleCatalogModel));
 
-  // 30b. P1 前端标记：省钱计算器 / Playground / 接入指南 / Cmd+K
+  // 30b. 前台：模型广场（原省钱计算器入口）/ Playground / 接入指南 / Cmd+K
   const homeText = await (await fetch(`${GW}/`)).text();
-  check('首页含省钱计算器区块', homeText.includes('省钱计算器') && homeText.includes('calc-official'));
+  check('首页导航含模型广场入口', homeText.includes('模型广场') && homeText.includes('href="/pricing"') && !homeText.includes('省钱计算器'));
   check('首页模型价格按厂商展示', homeText.includes('所属厂商') && !homeText.includes('所属渠道'));
+  const pricingPage = await fetch(`${GW}/pricing`);
+  const pricingText = await pricingPage.text();
+  check('模型广场独立页面可访问', pricingPage.status === 200 && pricingText.includes('模型广场') && pricingText.includes('market-table'));
+  const publicPricing = await get(`${GW}/api/public/pricing`);
+  check('模型广场公开接口返回标准价',
+    publicPricing.status === 200 && publicPricing.data.marketRatio === 1 && !publicPricing.data.loggedIn &&
+    Array.isArray(publicPricing.data.models) && publicPricing.data.models.length >= 1 &&
+    publicPricing.data.models.every((m) => typeof m.inputPriceYuan === 'number' && typeof m.outputPriceYuan === 'number'));
+  const marketRes = await get(`${GW}/api/public/market-prices`);
+  const marketData = marketRes.data;
+  const marketClaude = marketData.models.find((m) => m.model === 'claude-fable-5-2');
+  const marketGpt = marketData.models.find((m) => m.model === 'gpt-6.2-sol');
+  const marketVideo = marketData.models.find((m) => m.model === 'MiniMax-H3');
+  const marketCall = marketData.models.find((m) => m.model === 'gemini-2.5-flash-image');
+  check('模型广场同步全部参考站价格并计算标准倍率',
+    marketRes.status === 200 && marketData.config.multiplier === 3.35 &&
+    Array.isArray(marketData.models) && marketData.models.length >= 100);
+  check('模型广场公开接口不向客户下发汇率和折扣',
+    !('exchangeRate' in marketData.config) && !('discount' in marketData.config) &&
+    marketData.models.every((m) => !('groupRatio' in m)));
+  check('模型广场按最低分组参考价换算人民币',
+    marketClaude && Math.abs(marketClaude.usd.inputPerMillion - 5.6) < 1e-9 &&
+    Math.abs(marketClaude.usd.outputPerMillion - 28) < 1e-9 &&
+    Math.abs(marketClaude.cny.inputPerMillion - 18.76) < 1e-9 &&
+    Math.abs(marketClaude.cny.outputPerMillion - 93.8) < 1e-9);
+  check('模型广场保留阶梯价、按次和视频按秒价格',
+    marketGpt && marketGpt.usd.tiers.length === 1 && Math.abs(marketGpt.usd.tiers[0].inputPerMillion - 2) < 1e-9 &&
+    marketCall && marketCall.billing === 'call' && Math.abs(marketCall.cny.perCall - 0.13065) < 1e-9 &&
+    marketVideo && marketVideo.billing === 'video' && Math.abs(marketVideo.cny.videoSecond['2K'] - 2.144) < 1e-9);
   const consoleText = await (await fetch(`${GW}/console`)).text();
   check('控制台含 Playground 页面', consoleText.includes('page-playground') && consoleText.includes('多模型并排对比'));
   check('控制台含接入指南与 Cmd+K', consoleText.includes('第三方接入指南') && consoleText.includes('id="cmdk"') && consoleText.includes('骨架屏'));
@@ -559,6 +591,105 @@ async function main() {
   check('analytics 支持本月范围', r.status === 200 && r.data.range === 'month' && r.data.buckets.length >= 1);
   r = await get(`${GW}/admin/api/analytics?range=7d`);
   check('analytics 需要登录', r.status === 401);
+
+  // 38. 模型广场：客户专属倍率同时作用于展示价与实际扣费
+  const ovBeforeMarket = await get(`${GW}/admin/api/overview`, admin);
+  check('用户模型广场倍率默认标准价', ovBeforeMarket.data.users.find((u) => u.id === aliceId).marketRatio === 1);
+  r = await post(`${GW}/admin/api/users`, admin, { action: 'setMarketRatio', id: aliceId, marketRatio: 0.8 });
+  check('管理员可设置客户模型广场倍率', r.status === 200 && r.data.marketRatio === 0.8);
+  r = await post(`${GW}/admin/api/users`, admin, { action: 'setMarketRatio', id: aliceId, marketRatio: -1 });
+  check('非法模型广场倍率被拒绝', r.status === 400);
+  const ovMarket = await get(`${GW}/admin/api/overview`, uadmin);
+  check('用户控制台读取自己的模型广场倍率', ovMarket.data.me.marketRatio === 0.8);
+  const pubAlice = await get(`${GW}/api/public/pricing`, uadmin);
+  const alicePrice = pubAlice.data.models.find((m) => m.model === 'mock-gpt-4o');
+  check('模型广场按客户倍率展示专属价',
+    pubAlice.status === 200 && pubAlice.data.loggedIn && pubAlice.data.marketRatio === 0.8 &&
+    alicePrice && Math.abs(alicePrice.inputPriceYuan - 160) < 1e-9 &&
+    Math.abs(alicePrice.outputPriceYuan - 160) < 1e-9);
+  r = await post(`${GW}/admin/api/pricing`, admin, { action: 'set', model: 'mock-gpt-4o', inputRatio: 10, outputRatio: 10 });
+  check('管理员可设置模型基础倍率', r.status === 200 && r.data.ok);
+  const pubAliceDiscounted = await get(`${GW}/api/public/pricing`, uadmin);
+  const aliceDiscountedPrice = pubAliceDiscounted.data.models.find((m) => m.model === 'mock-gpt-4o');
+  check('模型广场专属价 = 基础倍率 × 客户倍率',
+    aliceDiscountedPrice && Math.abs(aliceDiscountedPrice.inputRatio - 8) < 1e-9 &&
+    Math.abs(aliceDiscountedPrice.inputPriceYuan - 800) < 1e-9);
+  const pubGuestAfter = await get(`${GW}/api/public/pricing`);
+  const guestPriceAfter = pubGuestAfter.data.models.find((m) => m.model === 'mock-gpt-4o');
+  check('客户专属倍率不影响其他访客',
+    pubGuestAfter.data.marketRatio === 1 && guestPriceAfter && guestPriceAfter.inputPriceYuan === 1000);
+  const beforeMarketQuota = (await get(`${GW}/admin/api/overview`, admin)).data.users.find((u) => u.id === aliceId).quota;
+  r = await post(`${GW}/v1/chat/completions`, authScoped, { model: 'mock-gpt-4o', messages: [{ role: 'user', content: 'market ratio billing' }] });
+  check('客户专属倍率请求成功', r.status === 200);
+  const afterMarketQuota = (await get(`${GW}/admin/api/overview`, admin)).data.users.find((u) => u.id === aliceId).quota;
+  check('实际扣费按客户专属倍率计算', afterMarketQuota === beforeMarketQuota - 1);
+  await post(`${GW}/admin/api/pricing`, admin, { action: 'reset', model: 'mock-gpt-4o' });
+  r = await post(`${GW}/admin/api/users`, admin, { action: 'setMarketRatio', id: aliceId, marketRatio: 1 });
+  check('客户倍率可恢复标准价', r.status === 200 && r.data.marketRatio === 1);
+
+  // 39. 模型广场全局汇率与折扣：倍率 = 汇率 × 折扣
+  const ovMarketInfo = await get(`${GW}/admin/api/overview`, admin);
+  check('控制台返回模型广场配置与同步状态',
+    ovMarketInfo.data.market && ovMarketInfo.data.market.count >= 100 &&
+    ovMarketInfo.data.market.exchangeRate === 6.7 && ovMarketInfo.data.market.discount === 0.5 &&
+    ovMarketInfo.data.market.multiplier === 3.35);
+  r = await post(`${GW}/admin/api/users`, admin, { action: 'setMarketRatio', id: aliceId, marketRatio: 0.5 });
+  const marketAlice = await get(`${GW}/api/public/market-prices`, uadmin);
+  const marketAliceClaude = marketAlice.data.models.find((m) => m.model === 'claude-fable-5-2');
+  check('模型广场登录价叠加客户专属倍率',
+    marketAlice.status === 200 && marketAlice.data.loggedIn && marketAlice.data.customerRatio === 0.5 &&
+    marketAlice.data.effectiveMultiplier === 1.675 &&
+    marketAliceClaude && Math.abs(marketAliceClaude.cny.inputPerMillion - 9.38) < 1e-9);
+  const ovUserMarketInfo = await get(`${GW}/admin/api/overview`, uadmin);
+  check('普通用户控制台不返回内部汇率和折扣',
+    ovUserMarketInfo.data.market && !('exchangeRate' in ovUserMarketInfo.data.market) &&
+    !('discount' in ovUserMarketInfo.data.market) && ovUserMarketInfo.data.market.multiplier === 3.35);
+  r = await post(`${GW}/admin/api/pricing`, admin, { action: 'setMarketFormula', exchangeRate: 7, discount: 0.4 });
+  check('管理员可调整模型广场汇率与折扣',
+    r.status === 200 && r.data.config.exchangeRate === 7 && r.data.config.discount === 0.4 &&
+    r.data.config.multiplier === 2.8);
+  const marketAfterFormula = await get(`${GW}/api/public/market-prices`);
+  const marketAfterClaude = marketAfterFormula.data.models.find((m) => m.model === 'claude-fable-5-2');
+  check('模型广场价格随汇率与折扣实时变化',
+    marketAfterFormula.data.config.multiplier === 2.8 &&
+    marketAfterClaude && Math.abs(marketAfterClaude.cny.inputPerMillion - 15.68) < 1e-9);
+  r = await post(`${GW}/admin/api/pricing`, admin, { action: 'setMarketFormula', exchangeRate: -1, discount: 0.5 });
+  check('非法汇率被拒绝', r.status === 400);
+  r = await post(`${GW}/admin/api/pricing`, admin, { action: 'setMarketFormula', exchangeRate: 6.7, discount: 0.5 });
+  check('模型广场默认汇率和折扣可恢复', r.status === 200 && r.data.config.multiplier === 3.35);
+  await post(`${GW}/admin/api/users`, admin, { action: 'setMarketRatio', id: aliceId, marketRatio: 1 });
+
+  // 40. 同一个上游账号只配置一次：全部模型模式（优先上游 /v1/models，失败用模型广场清单兜底）
+  r = await post(`${GW}/admin/api/channels`, admin, {
+    action: 'add', name: '全部模型-上游', type: 'openai', provider: 'custom',
+    baseUrl: `http://127.0.0.1:${mockPort}/v1`, apiKey: 'sk-mock-upstream', allModels: true,
+  });
+  const allModelCh = r.data.channel || {};
+  check('一个上游账号配置一次即可接入全部上游模型',
+    r.status === 200 && allModelCh.allModels === true && allModelCh.modelSource === 'upstream' &&
+    Array.isArray(allModelCh.models) && allModelCh.models.length === 2 && allModelCh.models.includes('mock-gpt-4o-mini'));
+  r = await post(`${GW}/admin/api/channels`, admin, { action: 'syncModels', id: allModelCh.id });
+  check('可刷新全部模型资源的上游模型清单',
+    r.status === 200 && r.data.modelSource === 'upstream' && r.data.count === 2);
+  r = await post(`${GW}/admin/api/channels`, admin, {
+    action: 'add', name: '全部模型-模型广场兜底', type: 'openai', provider: 'custom',
+    baseUrl: `http://127.0.0.1:${dead}/v1`, apiKey: 'sk-dead', allModels: true,
+  });
+  const fallbackCh = r.data.channel || {};
+  check('上游模型拉取失败时使用模型广场清单兜底',
+    r.status === 200 && fallbackCh.allModels === true && fallbackCh.modelSource === 'market' &&
+    Array.isArray(fallbackCh.models) && fallbackCh.models.length >= 100 &&
+    fallbackCh.models.includes('claude-fable-5-2') && Boolean(fallbackCh.modelsSyncError));
+  const ovAllModels = await get(`${GW}/admin/api/overview`, admin);
+  const refModel = ovAllModels.data.models.find((m) => m.model === 'claude-fable-5-2');
+  check('全部模型接入的参考模型自动使用同步价格',
+    refModel && refModel.pricingSource === 'reference' &&
+    Math.abs(refModel.inputRatio - 5.6 * 3.35 / 100) < 1e-9);
+  r = await get(`${GW}/v1/models`, auth);
+  check('全部模型接入的模型会出现在 /v1/models',
+    r.status === 200 && r.data.data.some((m) => m.id === 'claude-fable-5-2'));
+  await post(`${GW}/admin/api/channels`, admin, { action: 'delete', id: allModelCh.id });
+  await post(`${GW}/admin/api/channels`, admin, { action: 'delete', id: fallbackCh.id });
 
   // 清理（先断开 keep-alive 连接，避免进程退出时 libuv 断言）
   if (typeof mockServer.closeAllConnections === 'function') mockServer.closeAllConnections();

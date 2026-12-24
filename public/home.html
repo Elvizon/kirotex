@@ -105,37 +105,6 @@
   .ratio { font-family: var(--font-mono); font-size: 12.5px; color: var(--text-2); }
   .price-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 18px; border-top: 1px solid var(--border); background: var(--bg-subtle); font-size: 12.5px; color: var(--text-3); }
 
-  /* 省钱计算器 */
-  .calc-grid { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 20px; align-items: stretch; }
-  .calc-side { display: flex; flex-direction: column; justify-content: space-between; }
-  .calc-form { padding: 20px; }
-  .calc-form label { margin-top: 14px; }
-  .calc-form label:first-child { margin-top: 0; }
-  .calc-form select, .calc-form input { height: 40px; }
-  .usage-presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
-  .usage-presets button {
-    padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border); background: #fff;
-    color: var(--text-3); font-size: 12.5px; transition: all var(--dur-fast) ease-in-out;
-  }
-  .usage-presets button:hover { color: var(--text); border-color: var(--border-2); }
-  .usage-presets button.on { background: var(--primary-soft); border-color: rgba(0, 113, 227, .3); color: var(--primary); }
-  .calc-result { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
-  .calc-card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 20px 16px; box-shadow: var(--shadow-xs); }
-  .calc-card .lab { font-size: 12px; color: var(--text-3); }
-  .calc-card .val { font-size: 22px; font-weight: 600; letter-spacing: -.02em; margin-top: 5px; font-variant-numeric: tabular-nums; }
-  .calc-card .val.save { color: var(--green); }
-  .calc-note { margin-top: 16px; font-size: 12px; color: var(--text-3); line-height: 1.7; transform: translate(10px, 10px); }
-  .compare-table-wrap { margin-top: 20px; border: 1px solid var(--border); border-radius: 12px; background: #fff; overflow: hidden; box-shadow: var(--shadow-xs); }
-  .compare-row { display: grid; grid-template-columns: 1.6fr 1fr 1fr .7fr .8fr; gap: 10px; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--border); font-size: 12.5px; }
-  .compare-row:last-child { border-bottom: none; }
-  .compare-row.head { background: var(--bg-subtle); color: var(--text-3); font-size: 11.5px; font-weight: 500; }
-  .compare-row .m { font-family: var(--font-mono); font-size: 11.5px; word-break: break-all; color: var(--text); }
-  @media (max-width: 900px) { .calc-grid { grid-template-columns: 1fr; } .calc-result { grid-template-columns: repeat(2, 1fr); } }
-  @media (max-width: 640px) {
-    .compare-row { grid-template-columns: 1.5fr 1fr .8fr; }
-    .compare-row .c-hide { display: none; }
-  }
-
   /* 三步 */
   .how-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
   .step { position: relative; background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 24px; box-shadow: var(--shadow-xs); transition: box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease); }
@@ -174,10 +143,10 @@
     </a>
     <nav class="site-nav">
       <a href="/" class="active">首页</a>
+      <a href="/pricing">模型广场</a>
       <a href="/models">模型目录</a>
       <a href="#features">核心特性</a>
       <a href="#pricing">模型价格</a>
-      <a href="#savings">省钱计算器</a>
       <a href="#how">快速开始</a>
     </nav>
     <div class="hdr-actions">
@@ -442,7 +411,7 @@
             <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.75 6 6 9-13.5"/></svg><span><b>透明计费</b>：按模型倍率扣费，每百万 Token 明码标价</span></li>
             <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.75 6 6 9-13.5"/></svg><span><b>多用户额度池</b>：独立额度、邀请码注册、卡密充值</span></li>
           </ul>
-          <a class="feature-link" href="#savings">算一算能省多少 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          <a class="feature-link" href="/pricing">逛逛模型广场 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
         </div>
         <div class="visual-card tall reveal">
           <div class="usage-visual" aria-hidden="true">
@@ -494,7 +463,7 @@
       <div class="section-head reveal">
         <span class="eyebrow">模型价格</span>
         <h2>透明计费，按量付费</h2>
-        <p class="lead">计费口径：每百万 Token = 倍率 × 10,000 额度（1 额度 = 100 tokens）。以下为当前接入模型的实时价格表，登录控制台可对单个模型自定义倍率。</p>
+        <p class="lead">计费口径：每百万 Token = 倍率 × 10,000 额度（1 额度 = 100 tokens；1 额度 = 0.01 元）。以下为当前接入模型的公开标准价，登录模型广场可查看按你的模型广场倍率计算的专属价。</p>
       </div>
       <div class="price-box reveal">
         <div class="price-scroll">
@@ -509,51 +478,7 @@
         </div>
         <div class="price-foot">
           <span>实时数据来自本网关已启用模型</span>
-          <span>完整管理与自定义倍率请 <a class="link" href="/console">登录控制台</a> · <a class="link" href="/models">浏览完整目录</a></span>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ==================== 省钱计算器 ==================== -->
-  <section class="section section-alt" id="savings">
-    <div class="container">
-      <div class="section-head reveal">
-        <span class="eyebrow">省钱计算器</span>
-        <h2>用多少，省多少，一目了然</h2>
-        <p class="lead">输入你的月用量，对比「官方参考价」与本网关计费。<span class="badge warn">演示数据</span> 官方价为公开行情估算、本站价按倍率折算（1 额度 = 0.01 元），非实时报价。</p>
-      </div>
-      <div class="calc-grid reveal">
-        <div class="card calc-form">
-          <label>模型</label>
-          <select id="calc-model"></select>
-          <label>每月输入 Token（百万）</label>
-          <input id="calc-in" type="number" min="0" value="50" />
-          <label>每月输出 Token（百万）</label>
-          <input id="calc-out" type="number" min="0" value="10" />
-          <label>用量档位</label>
-          <div class="usage-presets" id="calc-presets">
-            <button data-in="2" data-out="0.5">轻量</button>
-            <button data-in="50" data-out="10" class="on">中等</button>
-            <button data-in="500" data-out="100">重度</button>
-            <button data-in="2000" data-out="400">超重度</button>
-          </div>
-        </div>
-        <div class="calc-side">
-          <div class="calc-result">
-            <div class="calc-card"><div class="lab">官方参考月费</div><div class="val" id="calc-official">-</div></div>
-            <div class="calc-card"><div class="lab">本站月费</div><div class="val" id="calc-ours">-</div></div>
-            <div class="calc-card"><div class="lab">每月节省</div><div class="val save" id="calc-save-m">-</div></div>
-            <div class="calc-card"><div class="lab">每年节省</div><div class="val save" id="calc-save-y">-</div></div>
-          </div>
-          <div class="calc-note" id="calc-detail"></div>
-          <div class="compare-table-wrap">
-            <div class="compare-row head">
-              <span>模型</span><span>官方（元/1M 出入）</span><span>本站（元/1M 出入）</span>
-              <span class="c-hide">节省率</span><span>比价</span>
-            </div>
-            <div id="compare-rows"></div>
-          </div>
+          <span><a class="link" href="/pricing">进入模型广场</a> 查看专属价 · <a class="link" href="/console">登录控制台</a> · <a class="link" href="/models">浏览模型目录</a></span>
         </div>
       </div>
     </div>
@@ -570,7 +495,7 @@
         <div class="step reveal">
           <div class="step-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20"/><circle cx="12" cy="12" r="9"/></svg><b>1</b></div>
           <h3>配置渠道</h3>
-          <p>在控制台添加各平台的 API Key、设置渠道与访问权限，内置 9 个平台预设一键填充。</p>
+          <p>在控制台添加各平台的 API Key、设置渠道与访问权限，内置 10 个平台预设一键填充，包含省省AI。</p>
         </div>
         <div class="step reveal">
           <div class="step-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg><b>2</b></div>
@@ -614,6 +539,7 @@
       <div class="foot-col">
         <b>产品</b>
         <a href="/console">控制台</a>
+        <a href="/pricing">模型广场</a>
         <a href="/models">模型目录</a>
         <a href="#features">核心特性</a>
         <a href="#pricing">模型价格</a>
@@ -622,7 +548,6 @@
         <b>资源</b>
         <a href="/console">使用文档</a>
         <a href="/status">服务状态</a>
-        <a href="#savings">省钱计算器</a>
         <a href="https://github.com/QuantumNous/new-api" target="_blank" rel="noopener">New API 开源项目</a>
       </div>
       <div class="foot-col">
@@ -654,90 +579,6 @@ const io = new IntersectionObserver((entries) => {
 }, { threshold: 0.12 });
 document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
 
-/* ---- 省钱计算器 ---- */
-const YUAN_PER_QUOTA = 0.01;
-const REF_PRICES = {
-  'hunyuan-turbos-latest': { in: 3, out: 11 }, 'hunyuan-t1-latest': { in: 6, out: 22 },
-  'hunyuan-turbo': { in: 3, out: 11 }, 'hunyuan-pro': { in: 9, out: 27 },
-  'hunyuan-lite': { in: 0.5, out: 1.5 }, 'hunyuan-standard': { in: 1.5, out: 6 }, 'hunyuan-vision': { in: 6, out: 22 },
-  'deepseek-chat': { in: 2, out: 8 }, 'deepseek-reasoner': { in: 4, out: 16 },
-  'qwen-turbo': { in: 0.3, out: 0.6 }, 'qwen-plus': { in: 0.8, out: 2 }, 'qwen-max': { in: 2.4, out: 9.6 }, 'qwen-long': { in: 0.5, out: 2 },
-  'moonshot-v1-8k': { in: 12, out: 12 }, 'moonshot-v1-32k': { in: 24, out: 24 }, 'kimi-k2-turbo-preview': { in: 0.6, out: 2.5 },
-  'glm-4-plus': { in: 50, out: 50 }, 'glm-4-flash': { in: 0.1, out: 0.1 }, 'glm-4-air': { in: 0.1, out: 0.1 },
-  'gpt-4o': { in: 18, out: 72 }, 'gpt-4o-mini': { in: 1.1, out: 4.4 }, 'claude-sonnet-4': { in: 21.6, out: 108 },
-  'mock-gpt-4o': { in: 5, out: 20 }, 'mock-gpt-4o-mini': { in: 2, out: 8 },
-};
-const oursPrice = (ratio) => ratio * 10000 * YUAN_PER_QUOTA;
-// 初始示例模型：接口尚未返回、失败或站点还没有渠道时，计算器也能直接使用（倍率与 lib/providers.js 默认倍率一致）
-const INITIAL_CALC_MODELS = [
-  { model: 'deepseek-chat', inputRatio: 0.3, outputRatio: 1.1, vendor: 'DeepSeek', initial: true },
-  { model: 'deepseek-reasoner', inputRatio: 0.6, outputRatio: 2.2, vendor: 'DeepSeek', initial: true },
-  { model: 'gpt-4o', inputRatio: 2.5, outputRatio: 10, vendor: 'OpenAI', initial: true },
-  { model: 'gpt-4o-mini', inputRatio: 0.15, outputRatio: 0.6, vendor: 'OpenAI', initial: true },
-  { model: 'qwen-plus', inputRatio: 0.8, outputRatio: 2, vendor: '阿里巴巴', initial: true },
-  { model: 'glm-4-flash', inputRatio: 0.1, outputRatio: 0.1, vendor: '智谱', initial: true },
-];
-let CALC_MODELS = INITIAL_CALC_MODELS.slice();
-function calcRef(m) {
-  if (REF_PRICES[m.model]) return REF_PRICES[m.model];
-  return { in: oursPrice(m.inputRatio) * 1.5, out: oursPrice(m.outputRatio) * 1.5, est: true };
-}
-function renderCalc() {
-  if (!CALC_MODELS.length) return;
-  const sel = $('calc-model');
-  const prev = sel.value;
-  const names = CALC_MODELS.map((m) => m.model);
-  sel.innerHTML = CALC_MODELS.map((m) => `<option value="${esc(m.model)}">${esc(m.model)}</option>`).join('');
-  sel.value = names.includes(prev) ? prev : (names.includes('deepseek-chat') ? 'deepseek-chat' : names[0]);
-  updateCalc();
-  const rows = CALC_MODELS.map((m) => {
-    const ref = calcRef(m);
-    const official = ref.in + ref.out;
-    const ours = oursPrice(m.inputRatio) + oursPrice(m.outputRatio);
-    const savePct = official > 0 ? Math.round((1 - ours / official) * 100) : 0;
-    return { m, ref, official, ours, savePct };
-  }).sort((a, b) => b.savePct - a.savePct).slice(0, 8);
-  $('compare-rows').innerHTML = rows.map((r) => `<div class="compare-row">
-    <span class="m">${esc(r.m.model)}</span>
-    <span>¥${r.ref.in.toFixed(1)} / ¥${r.ref.out.toFixed(1)}</span>
-    <span>¥${r.ours.toFixed(1)} / ¥${oursPrice(r.m.outputRatio).toFixed(1)}</span>
-    <span class="c-hide" style="color:var(--green)">${r.savePct}%</span>
-    <span><span class="badge ${r.savePct >= 30 ? 'ok' : r.savePct >= 10 ? 'info' : 'neutral'}">省 ${r.savePct}%</span></span>
-  </div>`).join('');
-}
-function updateCalc() {
-  const m = CALC_MODELS.find((x) => x.model === $('calc-model').value);
-  if (!m) return;
-  const inM = Math.max(0, parseFloat($('calc-in').value) || 0);
-  const outM = Math.max(0, parseFloat($('calc-out').value) || 0);
-  const ref = calcRef(m);
-  const official = inM * ref.in + outM * ref.out;
-  const ours = inM * oursPrice(m.inputRatio) + outM * oursPrice(m.outputRatio);
-  const saveM = Math.max(0, official - ours);
-  $('calc-official').textContent = '¥' + nf(Math.round(official));
-  $('calc-ours').textContent = '¥' + nf(Math.round(ours));
-  $('calc-save-m').textContent = '¥' + nf(Math.round(saveM));
-  $('calc-save-y').textContent = '¥' + nf(Math.round(saveM * 12));
-  $('calc-detail').innerHTML = `模型 <b>${esc(m.model)}</b>：本站输入 ¥${oursPrice(m.inputRatio).toFixed(1)}/1M、输出 ¥${oursPrice(m.outputRatio).toFixed(1)}/1M（倍率 ×${m.inputRatio}/×${m.outputRatio}）` +
-    (m.vendor ? ` · 厂商 <b>${esc(m.vendor)}</b>` : '') +
-    `${ref.est ? ' · <span class="badge warn">该模型官方价为估算</span>' : ''}` +
-    (m.initial ? ' · <span class="badge neutral">默认初始模型</span>' : '');
-}
-$('calc-model').addEventListener('change', updateCalc);
-$('calc-in').addEventListener('input', updateCalc);
-$('calc-out').addEventListener('input', updateCalc);
-document.querySelectorAll('#calc-presets button').forEach((b) => {
-  b.addEventListener('click', () => {
-    document.querySelectorAll('#calc-presets button').forEach((x) => x.classList.remove('on'));
-    b.classList.add('on');
-    $('calc-in').value = b.dataset.in;
-    $('calc-out').value = b.dataset.out;
-    updateCalc();
-  });
-});
-
-renderCalc();
-
 /* ---- 拉取站点实时数据 ---- */
 async function loadSite() {
   try {
@@ -764,8 +605,6 @@ async function loadSite() {
     $('price-rows').innerHTML = rows ||
       '<tr><td colspan="7" style="text-align:center;color:var(--text-3)">暂无已接入模型，请联系管理员配置</td></tr>';
 
-    CALC_MODELS = d.models.length ? d.models.slice() : INITIAL_CALC_MODELS.slice();
-    renderCalc();
   } catch (err) {
     $('price-rows').innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-3)">数据加载失败（' + esc(err.message) + '），请确认网关正在运行</td></tr>';
   }

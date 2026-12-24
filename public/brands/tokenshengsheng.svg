@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="ss-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#064e3b"/>
+      <stop offset="100%" stop-color="#022c22"/>
+    </linearGradient>
+    <linearGradient id="ss-fg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#d1fae5"/>
+      <stop offset="45%" stop-color="#6ee7b7"/>
+      <stop offset="100%" stop-color="#10b981"/>
+    </linearGradient>
+  </defs>
+  <!-- 背景圆 -->
+  <circle cx="32" cy="32" r="32" fill="url(#ss-bg)"/>
+  <!-- 微光晕 -->
+  <circle cx="32" cy="32" r="28" fill="none" stroke="rgba(16,185,129,0.3)" stroke-width="1"/>
+  <!-- 省字 -->
+  <text
+    x="32" y="45"
+    text-anchor="middle"
+    font-family="'PingFang SC','Noto Serif SC','Source Han Serif SC','Microsoft YaHei',serif"
+    font-size="36"
+    font-weight="700"
+    fill="url(#ss-fg)"
+  >省</text>
+</svg>
