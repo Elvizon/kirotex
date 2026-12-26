@@ -761,6 +761,7 @@ code.block {
 
 /* 用户授权：按模型广场的供应商 / 令牌分组 / 计费 / 标签 / 端点筛选模型 */
 #modal-user-access .modal { width: 1060px; }
+#modal-token-add .modal { width: 980px; }
 #ua-channels label { padding: 4px 6px; border-radius: 7px; cursor: pointer; }
 #ua-channels label:hover { background: var(--bg); }
 #ua-channels label:has(input:checked) { background: var(--primary-soft); color: var(--primary); }

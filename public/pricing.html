@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8" />
@@ -108,7 +108,7 @@
     <div class="container">
       <span class="eyebrow">模型广场</span>
       <h1>模型广场</h1>
-      <p class="lead">参考价同步自省省AI模型广场公开行情（默认「全部供应商」视图）。可按供应商、可用令牌分组、计费类型、标签和端点类型筛选。以下人民币价为按本站定价折算后的价格；登录后可查看客户专属倍率与个人生效价，带「已接入」标记的模型可按本站配置调用。</p>
+      <p class="lead">参考价同步自省省AI模型广场公开行情（默认「全部厂商」视图）。可按供应商、可用令牌分组、计费类型、标签和端点类型筛选。以下人民币价为按本站定价折算后的价格；登录后可查看客户专属倍率与个人生效价，带「已接入」标记的模型可按本站配置调用。</p>
       <div class="market-summary">
         <span class="market-pill"><b id="market-count">-</b> 个模型</span>
         <span class="market-pill"><b id="market-vendors">-</b> 个供应商</span>
@@ -125,7 +125,7 @@
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
         <input id="market-q" placeholder="搜索模型名、供应商、标签或端点…" autocomplete="off" />
       </div>
-      <select id="market-vendor" title="按供应商筛选"><option value="all">全部供应商</option></select>
+      <select id="market-vendor" title="按供应商筛选"><option value="all">全部厂商</option></select>
       <select id="market-billing" title="按计费类型筛选">
         <option value="all">全部计费类型</option>
         <option value="token">按量计费</option>
@@ -249,7 +249,7 @@ function fillFilters() {
   const opt = (value, label, count) => `<option value="${esc(value)}">${esc(label)}${count == null ? '' : ` (${count})`}</option>`;
   const vendorCounts = counts((m) => [m.vendor || '其他']);
   const names = [...vendorCounts.keys()].sort((a, b) => a.localeCompare(b, 'zh-CN'));
-  $('market-vendor').innerHTML = opt('all', '全部供应商', models.length) +
+  $('market-vendor').innerHTML = opt('all', '全部厂商', models.length) +
     names.map((v) => opt(v, v, vendorCounts.get(v))).join('');
   if (vendor !== 'all' && !names.includes(vendor)) vendor = 'all';
   $('market-vendor').value = vendor;
@@ -384,7 +384,7 @@ $('market-sort').addEventListener('change', () => { sort = $('market-sort').valu
     $('market-login-link').style.display = MARKET.loggedIn ? 'none' : '';
     const when = MARKET.fetchedAt ? new Date(MARKET.fetchedAt).toLocaleString('zh-CN', { hour12: false }) : '';
     const sourceLabel = MARKET.source ? `<a href="${esc(MARKET.source)}" target="_blank" rel="noopener noreferrer">省省AI 模型广场</a>` : '省省AI 模型广场';
-    $('market-foot').innerHTML = `参考价来源：${sourceLabel} 公开行情（默认「全部供应商」视图）。人民币价已按本站定价规则折算；登录后按客户专属倍率展示个人生效价。` +
+    $('market-foot').innerHTML = `参考价来源：${sourceLabel} 公开行情（默认「全部厂商」视图）。人民币价已按本站定价规则折算；登录后按客户专属倍率展示个人生效价。` +
       (when ? ` 最近同步：${esc(when)}${MARKET.pricingVersion ? ` · 版本 ${esc(String(MARKET.pricingVersion).slice(0, 12))}` : ''}。` : '') +
       ' 1 额度 = 0.01 元，实际请求按 Token 逐次计费并向上取整为整数额度。';
     fillFilters();

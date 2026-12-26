@@ -461,7 +461,7 @@
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 17 6-6-6-6"/><path d="M12 19h8"/></svg>
           </span>
           <div class="cm-banner-text">
-            <div class="cm-banner-title">一键检测全部渠道连通性 <span class="cm-badge-orange" id="ck-check-badge">未检测</span></div>
+            <div class="cm-banner-title">一键检测全部渠道认证 <span class="cm-badge-orange" id="ck-check-badge">未检测</span></div>
             <div class="cm-banner-sub">可以跳过检测，直接使用渠道；检测结果会辅助排查上游 Key 或地址问题。</div>
           </div>
           <div class="cm-banner-actions">
@@ -654,7 +654,7 @@
               <ol class="role-steps">
                 <li><b>登录：</b>管理员已建号就直接登录；否则在登录页点「免费注册」提交申请（等待管理员通过审核），或填写邀请码注册立即生效。</li>
                 <li><b>看自己的用量：</b>「概览」→ 常规 / 高级 / 安全 + 近 7 天 / 近 30 天 / 本月；普通用户只统计本人数据。</li>
-                <li><b>创建密钥：</b>「密钥管理」→「添加密钥」→ 填名称、从已授权资源中选择可用资源并设置限额 →「保存」，弹窗里的 <code>sk-...</code> 立即保存。</li>
+                <li><b>创建密钥：</b>「密钥管理」→「添加密钥」→ 填名称、勾选令牌分组（不选择则密钥默认停用）、在模型广场中勾选允许的模型并设置限额 →「保存」，弹窗里的 <code>sk-...</code> 立即保存。</li>
                 <li><b>开始调用：</b>「Playground」选密钥、勾 2–4 个模型试跑；外部客户端按本页下方 Base URL + 密钥接入。</li>
                 <li><b>充值：</b>在「充值」页提交充值申请（1 元 = 100 额度），管理员确认后到账；也可在「兑换码」页兑换管理员发放的卡密。</li>
                 <li><b>对账与安全：</b>「使用明细」看每次请求；「设置」改密码；「2FA」目前只有签名会话保护说明。</li>
@@ -761,7 +761,7 @@
     <label>备注（可选）</label><input id="tk-note" placeholder="" />
     <div id="tk-resource-section">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:14px">
-        <label id="tk-channels-label" style="margin:0">选择可用资源（不勾选 = 全部已授权资源）</label>
+        <label id="tk-channels-label" style="margin:0">令牌分组</label>
         <span style="display:flex;gap:6px;flex:none">
           <button type="button" class="btn small" id="tk-resource-all">全选</button>
           <button type="button" class="btn small" id="tk-resource-clear">清空</button>
@@ -770,31 +770,7 @@
       <div id="tk-channels" style="max-height:140px;overflow:auto;border:1px solid var(--line);border-radius:9px;padding:6px 10px"></div>
       <p class="hint" id="tk-resource-summary" style="margin:6px 0 0"></p>
     </div>
-    <label id="tk-models-label">允许的模型（可选；不选择 = 全部已授权模型）</label>
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-      <button type="button" class="btn small" id="btn-pick-tk-models">从模型广场选择</button>
-      <button type="button" class="btn small" id="btn-clear-tk-models">清空</button>
-      <span class="hint" id="tk-models-hint" style="margin:0">未选择任何模型 = 全部已授权模型</span>
-    </div>
-    <div id="tk-models-chips" style="min-height:26px;padding:6px 8px;border:1px solid var(--line);border-radius:9px;margin-top:8px;font-size:12px;color:var(--text-3);display:flex;flex-wrap:wrap;gap:4px;align-items:center"></div>
-    <textarea id="tk-models" rows="2" style="display:none"></textarea>
-    <div class="row2">
-      <div><label>额度上限（空 = 不限）</label><input id="tk-limit" type="number" min="0" placeholder="如 1000" /></div>
-      <div><label>重置周期</label><select id="tk-period"><option value="none">不重置（累计）</option><option value="daily">每日</option><option value="weekly">每周</option><option value="monthly">每月</option></select></div>
-    </div>
-    <div class="row2">
-      <div><label>RPM 限流（每分钟请求数，空 = 不限）</label><input id="tk-rpm" type="number" min="1" placeholder="如 20" /></div>
-      <div><label>TPM 限流（每分钟 Token 数，空 = 不限）</label><input id="tk-tpm" type="number" min="1" placeholder="如 100000" /></div>
-    </div>
-    <label>过期时间（空 = 永不过期）</label><input id="tk-expires" type="datetime-local" />
-    <div class="modal-foot"><button class="btn" onclick="closeModal('modal-token-add')">取消</button><button class="btn primary" id="btn-save-token">保存</button></div>
-  </div>
-</div></div>
-
-<div class="modal-mask hidden" id="modal-token-models"><div class="modal" style="width:960px">
-  <div class="modal-head"><h3>从模型广场选择允许的模型</h3><button class="modal-x" onclick="closeModal('modal-token-models')">✕</button></div>
-  <div class="modal-body">
-    <p class="hint" id="tkm-scope" style="margin:0 0 8px"></p>
+    <label id="tk-models-label">允许的模型</label>
     <div class="ua-filter-row">
       <input id="tkm-q" type="search" placeholder="搜索模型名、供应商、标签…" autocomplete="off" />
       <select id="tkm-filter-vendor" title="按供应商筛选"><option value="all">全部供应商</option></select>
@@ -811,14 +787,19 @@
         <button type="button" class="btn small" id="tkm-clear">清空</button>
       </span>
     </div>
-    <div id="tkm-models" style="max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:9px;padding:2px 8px"></div>
-    <div class="modal-foot">
-      <button class="btn" onclick="closeModal('modal-token-models')">取消</button>
-      <button class="btn primary" id="tkm-confirm">确定</button>
+    <div id="tkm-models" style="max-height:280px;overflow:auto;border:1px solid var(--line);border-radius:9px;padding:2px 8px"></div>
+    <textarea id="tk-models" rows="2" style="display:none"></textarea>
+    <div class="row2">
+      <div><label>额度上限（空 = 不限）</label><input id="tk-limit" type="number" min="0" placeholder="如 1000" /></div>
+      <div><label>重置周期</label><select id="tk-period"><option value="none">不重置（累计）</option><option value="daily">每日</option><option value="weekly">每周</option><option value="monthly">每月</option></select></div>
     </div>
+    <div class="row2">
+      <div><label>RPM 限流（每分钟请求数，空 = 不限）</label><input id="tk-rpm" type="number" min="1" placeholder="如 20" /></div>
+      <div><label>TPM 限流（每分钟 Token 数，空 = 不限）</label><input id="tk-tpm" type="number" min="1" placeholder="如 100000" /></div>
+    </div>
+    <label>过期时间（空 = 永不过期）</label><input id="tk-expires" type="datetime-local" />
+    <div class="modal-foot"><button class="btn" onclick="closeModal('modal-token-add')">取消</button><button class="btn primary" id="btn-save-token">保存</button></div>
   </div>
-</div></div>
-
 <div class="modal-mask hidden" id="modal-token-created"><div class="modal">
   <div class="modal-head"><h3>密钥创建成功</h3><button class="modal-x" onclick="closeModal('modal-token-created')">✕</button></div>
   <div class="modal-body">
@@ -886,7 +867,7 @@
     </div>
     <div class="test-result" id="ch-test-result"></div>
     <div class="modal-foot">
-      <button class="btn" id="btn-test-channel">测试连通性</button>
+      <button class="btn" id="btn-test-channel">测试认证</button>
       <button class="btn" id="btn-sync-channel-balance" title="尝试读取上游账户额度/用量，失败时使用手动校准">同步上游余额</button>
       <button class="btn" onclick="closeModal('modal-channel')">取消</button>
       <button class="btn primary" id="btn-save-channel">保存渠道</button>
@@ -1935,13 +1916,12 @@ const PERIOD_LABEL = { none: '不重置', daily: '每日', weekly: '每周', mon
 function updateTokenResourceSummary() {
   const inputs = [...document.querySelectorAll('#tk-channels input')];
   const n = inputs.filter((i) => i.checked).length;
-  const isAdmin = isAdminAccount();
   const el = $('tk-resource-summary');
   if (!el) return;
   if (!inputs.length) {
-    el.textContent = isAdmin ? '暂无可选渠道，请先在资源管理添加。' : '暂无已授权资源，请联系管理员授权。';
+    el.textContent = '暂无令牌分组，请先在资源管理添加。';
   } else {
-    el.textContent = n ? `已选择 ${n} 个资源，仅这些资源可用。` : (isAdmin ? '未选择：全部渠道可用。' : '未选择：全部已授权资源可用。');
+    el.textContent = n ? `已选择 ${n} 个令牌分组，仅这些资源可用。` : '未选择令牌分组：密钥创建后默认不生效。';
   }
 }
 
@@ -2020,7 +2000,7 @@ function tkUpdateSummary() {
   const el = $('tkm-summary');
   if (!el) return;
   el.textContent = `当前显示 ${list.length} 个 · 已选择 ${TK_SELECTED.size} 个` +
-    (TK_SELECTED.size ? '（保存后仅允许已勾选模型）' : '（不选择 = 全部已授权模型）');
+    (TK_SELECTED.size ? '（保存后仅允许已勾选模型）' : '（未选择模型）');
 }
 
 function renderTkModels() {
@@ -2054,30 +2034,14 @@ function renderTkModels() {
   }).join('');
 }
 
-function tkUpdateChips() {
-  const names = [...TK_SELECTED].sort();
-  const box = $('tk-models-chips');
-  const hint = $('tk-models-hint');
-  if (box) {
-    box.innerHTML = names.length
-      ? names.map((n) => `<span class="chip" title="${esc(n)}">${esc(n)}</span>`).join('')
-      : '<span class="muted">未选择任何模型 = 全部已授权模型</span>';
-  }
-  if (hint) hint.textContent = names.length ? `已选择 ${names.length} 个模型` : '未选择任何模型 = 全部已授权模型';
-}
-
-window.openTokenModelPicker = function () {
+function initTkModelPicker() {
   const u = S.data.me;
   TK_MODELS = tkModelOptions(u);
   TK_SELECTED = new Set(($('tk-models').value || '').split(/[\n,，]/).map((s) => s.trim()).filter(Boolean));
   Object.assign(TK_FILTERS, { q: '', vendor: 'all', group: 'all', billing: 'all', tag: 'all', endpoint: 'all' });
   $('tkm-q').value = '';
-  $('tkm-scope').textContent = isAdminAccount()
-    ? '管理员默认授权模型广场全部模型；可在这里为这把密钥勾选允许的模型，不勾选 = 全部模型可用。'
-    : '这里展示模型广场的全部模型；你只能勾选管理员已授权给你的模型。不勾选 = 全部已授权模型。';
   tkSetFilterOptions();
   renderTkModels();
-  openModal('modal-token-models');
 };
 
 function renderTokens() {
@@ -2097,13 +2061,13 @@ function renderTokens() {
     const resources = resourceList();
     const resourceNames = t.channelIds.length
       ? t.channelIds.map((id) => { const r = resources.find((x) => x.id === id); return `<span class="chip">${esc(r ? r.name : id)}</span>`; }).join('')
-      : `<span class="muted">${isAdmin ? '全部渠道' : '全部已授权资源'}</span>`;
+      : '<span class="muted">未选择令牌分组</span>';
     const channelCell = `<td>${resourceNames}</td>`;
     return `<tr>
       <td><b>${esc(t.name)}</b>${t.note ? '<br><span class="muted">' + esc(t.note) + '</span>' : ''}</td>
       <td class="mono">${esc(t.key)} <button class="copy-btn" title="复制" onclick="copyKey('${t.id}')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></td>
       ${channelCell}
-      <td>${t.models && t.models.length ? t.models.slice(0, 3).map((m) => `<span class="chip gray">${esc(m)}</span>`).join('') + (t.models.length > 3 ? `<span class="chip gray">+${t.models.length - 3}</span>` : '') : '<span class="muted">全部模型</span>'}</td>
+      <td>${t.models && t.models.length ? t.models.slice(0, 3).map((m) => `<span class="chip gray">${esc(m)}</span>`).join('') + (t.models.length > 3 ? `<span class="chip gray">+${t.models.length - 3}</span>` : '') : '<span class="muted">未选择模型</span>'}</td>
       <td>${limitTxt}</td>
       <td>${expiresTxt}</td>
       <td class="mono">${nf(st.requests)}</td>
@@ -2116,15 +2080,15 @@ function renderTokens() {
     </tr>`;
   }).join('');
   $('token-table').innerHTML = rows
-    ? `<table><thead><tr><th>密钥</th><th>Key</th><th>${isAdmin ? '可用渠道' : '可用资源'}</th><th>允许模型</th><th>额度（已用/上限）</th><th>过期时间</th><th>请求数</th><th>状态</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table>`
+    ? `<table><thead><tr><th>密钥</th><th>Key</th><th>令牌分组</th><th>允许模型</th><th>额度（已用/上限）</th><th>过期时间</th><th>请求数</th><th>状态</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table>`
     : '<div class="empty">还没有密钥，点击右上角「添加密钥」或「一键快速创建」创建一个吧</div>';
 
   const resources = resourceList();
   $('tk-channels').innerHTML = resources.map((r) =>
     `<label class="tk-resource-option" title="${esc((r.models || []).slice(0, 8).join('、') + ((r.models || []).length > 8 ? ' 等' : ''))}"><input type="checkbox" value="${r.id}" ${prevCheckedResources.has(r.id) ? 'checked' : ''} /><span>${esc(r.name)}</span><span class="muted" style="margin-left:auto;font-size:11px;white-space:nowrap">${(r.models || []).length} 个模型</span></label>`).join('')
     || `<span class="muted">${isAdmin ? '请先添加渠道' : '暂无已授权资源，请联系管理员'}</span>`;
-  $('tk-channels-label').textContent = isAdmin ? '限制可用渠道（不勾选 = 全部渠道可用）' : '选择可用资源（不勾选 = 全部已授权资源）';
-  $('tk-models-label').textContent = isAdmin ? '允许的模型（可选，每行一个；留空 = 全部模型可用）' : '允许的模型（可选，每行一个；留空 = 全部已授权模型）';
+  $('tk-channels-label').textContent = '令牌分组';
+  $('tk-models-label').textContent = '允许的模型';
   updateTokenResourceSummary();
   const sel = $('guide-token'); const prev = sel.value;
   sel.innerHTML = d.tokens.map((t) => `<option value="${t.id}">${esc(t.name)}（${esc(t.key)}）</option>`).join('') || '<option value="">（还没有密钥）</option>';
@@ -2142,7 +2106,6 @@ function openTokenModal(editId) {
   $('tk-name').value = ''; $('tk-note').value = ''; $('tk-limit').value = ''; $('tk-period').value = 'none'; $('tk-expires').value = '';
   $('tk-rpm').value = ''; $('tk-tpm').value = ''; $('tk-models').value = '';
   TK_SELECTED = new Set();
-  tkUpdateChips();
   document.querySelectorAll('#tk-channels input').forEach((i) => (i.checked = false));
   const showChannels = !editId;
   $('tk-resource-section').style.display = showChannels ? '' : 'none';
@@ -2158,7 +2121,6 @@ function openTokenModal(editId) {
       $('tk-tpm').value = t.tpmLimit == null ? '' : t.tpmLimit;
       $('tk-models').value = (t.models || []).join('\n');
       TK_SELECTED = new Set(t.models || []);
-      tkUpdateChips();
       if (t.expiresAt) {
         const d = new Date(t.expiresAt);
         const p = (x) => String(x).padStart(2, '0');
@@ -2166,6 +2128,7 @@ function openTokenModal(editId) {
       }
     }
   }
+  initTkModelPicker();
   openModal('modal-token-add');
 }
 
@@ -2179,17 +2142,6 @@ $('tk-resource-clear').onclick = () => {
   updateTokenResourceSummary();
 };
 $('tk-channels').addEventListener('change', updateTokenResourceSummary);
-$('btn-pick-tk-models').onclick = () => openTokenModelPicker();
-$('btn-clear-tk-models').onclick = () => {
-  TK_SELECTED.clear();
-  $('tk-models').value = '';
-  tkUpdateChips();
-};
-$('tkm-confirm').onclick = () => {
-  $('tk-models').value = [...TK_SELECTED].join('\n');
-  tkUpdateChips();
-  closeModal('modal-token-models');
-};
 $('tkm-filter-reset').onclick = () => {
   Object.assign(TK_FILTERS, { q: '', vendor: 'all', group: 'all', billing: 'all', tag: 'all', endpoint: 'all' });
   $('tkm-q').value = '';
@@ -2205,16 +2157,19 @@ for (const [id, key] of [
 }
 $('tkm-select-visible').onclick = () => {
   for (const m of tkFilteredModels()) if (m.authorized) TK_SELECTED.add(m.name);
+  $('tk-models').value = [...TK_SELECTED].join('\n');
   renderTkModels();
 };
 $('tkm-clear').onclick = () => {
   TK_SELECTED.clear();
+  $('tk-models').value = '';
   renderTkModels();
 };
 $('tkm-models').addEventListener('change', (e) => {
   const cb = e.target.closest('input[type="checkbox"]');
   if (!cb) return;
   if (cb.checked) TK_SELECTED.add(cb.value); else TK_SELECTED.delete(cb.value);
+  $('tk-models').value = [...TK_SELECTED].join('\n');
   tkUpdateSummary();
 });
 $('btn-quick-token').onclick = async () => {
@@ -2259,10 +2214,11 @@ $('btn-save-token').onclick = async () => {
     else toast(data.error || '更新失败', false);
     return;
   }
-  const { status, data } = await api('/admin/api/tokens', { action: 'add', ...common, channelIds });
+  const { status, data } = await api('/admin/api/tokens', { action: 'add', ...common, channelIds, enabled: channelIds.length > 0 });
   if (status !== 200) return toast(data.error || '创建失败', false);
   closeModal('modal-token-add');
   $('new-token-key').textContent = data.token.key;
+  if (data.token && data.token.enabled === false) toast('密钥已创建：未选择令牌分组，默认停用', false);
   openModal('modal-token-created');
   await load();
 };
@@ -2643,7 +2599,7 @@ function openSideTool(kind) {
   if (kind === 'skills') {
     const items = [
       { icon: '<path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/>', title: '多模型并排对比', desc: '同一段 Prompt 并发对比 2-4 个模型', action: "closeModal('modal-tool');goPage('playground')" },
-      { icon: '<rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/>', title: '渠道一键检测', desc: '批量测试上游连通性与模型列表', action: "closeModal('modal-tool');goPage('channels')" },
+  { icon: '<rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/>', title: '渠道一键检测', desc: '批量测试上游认证与模型列表', action: "closeModal('modal-tool');goPage('channels')" },
       { icon: '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5"/>', title: '模型价格与倍率', desc: '查看实时价格，设置单模型倍率', action: "closeModal('modal-tool');goPage('pricing')" },
       { icon: '<path d="M16 3h1a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-1"/><path d="M8 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h1"/><path d="M12 8v8"/><path d="m9 11 3-3 3 3"/>', title: '路由与故障转移', desc: '配置 failover / weighted 命名策略', action: "closeModal('modal-tool');goPage('policies')" },
     { icon: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', title: '模型广场', desc: '查看实时模型价格与我的专属倍率', action: "window.open('/pricing','_blank')" },
@@ -2799,7 +2755,13 @@ function ckSyncControls() {
 function ckTestBadge(id) {
   const r = S.ck.results[id];
   if (!r) return '';
-  return `<span class="badge ${r.ok ? 'ok' : 'err'}">${r.ok ? '连通 ' + (r.latencyMs || 0) + 'ms' : '测试失败'}</span>`;
+  return `<span class="badge ${r.ok ? 'ok' : 'err'}">${r.ok ? '认证成功 ' + (r.latencyMs || 0) + 'ms' : '认证失败'}</span>`;
+}
+function ckAuthBadge(c) {
+  const a = c.lastAuth;
+  if (!a) return '<span class="badge neutral" title="尚未执行认证测试">未认证</span>';
+  if (a.ok) return `<span class="badge ok" title="认证成功 · ${a.latencyMs || 0}ms · ${a.checkedAt || ''}">已认证</span>`;
+  return `<span class="badge err" title="认证失败：${esc(a.error || 'HTTP ' + (a.status || 0))}">认证失败</span>`;
 }
 function ckChannelActions(c) {
   return `<button class="btn small" onclick="ckTest('${c.id}')">测试</button>
@@ -2835,10 +2797,13 @@ function renderCkOverview(list, usage) {
         <div class="ck-card-head">
           <div class="ck-avatar">${esc((c.name || '?').charAt(0).toUpperCase())}</div>
           <div class="ck-card-title"><h3 title="${esc(c.name)}">${esc(c.name)}</h3><div class="sub">${esc(ckPlatformLabel(c.provider))} · ${esc(ckTypeLabel(c.type))}</div></div>
-          ${c.enabled ? '<span class="badge ok">启用</span>' : '<span class="badge err">停用</span>'}
+          ${c.enabled ? '<span class="badge ok">启用</span>' : '<span class="badge err">停用</span>'} ${ckAuthBadge(c)}
         </div>
         <div class="ck-url">${esc(c.baseUrl)}</div>
-        <div title="${esc(billingSummary(c))}" style="margin-top:4px;font-size:11px;color:#8a99b1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">上游余额：${esc(upstreamBalanceLabel(c))}</div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px">
+          <div title="${esc(billingSummary(c))}" style="font-size:11px;color:#8a99b1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">上游余额：${esc(upstreamBalanceLabel(c))}</div>
+          ${ckAuthBadge(c)}
+        </div>
         <div class="ck-chips">${c.allModels ? `<span class="badge info" title="来源：${c.modelSource === 'upstream' ? '上游 /v1/models' : '模型广场清单'}">全部模型</span><span class="chip gray">${c.models.length} 个</span>` : `${c.models.slice(0, 4).map((m) => `<span class="chip">${esc(m)}</span>`).join('')}${c.models.length > 4 ? `<span class="chip gray">+${c.models.length - 4}</span>` : ''}`}</div>
         ${caps}
         <div class="ck-card-foot">${ckChannelActions(c)}</div>
@@ -2853,7 +2818,7 @@ function renderCkOverview(list, usage) {
       return `<tr>
         <td><span class="name">${esc(c.name)}</span><span class="sub mono">${esc(c.baseUrl)}</span></td>
         <td>${c.allModels ? '<span class="badge info">全部模型</span> ' : ''}${c.models.length} 个模型</td>
-        <td>${c.enabled ? '<span class="badge ok">启用</span>' : '<span class="badge err">停用</span>'}</td>
+        <td>${c.enabled ? '<span class="badge ok">启用</span>' : '<span class="badge err">停用</span>'} ${ckAuthBadge(c)}</td>
         <td class="mono">${nf(u.requests)}</td>
         <td><div class="ck-actions">${ckChannelActions(c)}</div></td>
       </tr>`;
@@ -2863,7 +2828,7 @@ function renderCkOverview(list, usage) {
       <td><span class="badge neutral">${esc(ckPlatformLabel(c.provider))}</span></td>
       <td>${c.allModels ? `<span class="badge info">全部模型</span><span class="chip gray">${c.models.length} 个</span>` : `${c.models.slice(0, 3).map((m) => `<span class="chip gray">${esc(m)}</span>`).join('')}${c.models.length > 3 ? `<span class="chip gray">+${c.models.length - 3}</span>` : ''}`}</td>
       <td>${esc(upstreamBalanceLabel(c))}</td>
-      <td>${c.enabled ? '<span class="badge ok">启用</span>' : '<span class="badge err">停用</span>'}</td>
+      <td>${c.enabled ? '<span class="badge ok">启用</span>' : '<span class="badge err">停用</span>'} ${ckAuthBadge(c)}</td>
       <td class="mono">${nf(u.requests)}</td>
       <td class="mono">${nf(u.cost)}</td>
       <td><div class="ck-actions">${ckChannelActions(c)}</div></td>
@@ -2886,7 +2851,7 @@ function renderCkUsage(list, usage) {
       <td class="mono">${nf(u.cost)} 额度</td>
       <td>${u.errors ? `<span class="badge err">${u.errors}</span>` : '<span class="muted">0</span>'}</td>
       <td class="mono">${avg}ms</td>
-      <td>${c.enabled ? '<span class="badge ok">启用</span>' : '<span class="badge err">停用</span>'}</td>
+      <td>${c.enabled ? '<span class="badge ok">启用</span>' : '<span class="badge err">停用</span>'} ${ckAuthBadge(c)}</td>
     </tr>`;
   }).join('');
   $('channel-table').innerHTML = `<div class="ck-table-wrap"><table><thead><tr><th>渠道</th><th>平台</th><th>请求数</th><th>Token 用量</th><th>费用</th><th>失败</th><th>平均耗时</th><th>状态</th></tr></thead><tbody>${rows}</tbody></table></div>`;
@@ -2911,13 +2876,13 @@ function renderCkModels(list) {
 function renderCkCheck(list) {
   if (!S.data.channels.length) { $('channel-table').innerHTML = ckEmptyState(false); return; }
   if (S.ck.testing && !Object.keys(S.ck.results).length) {
-    $('channel-table').innerHTML = `<div class="ck-table-wrap ck-results-loading"><div style="padding:18px 20px"><div class="skeleton" style="width:60%"></div><div class="skeleton" style="width:80%"></div><div class="skeleton" style="width:45%"></div><p style="text-align:center;font-size:12.5px;color:var(--text-3)">正在逐个检测渠道连通性…</p></div></div>`;
+    $('channel-table').innerHTML = `<div class="ck-table-wrap ck-results-loading"><div style="padding:18px 20px"><div class="skeleton" style="width:60%"></div><div class="skeleton" style="width:80%"></div><div class="skeleton" style="width:45%"></div><p style="text-align:center;font-size:12.5px;color:var(--text-3)">正在逐个检测渠道认证…</p></div></div>`;
     return;
   }
   if (!S.ck.testedAt && !Object.keys(S.ck.results).length) {
     $('channel-table').innerHTML = `<div class="ck-empty"><div class="box">
       <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
-    </div><h3>尚未检测</h3><p>点击「一键检测」逐个请求上游 /models 接口，检查连通性与模型清单</p>
+    </div><h3>尚未检测</h3><p>点击「一键检测」逐个请求上游 /models 接口，检查认证与模型清单</p>
     <button class="btn primary" id="ck-check-now">一键检测全部渠道</button></div>`;
     const b = $('ck-check-now'); if (b) b.onclick = () => ckTestAll();
     return;
@@ -2928,7 +2893,7 @@ function renderCkCheck(list) {
     return `<tr>
       <td><span class="name">${esc(c.name)}</span></td>
       <td><span class="badge neutral">${esc(ckPlatformLabel(c.provider))}</span></td>
-      <td>${r.ok ? '<span class="badge ok">连通</span>' : '<span class="badge err">失败</span>'}</td>
+        <td>${r.ok ? '<span class="badge ok">认证成功</span>' : '<span class="badge err">认证失败</span>'}</td>
       <td class="mono">${r.status || '-'}</td>
       <td class="mono">${r.latencyMs || 0}ms</td>
       <td class="mono">${r.ok ? ((r.models || []).length + ' 个上游模型') : esc(r.error || '')}</td>
@@ -2960,7 +2925,9 @@ window.ckTest = async function (id) {
   S.ck.results = S.ck.results || {};
   S.ck.results[id] = data;
   S.ck.testedAt = Date.now();
-  toast(data.ok ? `连通正常（${data.latencyMs}ms）` : '连通失败：' + (data.error || data.status), data.ok);
+  const ch = S.data.channels.find((x) => x.id === id);
+  if (ch) ch.lastAuth = { ok: data.ok, status: data.status, latencyMs: data.latencyMs, error: data.error || null, checkedAt: new Date().toISOString() };
+  toast(data.ok ? `认证成功（${data.latencyMs}ms）` : '认证失败：' + (data.error || data.status), data.ok);
   renderChannels();
 };
 async function ckTestAll() {
@@ -2973,11 +2940,12 @@ async function ckTestAll() {
   for (const c of channels) {
     const { status, data } = await api('/admin/api/test-channel', { channelId: c.id });
     S.ck.results[c.id] = status === 200 ? data : { ok: false, status: 0, latencyMs: 0, models: [], error: '请求失败' };
+    c.lastAuth = { ok: Boolean(S.ck.results[c.id].ok), status: S.ck.results[c.id].status || 0, latencyMs: S.ck.results[c.id].latencyMs || 0, error: S.ck.results[c.id].error || null, checkedAt: new Date().toISOString() };
     if (S.ck.results[c.id].ok) okCount += 1;
     renderChannels();
   }
   S.ck.testing = false; S.ck.testedAt = Date.now();
-  toast(`检测完成：${okCount}/${channels.length} 个渠道连通`, okCount === channels.length);
+  toast(`检测完成：${okCount}/${channels.length} 个渠道认证成功`, okCount === channels.length);
   renderChannels();
 }
 function ckExportCsv() {
@@ -3049,8 +3017,8 @@ window.testChannel = async function (channelId) {
   const payload = channelId ? { channelId } : collectChannelForm();
   const { data } = await api('/admin/api/test-channel', payload);
   if (data.ok) {
-    $('ch-test-result').textContent = `✓ 连通 (HTTP ${data.status}, ${data.latencyMs}ms)`;
-    toast('渠道连通正常');
+    $('ch-test-result').textContent = `✓ 认证成功 (HTTP ${data.status}, ${data.latencyMs}ms)`;
+    toast('渠道认证成功');
     if (data.models && data.models.length) {
       const cur = new Set($('ch-models').value.split(/[\n,，]/).map((s) => s.trim()).filter(Boolean));
       let added = false;
@@ -3059,7 +3027,7 @@ window.testChannel = async function (channelId) {
     }
   } else {
     $('ch-test-result').textContent = `✗ 失败: ${data.error || data.status}`;
-    toast('渠道连通失败', false);
+    toast('渠道认证失败', false);
   }
 };
 

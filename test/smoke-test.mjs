@@ -115,8 +115,11 @@ async function main() {
 
   // 6. 渠道连通性测试
   r = await post(`${GW}/admin/api/test-channel`, admin, { channelId });
-  check('渠道连通性测试返回上游模型列表',
+  check('渠道认证测试返回上游模型列表',
     r.status === 200 && r.data.ok && r.data.models.includes('mock-gpt-4o'));
+  r = await get(`${GW}/admin/api/overview`, admin);
+  const testedChannel = r.data.channels.find((c) => c.id === channelId);
+  check('渠道认证结果持久化为已认证', testedChannel && testedChannel.lastAuth && testedChannel.lastAuth.ok === true);
   r = await post(`${GW}/admin/api/test-channel`, admin, { baseUrl: GW, type: 'openai', apiKey: 'sk-test' });
   check('渠道测试不会把返回网页的 Base URL 误判为连通',
     r.status === 200 && r.data.ok === false && /不是有效的模型列表/.test(r.data.error || ''));
@@ -427,9 +430,9 @@ async function main() {
     ['ua-model-q', 'ua-filter-vendor', 'ua-filter-group', 'ua-filter-billing', 'ua-filter-tag', 'ua-filter-endpoint']
       .every((id) => consoleText.includes(`id="${id}"`)));
   check('控制台统一使用「密钥」命名', consoleText.includes('添加密钥') && !consoleText.includes('秘钥'));
-  check('添加密钥弹窗可从模型广场选择模型',
-    ['btn-pick-tk-models', 'modal-token-models', 'tkm-q', 'tkm-filter-vendor', 'tkm-filter-group', 'tkm-filter-billing', 'tkm-filter-tag', 'tkm-filter-endpoint']
-      .every((id) => consoleText.includes(`id="${id}"`)));
+  check('添加密钥弹窗默认内嵌模型广场选择器',
+    ['tkm-q', 'tkm-filter-vendor', 'tkm-filter-group', 'tkm-filter-billing', 'tkm-filter-tag', 'tkm-filter-endpoint', 'tkm-select-visible', 'tkm-clear']
+      .every((id) => consoleText.includes(`id="${id}"`)) && !consoleText.includes('btn-pick-tk-models'));
 
   // 30c. 全新数据文件 + 未设密码 → 随机初始密码可登录（跨机部署场景）
   const freshTmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-gateway-fresh-'));
@@ -551,6 +554,8 @@ async function main() {
   r = await post(`${GW}/admin/api/tokens`, uadmin, { action: 'add', name: 'alice-密钥', channelIds: [], rpmLimit: 1 });
   check('用户创建密钥成功（含 RPM 限流）', r.status === 200 && r.data.token.rpmLimit === 1);
   const aliceKey = r.data.token.key;
+  r = await post(`${GW}/admin/api/tokens`, uadmin, { action: 'add', name: '未选择令牌分组', channelIds: [], models: null, enabled: false });
+  check('未选择令牌分组的新密钥默认不生效', r.status === 200 && r.data.token.enabled === false);
   const authAlice = { Authorization: 'Bearer ' + aliceKey };
   const ovA1 = await get(`${GW}/admin/api/overview`, uadmin);
   r = await post(`${GW}/v1/chat/completions`, authAlice, { model: 'mock-gpt-4o', messages: [{ role: 'user', content: 'hi' }] });

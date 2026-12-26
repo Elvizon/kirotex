@@ -8,6 +8,7 @@
     "start": "node server.js",
     "mock": "node mock-upstream.js",
     "test": "node test/smoke-test.mjs",
+    "auth:check": "node test/provider-auth-check.mjs",
     "catalog": "node tools/update-model-catalog.mjs",
     "market:prices": "node tools/sync-market-prices.mjs"
   },

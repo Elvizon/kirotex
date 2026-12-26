@@ -190,6 +190,7 @@ export function createGateway(options = {}) {
     if (!c.upstreamCurrency) c.upstreamCurrency = 'USD';
     if (c.upstreamBalanceUpdatedAt === undefined) c.upstreamBalanceUpdatedAt = null;
     if (c.billing === undefined) c.billing = null; // 最近一次自动探测结果
+    if (c.lastAuth === undefined) c.lastAuth = null; // 最近一次连通性/认证测试结果
     if (typeof c.allModels !== 'boolean') c.allModels = false; // 一次配置接入该上游全部模型
     if (!c.modelSource) c.modelSource = 'manual'; // manual | upstream | market
     if (c.modelsSyncedAt === undefined) c.modelsSyncedAt = null;
@@ -1558,7 +1559,7 @@ export function createGateway(options = {}) {
         if (accessError) return json(res, 403, { error: accessError });
         const item = {
           id: JsonStore.genId('tk'), name: body.name,
-          key: JsonStore.genTokenKey(), enabled: true,
+          key: JsonStore.genTokenKey(), enabled: body.enabled !== false,
           userId: user.id, // 密钥归属当前登录用户
           channelIds,
           models,
@@ -1648,7 +1649,8 @@ export function createGateway(options = {}) {
       // 支持两种用法：{channelId} 测试已保存渠道；{baseUrl,type,apiKey} 测试未保存配置
       const body = await readJson();
       if (!body) return json(res, 400, { error: '非法 JSON' });
-      let channel = body.channelId ? data.channels.find((c) => c.id === body.channelId) : null;
+      const savedChannel = body.channelId ? data.channels.find((c) => c.id === body.channelId) : null;
+      let channel = savedChannel;
       if (!channel) channel = { baseUrl: body.baseUrl || '', type: body.type || 'openai', apiKey: body.apiKey || '' };
       if (!channel.baseUrl) return json(res, 400, { error: '缺少 baseUrl' });
       const testUrl = joinUpstreamUrl(channel.baseUrl, '/models');
@@ -1681,8 +1683,24 @@ export function createGateway(options = {}) {
         const error = ok ? null : (httpOk
           ? '上游返回的不是有效的模型列表，请检查 Base URL（通常以 /v1 结尾）'
           : 'HTTP ' + result.status);
+        if (savedChannel) {
+          store.mutate(() => {
+            savedChannel.lastAuth = {
+              ok, status: result.status, latencyMs: Date.now() - started,
+              error, checkedAt: new Date().toISOString(),
+            };
+          });
+        }
         return json(res, 200, { ok, status: result.status, latencyMs: Date.now() - started, models, error });
       } catch (err) {
+        if (savedChannel) {
+          store.mutate(() => {
+            savedChannel.lastAuth = {
+              ok: false, status: 0, latencyMs: Date.now() - started,
+              error: String(err.message), checkedAt: new Date().toISOString(),
+            };
+          });
+        }
         return json(res, 200, { ok: false, status: 0, latencyMs: Date.now() - started, models: [], error: String(err.message) });
       }
     }
