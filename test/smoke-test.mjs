@@ -117,6 +117,9 @@ async function main() {
   r = await post(`${GW}/admin/api/test-channel`, admin, { channelId });
   check('渠道连通性测试返回上游模型列表',
     r.status === 200 && r.data.ok && r.data.models.includes('mock-gpt-4o'));
+  r = await post(`${GW}/admin/api/test-channel`, admin, { baseUrl: GW, type: 'openai', apiKey: 'sk-test' });
+  check('渠道测试不会把返回网页的 Base URL 误判为连通',
+    r.status === 200 && r.data.ok === false && /不是有效的模型列表/.test(r.data.error || ''));
 
   // 7. 创建秘钥
   r = await post(`${GW}/admin/api/tokens`, admin, { action: 'add', name: '测试秘钥', channelIds: [] });

@@ -315,14 +315,20 @@ export function createGateway(options = {}) {
       });
       const text = await response.text();
       let models = [];
+      let validJson = false;
       try {
         const parsed = JSON.parse(text);
-        const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.data) ? parsed.data : []);
-        models = [...new Set(list.map((m) => typeof m === 'string' ? m : (m && m.id)).filter(Boolean).map((m) => String(m).trim()).filter(Boolean))];
+        const list = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.data) ? parsed.data : null);
+        if (list) {
+          validJson = true;
+          models = [...new Set(list.map((m) => typeof m === 'string' ? m : (m && m.id)).filter(Boolean).map((m) => String(m).trim()).filter(Boolean))];
+        }
       } catch { /* 非 JSON 响应按失败处理 */ }
       return {
-        ok: response.ok, status: response.status, latencyMs: Date.now() - started, models,
-        error: response.ok ? null : 'HTTP ' + response.status,
+        ok: response.ok && validJson, status: response.status, latencyMs: Date.now() - started, models,
+        error: response.ok
+          ? (validJson ? null : '上游返回的不是有效的模型列表，请检查 Base URL（通常以 /v1 结尾）')
+          : 'HTTP ' + response.status,
       };
     } catch (err) {
       return { ok: false, status: 0, latencyMs: Date.now() - started, models: [], error: String(err && err.message ? err.message : err) };
@@ -1642,12 +1648,21 @@ export function createGateway(options = {}) {
           r.on('error', reject);
         });
         let models = [];
+        let modelListValid = false;
         try {
           const parsed = JSON.parse(result.raw);
-          models = (parsed.data || []).map((m) => m.id);
-        } catch { /* 忽略 */ }
-        const ok = result.status >= 200 && result.status < 300;
-        return json(res, 200, { ok, status: result.status, latencyMs: Date.now() - started, models });
+          const list = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.data) ? parsed.data : null);
+          if (list) {
+            modelListValid = true;
+            models = list.map((m) => typeof m === 'string' ? m : (m && m.id)).filter(Boolean).map(String);
+          }
+        } catch { /* 非 JSON 响应不是有效的模型列表 */ }
+        const httpOk = result.status >= 200 && result.status < 300;
+        const ok = httpOk && modelListValid;
+        const error = ok ? null : (httpOk
+          ? '上游返回的不是有效的模型列表，请检查 Base URL（通常以 /v1 结尾）'
+          : 'HTTP ' + result.status);
+        return json(res, 200, { ok, status: result.status, latencyMs: Date.now() - started, models, error });
       } catch (err) {
         return json(res, 200, { ok: false, status: 0, latencyMs: Date.now() - started, models: [], error: String(err.message) });
       }

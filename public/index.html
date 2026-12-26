@@ -1126,6 +1126,19 @@ async function load() {
   refreshStatusPill();
 }
 
+// 从其他标签页返回时自动刷新：管理员刚修改资源/授权后，用户无需手动刷新控制台
+let lastAutoRefreshAt = 0;
+async function refreshOnReturn() {
+  if (document.visibilityState !== 'visible') return;
+  if (!S.data || $('app').classList.contains('hidden')) return;
+  if (document.querySelector('.modal-mask:not(.hidden)')) return;
+  if (Date.now() - lastAutoRefreshAt < 1500) return;
+  lastAutoRefreshAt = Date.now();
+  try { await load(); } catch { /* 下次返回时重试 */ }
+}
+document.addEventListener('visibilitychange', refreshOnReturn);
+window.addEventListener('focus', refreshOnReturn);
+
 /* ---------------- 概览 ---------------- */
 function renderOverview() {
   const d = S.data;
@@ -2778,7 +2791,7 @@ function updateAllModelsUI() {
   $('ch-models').style.display = on ? 'none' : '';
   $('ch-all-models-hint').textContent = on
     ? '同一上游账号只需配置一次：保存时优先读取上游 /v1/models，失败时使用已同步的模型广场清单兜底，不再逐项维护模型列表。'
-    : '每个模型一行，或逗号分隔；可点击「测试连通性」自动补全上游模型。';
+    : '每个模型一行，或逗号分隔；用户只能选择这里列出的模型。要让该账号全部模型可选，请勾选上方「接入全部模型」。';
 }
 
 function collectChannelForm() {
