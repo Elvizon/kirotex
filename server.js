@@ -1295,7 +1295,8 @@ export function createGateway(options = {}) {
     };
     const userTokenIds = new Set(data.tokens.filter((t) => t.userId === user.id).map((t) => t.id));
     const scopeLogs = () => (isAdminUser ? data.logs : data.logs.filter((l) => userTokenIds.has(l.tokenId)));
-    const scopeTokens = () => (isAdminUser ? data.tokens : data.tokens.filter((t) => t.userId === user.id));
+    // 访问密钥按账号隔离：管理员也只看到自己创建的密钥，不能看到普通用户的访问密钥
+    const scopeTokens = () => data.tokens.filter((t) => t.userId === user.id);
 
     if (p === '/admin/api/analytics' && req.method === 'GET') {
       const requested = new URL(req.url, 'http://127.0.0.1').searchParams.get('range');
@@ -1632,7 +1633,7 @@ export function createGateway(options = {}) {
 
     if (p === '/admin/api/token-key' && req.method === 'GET') {
       const id = new URL(req.url, 'http://127.0.0.1').searchParams.get('id');
-      const tk = data.tokens.find((t) => t.id === id && (isAdminUser || t.userId === user.id));
+      const tk = data.tokens.find((t) => t.id === id && t.userId === user.id);
       if (!tk) return json(res, 404, { error: '密钥不存在或无权查看' });
       return json(res, 200, { key: tk.key });
     }

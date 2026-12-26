@@ -556,6 +556,12 @@ async function main() {
   r = await post(`${GW}/admin/api/tokens`, uadmin, { action: 'add', name: 'alice-密钥', channelIds: [], rpmLimit: 1 });
   check('用户创建密钥成功（含 RPM 限流）', r.status === 200 && r.data.token.rpmLimit === 1);
   const aliceKey = r.data.token.key;
+  const aliceTokenId = r.data.token.id;
+  r = await get(`${GW}/admin/api/overview`, admin);
+  check('管理员密钥列表只显示管理员本人创建的密钥',
+    r.data.tokens.every((t) => t.userId === r.data.me.id) && !r.data.tokens.some((t) => t.id === aliceTokenId));
+  r = await get(`${GW}/admin/api/token-key?id=${aliceTokenId}`, admin);
+  check('管理员不能查看普通用户的访问密钥 Key（404）', r.status === 404);
   r = await post(`${GW}/admin/api/tokens`, uadmin, { action: 'add', name: '跟随用户授权', channelIds: [], models: null });
   check('新密钥默认启用并跟随管理员配置的用户授权', r.status === 200 && r.data.token.enabled === true && r.data.token.channelIds.length === 0);
   const authAlice = { Authorization: 'Bearer ' + aliceKey };
