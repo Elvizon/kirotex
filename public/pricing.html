@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8" />
@@ -18,12 +18,12 @@
   .market-pill.accent b { color: inherit; }
   .market-pill.warm { background: #fff7e8; border-color: #f5dfb8; color: #976010; }
   .market-pill.warm b { color: inherit; }
-  .market-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 28px 0 16px; }
-  .market-toolbar .search { flex: 1; min-width: 220px; display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 14px; border: 1px solid var(--border); border-radius: 11px; background: #fff; box-shadow: var(--shadow-xs); }
-  .market-toolbar .search input { flex: 1; border: none; outline: none; background: none; height: 100%; padding: 0; font-size: 14px; box-shadow: none !important; }
+  .market-toolbar { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; margin: 28px 0 16px; overflow-x: auto; padding-bottom: 2px; }
+  .market-toolbar .search { flex: 0 1 190px; min-width: 140px; display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 10px; border: 1px solid var(--border); border-radius: 10px; background: #fff; box-shadow: var(--shadow-xs); }
+  .market-toolbar .search input { flex: 1; min-width: 0; border: none; outline: none; background: none; height: 100%; padding: 0; font-size: 12.5px; box-shadow: none !important; }
   .market-toolbar .search svg { color: var(--text-3); flex: none; }
-  .market-toolbar select { height: 42px; width: auto; border-radius: 11px; font-size: 13px; padding: 0 30px 0 12px; background-color: #fff; }
-  .market-count { margin-left: auto; color: var(--text-3); font-size: 12.5px; white-space: nowrap; }
+  .market-toolbar select { flex: 1 1 0; min-width: 0; width: 0; height: 36px; border-radius: 10px; font-size: 12px; padding: 0 22px 0 9px; background-color: #fff; }
+  .market-count { flex: none; margin-left: auto; color: var(--text-3); font-size: 11.5px; white-space: nowrap; }
   .market-table { overflow: hidden; overflow: clip; }
   .market-row { display: grid; grid-template-columns: minmax(0, 1.15fr) 100px minmax(160px, 1fr) 78px minmax(160px, 1fr) 50px; gap: 18px; align-items: center; padding: 16px 20px; border-bottom: 1px solid var(--border); }
   .market-row:last-child { border-bottom: none; }
@@ -73,8 +73,8 @@
     .market-hero { padding-top: 44px; }
     .market-row { grid-template-columns: minmax(0, 1fr) minmax(120px, .9fr) minmax(120px, .9fr); }
     .market-row .a-hide, .market-row.head .a-hide { display: none; }
-    .market-toolbar .search { flex-basis: 100%; }
-    .market-toolbar select { flex: 1 1 120px; }
+    .market-toolbar .search { flex-basis: 150px; min-width: 120px; }
+    .market-toolbar select { font-size: 11px; padding-left: 6px; }
     .market-cta-actions { width: 100%; }
     .market-cta-actions .btn { flex: 1; }
   }
@@ -121,10 +121,6 @@
 
   <div class="container" style="padding-bottom:72px">
     <div class="market-toolbar">
-      <div class="search">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-        <input id="market-q" placeholder="搜索模型名、供应商、标签或端点…" autocomplete="off" />
-      </div>
       <select id="market-vendor" title="按供应商筛选"><option value="all">全部厂商</option></select>
       <select id="market-billing" title="按计费类型筛选">
         <option value="all">全部计费类型</option>
@@ -142,6 +138,10 @@
         <option value="vendor">按供应商排序</option>
       </select>
       <span class="market-count" id="market-result-count"></span>
+      <div class="search" title="搜索模型名、厂商、标签或端点">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input id="market-q" placeholder="搜索模型、厂商…" autocomplete="off" />
+      </div>
     </div>
     <p class="market-legend"><b>参考价（USD）</b>来自参考站公开价；<b>本站价（CNY）</b>为按本站定价折算后的人民币价格。登录后展示客户专属倍率与个人生效价；带「已接入」标记的模型可按本站定价实际调用。</p>
     <div class="card market-table" id="market-table">
