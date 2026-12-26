@@ -774,6 +774,9 @@ code.block {
 .ua-model-row:hover { background: var(--bg); }
 .ua-model-row:has(input:checked) { background: var(--primary-soft); }
 .ua-model-row input[type="checkbox"] { margin-top: 2px; }
+.ua-model-row input[type="checkbox"]:disabled { opacity: .4; cursor: not-allowed; }
+.ua-model-row.ua-locked { cursor: default; }
+.ua-model-row.ua-locked .ua-model-name { color: var(--text-3); }
 .ua-model-main { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 4px; }
 .ua-model-name { font-size: 12.5px; font-weight: 600; line-height: 1.45; word-break: break-all; }
 .ua-model-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 11px; color: var(--text-3); }

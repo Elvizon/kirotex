@@ -4,7 +4,7 @@
 //  功能：
 //   1. OpenAI 兼容统一入口：/v1/chat/completions、/v1/embeddings、/v1/models
 //   2. 渠道（Channel）：管理各家平台的 BaseURL + API Key + 模型列表
-//   3. 秘钥（Token）：统一 sk- 开头的密钥，可限定可用渠道
+//   3. 密钥（Token）：统一 sk- 开头的密钥，可限定可用渠道
 //   4. SSE 流式透传、按模型轮询路由、上游失败自动故障转移
 //   5. 请求日志与 Token 用量统计
 //   6. Web 管理后台（/，密码保护）
@@ -150,6 +150,7 @@ export function createGateway(options = {}) {
     }
     if (typeof u.quota !== 'number') u.quota = data.settings.initialQuota;
     if (!u.role) u.role = 'user';
+    if (typeof u.pendingApproval !== 'boolean') u.pendingApproval = false; // 开放注册账号需管理员确认后才可登录
     if (!Array.isArray(u.allowedChannelIds)) u.allowedChannelIds = []; // 空数组 = 全部资源
     if (!Array.isArray(u.allowedModels)) u.allowedModels = []; // 空数组 = 全部模型
     if (typeof u.marketRatio !== 'number' || !Number.isFinite(u.marketRatio) || u.marketRatio < 0) u.marketRatio = 1; // 模型广场客户专属倍率
@@ -172,7 +173,7 @@ export function createGateway(options = {}) {
     if (admin) admin.passwordHash = hashPassword(explicitAdminPassword);
   }
   data.tokens.forEach((t) => {
-    if (t.quotaLimit === undefined) t.quotaLimit = null; // 秘钥额度上限（null=不限）
+    if (t.quotaLimit === undefined) t.quotaLimit = null; // 密钥额度上限（null=不限）
     if (!t.resetPeriod) t.resetPeriod = 'none'; // none|daily|weekly|monthly
     if (t.expiresAt === undefined) t.expiresAt = null; // ISO 时间，null=永不过期
     if (!t.usage) t.usage = null; // { periodStart, used }
@@ -365,7 +366,7 @@ export function createGateway(options = {}) {
       }))
       .filter((r) => r.models.length > 0);
   }
-  // 校验普通用户创建/编辑秘钥时选择的资源与模型是否在管理员授权范围内
+  // 校验普通用户创建/编辑密钥时选择的资源与模型是否在管理员授权范围内
   function validateTokenAccess(owner, channelIds, models) {
     if (!owner || owner.role === 'admin') return null;
     const allowedChannelIds = Array.isArray(owner.allowedChannelIds) ? owner.allowedChannelIds : [];
@@ -482,7 +483,7 @@ export function createGateway(options = {}) {
     return cost;
   }
 
-  // 每用户额度扣费：从秘钥所属用户额度池扣除
+  // 每用户额度扣费：从密钥所属用户额度池扣除
   function deductUserQuota(userId, model, promptTokens, completionTokens) {
     const owner = data.users.find((u) => u.id === userId);
     const cost = calcCost(model, promptTokens, completionTokens, getUserMarketRatio(owner));
@@ -494,7 +495,7 @@ export function createGateway(options = {}) {
     return cost;
   }
 
-  // ---- 每秘钥 RPM/TPM 限流（内存滑动窗口，重启归零；学习版实现）----
+  // ---- 每密钥 RPM/TPM 限流（内存滑动窗口，重启归零；学习版实现）----
   const rateWindows = new Map(); // tokenId -> { minute, req, tok }
   function checkRateLimit(token) {
     const now = Date.now();
@@ -527,7 +528,7 @@ export function createGateway(options = {}) {
   // HTTP 响应头只允许 ASCII：非 ASCII 值转义（中文渠道名场景）
   const headerSafe = (s) => (/^[\x20-\x7e]+$/.test(s) ? s : encodeURIComponent(s));
 
-  // ---- 秘钥限额：重置周期窗口内累计用量 ----
+  // ---- 密钥限额：重置周期窗口内累计用量 ----
   function resetPeriodMs(p) {
     if (p === 'daily') return 24 * 3600 * 1000;
     if (p === 'weekly') return 7 * 24 * 3600 * 1000;
@@ -586,7 +587,7 @@ export function createGateway(options = {}) {
     return days.map(({ label, requests, tokens, errors }) => ({ label, requests, tokens, errors }));
   }
 
-  // 多维聚合（模型/渠道/秘钥），供用量分析与 CSV；可传日志子集（按用户隔离）
+  // 多维聚合（模型/渠道/密钥），供用量分析与 CSV；可传日志子集（按用户隔离）
   function buildUsageStats(logsList = data.logs) {
     const agg = { byModel: {}, byChannel: {}, byToken: {} };
     const bump = (map, key, l) => {
@@ -609,7 +610,7 @@ export function createGateway(options = {}) {
     return { byModel: fmt(agg.byModel), byChannel: fmt(agg.byChannel), byToken: fmt(agg.byToken) };
   }
 
-  // 概览分析：按 7d / 30d / month 聚合每日、按模型/渠道/秘钥的指标（费用、请求、Tokens、错误、耗时）
+  // 概览分析：按 7d / 30d / month 聚合每日、按模型/渠道/密钥的指标（费用、请求、Tokens、错误、耗时）
   function buildAnalytics(logsList = data.logs, range = '7d') {
     const now = new Date();
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -694,7 +695,7 @@ export function createGateway(options = {}) {
     if (!crypto.timingSafeEqual(Buffer.from(sig, 'hex'), Buffer.from(expect, 'hex'))) return null;
     let username;
     try { username = decodeURIComponent(usernameEnc); } catch { return null; }
-    return data.users.find((u) => u.username === username && !u.disabled) || null;
+    return data.users.find((u) => u.username === username && !u.disabled && !u.pendingApproval) || null;
   }
 
   function getTokenFromRequest(req) {
@@ -706,7 +707,7 @@ export function createGateway(options = {}) {
     if (!t) return null;
     if (t.expiresAt && Date.now() > new Date(t.expiresAt).getTime()) return null; // 过期视为无效
     const owner = data.users.find((u) => u.id === t.userId);
-    if (!owner || owner.disabled) return null; // 所属用户停用则秘钥失效
+    if (!owner || owner.disabled || owner.pendingApproval) return null; // 停用或待审核用户的密钥失效
     return t;
   }
 
@@ -1084,9 +1085,14 @@ export function createGateway(options = {}) {
       });
     }
 
-    // --- 公开认证接口（邀请码注册 / 站点配置）---
+    // --- 公开认证接口（开放注册 + 管理员审核；邀请码注册可跳过审核）---
     if (req.method === 'GET' && p === '/api/auth/config') {
-      return json(res, 200, { siteName: data.meta.siteName, registrationMode: 'invite', allowRegister: true });
+      return json(res, 200, {
+        siteName: data.meta.siteName,
+        registrationMode: 'open',
+        allowRegister: true,
+        requireApproval: true,
+      });
     }
     if (req.method === 'POST' && p === '/api/auth/register') {
       let body;
@@ -1101,26 +1107,37 @@ export function createGateway(options = {}) {
       if (!/^[a-zA-Z0-9_-]{2,24}$/.test(username)) return json(res, 400, { error: '用户名只允许字母/数字/下划线/连字符，2-24 位' });
       if (password.length < 6) return json(res, 400, { error: '密码至少 6 位' });
       if (data.users.some((u) => u.username === username)) return json(res, 400, { error: '用户名已存在' });
-      if (!inviteCode) return json(res, 400, { error: '请输入邀请码' });
-      const invite = data.invites.find((x) => !x.used && normCode(x.code) === inviteCode);
-      if (!invite) return json(res, 400, { error: '邀请码无效或已被使用' });
+      let invite = null;
+      if (inviteCode) {
+        invite = data.invites.find((x) => !x.used && normCode(x.code) === inviteCode) || null;
+        if (!invite) return json(res, 400, { error: '邀请码无效或已被使用' });
+      }
       const item = {
         id: JsonStore.genId('u'), username,
         passwordHash: hashPassword(password),
         role: 'user', quota: data.settings.initialQuota,
         disabled: false, createdAt: new Date().toISOString(),
+        pendingApproval: !invite, // 无邀请码注册需管理员审核
         allowedChannelIds: [], allowedModels: [], marketRatio: 1,
       };
       store.mutate((d) => {
         d.users.push(item);
-        const iv = d.invites.find((x) => x.id === invite.id);
-        iv.used = true;
-        iv.usedAt = new Date().toISOString();
-        iv.usedBy = username;
-        iv.usedById = item.id;
+        if (invite) {
+          const iv = d.invites.find((x) => x.id === invite.id);
+          iv.used = true;
+          iv.usedAt = new Date().toISOString();
+          iv.usedBy = username;
+          iv.usedById = item.id;
+        }
       });
+      if (!invite) {
+        return json(res, 200, {
+          ok: true, username: item.username, role: item.role, quota: item.quota,
+          pendingApproval: true, message: '注册成功，等待管理员审核后即可登录',
+        });
+      }
       makeSession(res, item);
-      return json(res, 200, { ok: true, username: item.username, role: item.role, quota: item.quota });
+      return json(res, 200, { ok: true, username: item.username, role: item.role, quota: item.quota, pendingApproval: false });
     }
 
     // --- 管理后台 API（Cookie 会话保护）---
@@ -1162,9 +1179,9 @@ export function createGateway(options = {}) {
         return json(res, 400, openaiError(400, '缺少 model 字段', 'invalid_request_error', 'model_missing'));
       }
 
-      // 秘钥模型白名单（借鉴 RelaySwitch「每密钥模型白名单」；空=全部模型可用）
+      // 密钥模型白名单（借鉴 RelaySwitch「每密钥模型白名单」；空=全部模型可用）
       if (Array.isArray(token.models) && token.models.length && !model.startsWith('policy/') && !token.models.includes(model)) {
-        return json(res, 403, openaiError(403, `当前秘钥未授权访问模型「${model}」，请调整秘钥的模型白名单`, 'permission_error', 'model_not_allowed'));
+        return json(res, 403, openaiError(403, `当前密钥未授权访问模型「${model}」，请调整密钥的模型白名单`, 'permission_error', 'model_not_allowed'));
       }
       const owner = data.users.find((u) => u.id === token.userId);
       // 用户级模型授权（管理员不受限制）
@@ -1172,16 +1189,16 @@ export function createGateway(options = {}) {
         return json(res, 403, openaiError(403, `当前账户未被授权访问模型「${model}」`, 'permission_error', 'model_not_allowed'));
       }
 
-      // 秘钥级限额/过期检查（结构化错误，附 limit_source 与充值引导）
+      // 密钥级限额/过期检查（结构化错误，附 limit_source 与充值引导）
       if (token.expiresAt && Date.now() > new Date(token.expiresAt).getTime()) {
-        return json(res, 401, openaiError(401, '秘钥已过期，请在后台更新过期时间或重新创建秘钥', 'invalid_request_error', 'token_expired'));
+        return json(res, 401, openaiError(401, '密钥已过期，请在后台更新过期时间或重新创建密钥', 'invalid_request_error', 'token_expired'));
       }
       const tUsage = getTokenUsage(token);
       if (token.quotaLimit != null && tUsage.used >= token.quotaLimit) {
         const resetAt = tUsage.windowStart ? new Date(tUsage.windowStart + resetPeriodMs(token.resetPeriod)).toISOString() : null;
         return json(res, 429, {
           error: {
-            message: `秘钥额度已用尽（${tUsage.used}/${token.quotaLimit}），${resetAt ? '将于 ' + resetAt.slice(0, 16).replace('T', ' ') + ' UTC 重置' : '请提高上限或新建秘钥'}`,
+            message: `密钥额度已用尽（${tUsage.used}/${token.quotaLimit}），${resetAt ? '将于 ' + resetAt.slice(0, 16).replace('T', ' ') + ' UTC 重置' : '请提高上限或新建密钥'}`,
             type: 'insufficient_quota', param: null, code: 'token_quota_exceeded',
             metadata: { limit_source: 'token_quota', limit: token.quotaLimit, remaining: 0, reset_at: resetAt },
           },
@@ -1221,7 +1238,7 @@ export function createGateway(options = {}) {
         });
       }
 
-      // 用户额度预检：按秘钥所属用户的额度池判断，不足直接拒绝
+      // 用户额度预检：按密钥所属用户的额度池判断，不足直接拒绝
       if (!owner || owner.quota <= 0) {
         return json(res, 402, {
           error: {
@@ -1259,6 +1276,7 @@ export function createGateway(options = {}) {
       if (!u || !verifyPassword(body.password, u.passwordHash.salt, u.passwordHash.hash)) {
         return json(res, 401, { error: '用户名或密码错误' });
       }
+      if (u.pendingApproval) return json(res, 403, { error: '该账号尚未通过管理员审核，请稍后再试' });
       if (u.disabled) return json(res, 403, { error: '该账号已被停用' });
       makeSession(res, u);
       return json(res, 200, { ok: true, username: u.username, role: u.role, quota: u.quota });
@@ -1322,14 +1340,14 @@ export function createGateway(options = {}) {
         marketSummary.exchangeRate = marketConfigNow.exchangeRate;
         marketSummary.discount = marketConfigNow.discount;
       }
-      const marketCatalogForClient = isAdminUser ? {
+      const marketCatalogForClient = {
         schemaVersion: marketCatalogNow ? (marketCatalogNow.schemaVersion || 0) : 0,
         fetchedAt: marketCatalogNow ? marketCatalogNow.fetchedAt : null,
         groups: marketCatalogNow && Array.isArray(marketCatalogNow.groups) ? marketCatalogNow.groups : [],
         endpoints: marketCatalogNow && marketCatalogNow.endpoints ? marketCatalogNow.endpoints : {},
         vendors: marketCatalogNow && Array.isArray(marketCatalogNow.vendors) ? marketCatalogNow.vendors : [],
         models: ((marketCatalogNow && marketCatalogNow.models) || []).map(({ groupRatio, ...model }) => model),
-      } : undefined;
+      };
       return json(res, 200, {
         me: {
           id: user.id, username: user.username, role: user.role, quota: user.quota, disabled: user.disabled, createdAt: user.createdAt,
@@ -1358,6 +1376,7 @@ export function createGateway(options = {}) {
         policies: visiblePoliciesFor(user),
         users: isAdminUser ? data.users.map((u) => ({
           id: u.id, username: u.username, role: u.role, quota: u.quota, disabled: u.disabled, createdAt: u.createdAt,
+          pendingApproval: Boolean(u.pendingApproval),
           tokenCount: data.tokens.filter((t) => t.userId === u.id).length,
           allowedChannelIds: u.allowedChannelIds || [], allowedModels: u.allowedModels || [],
           marketRatio: getUserMarketRatio(u),
@@ -1515,7 +1534,7 @@ export function createGateway(options = {}) {
       if (!body) return json(res, 400, { error: '非法 JSON' });
       const action = body.action;
       if (action === 'add') {
-        if (!body.name) return json(res, 400, { error: '秘钥名称不能为空' });
+        if (!body.name) return json(res, 400, { error: '密钥名称不能为空' });
         const quotaLimit = body.quotaLimit === '' || body.quotaLimit === null || body.quotaLimit === undefined
           ? null
           : Math.max(0, Math.round(Number(body.quotaLimit) || 0));
@@ -1540,7 +1559,7 @@ export function createGateway(options = {}) {
         const item = {
           id: JsonStore.genId('tk'), name: body.name,
           key: JsonStore.genTokenKey(), enabled: true,
-          userId: user.id, // 秘钥归属当前登录用户
+          userId: user.id, // 密钥归属当前登录用户
           channelIds,
           models,
           createdAt: Date.now(), note: body.note || '',
@@ -1552,7 +1571,7 @@ export function createGateway(options = {}) {
       }
       if (action === 'delete') {
         const tk = data.tokens.find((t) => t.id === body.id && t.userId === user.id);
-        if (!tk) return json(res, 404, { error: '秘钥不存在或无权操作' });
+        if (!tk) return json(res, 404, { error: '密钥不存在或无权操作' });
         store.mutate((d) => {
           d.tokens = d.tokens.filter((t) => t.id !== body.id);
         });
@@ -1560,7 +1579,7 @@ export function createGateway(options = {}) {
       }
       if (action === 'toggle') {
         const tk = data.tokens.find((t) => t.id === body.id && t.userId === user.id);
-        if (!tk) return json(res, 404, { error: '秘钥不存在或无权操作' });
+        if (!tk) return json(res, 404, { error: '密钥不存在或无权操作' });
         store.mutate(() => {
           tk.enabled = !tk.enabled;
         });
@@ -1568,7 +1587,7 @@ export function createGateway(options = {}) {
       }
       if (action === 'update') {
         const tk = data.tokens.find((t) => t.id === body.id && t.userId === user.id);
-        if (!tk) return json(res, 404, { error: '秘钥不存在或无权操作' });
+        if (!tk) return json(res, 404, { error: '密钥不存在或无权操作' });
         let nextModels = tk.models;
         if (body.models !== undefined) {
           nextModels = body.models === null || body.models === ''
@@ -1612,7 +1631,7 @@ export function createGateway(options = {}) {
     if (p === '/admin/api/token-key' && req.method === 'GET') {
       const id = new URL(req.url, 'http://127.0.0.1').searchParams.get('id');
       const tk = data.tokens.find((t) => t.id === id && (isAdminUser || t.userId === user.id));
-      if (!tk) return json(res, 404, { error: '秘钥不存在或无权查看' });
+      if (!tk) return json(res, 404, { error: '密钥不存在或无权查看' });
       return json(res, 200, { key: tk.key });
     }
 
@@ -1969,7 +1988,7 @@ export function createGateway(options = {}) {
     }
 
     if (p === '/admin/api/export-logs' && req.method === 'GET') {
-      const head = ['时间', '秘钥', '用户', '模型', '渠道', '状态', '耗时ms', 'TTFTms', '输入Token', '输出Token', '费用额度', 'finish_reason', '尝试次数', '策略', '错误'];
+      const head = ['时间', '密钥', '用户', '模型', '渠道', '状态', '耗时ms', 'TTFTms', '输入Token', '输出Token', '费用额度', 'finish_reason', '尝试次数', '策略', '错误'];
       const escCsv = (v) => {
         const s = String(v === null || v === undefined ? '' : v);
         return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
@@ -2009,10 +2028,11 @@ export function createGateway(options = {}) {
           passwordHash: hashPassword(body.password),
           role: body.role === 'admin' ? 'admin' : 'user',
           quota: initialQuota, disabled: false, createdAt: new Date().toISOString(),
+          pendingApproval: false,
           allowedChannelIds: [], allowedModels: [], marketRatio: 1,
         };
         store.mutate((d) => d.users.push(item));
-        return json(res, 200, { ok: true, user: { id: item.id, username: item.username, role: item.role, quota: item.quota, disabled: false, allowedChannelIds: [], allowedModels: [], marketRatio: 1 } });
+        return json(res, 200, { ok: true, user: { id: item.id, username: item.username, role: item.role, quota: item.quota, disabled: false, pendingApproval: false, allowedChannelIds: [], allowedModels: [], marketRatio: 1 } });
       }
       const target = data.users.find((u) => u.id === body.id);
       if (!target) return json(res, 404, { error: '用户不存在' });
@@ -2020,6 +2040,21 @@ export function createGateway(options = {}) {
         if (target.username === 'admin') return json(res, 400, { error: '不能停用初始管理员' });
         store.mutate(() => { target.disabled = !target.disabled; });
         return json(res, 200, { ok: true, disabled: target.disabled });
+      }
+      if (action === 'approve') {
+        store.mutate(() => { target.pendingApproval = false; });
+        return json(res, 200, { ok: true, pendingApproval: false });
+      }
+      if (action === 'reject') {
+        if (target.username === 'admin') return json(res, 400, { error: '不能拒绝初始管理员' });
+        if (!target.pendingApproval) return json(res, 400, { error: '该账号无需审核' });
+        store.mutate((d) => {
+          d.users = d.users.filter((u) => u.id !== body.id);
+          d.tokens = d.tokens.filter((t) => t.userId !== body.id);
+          d.rechargeRequests = (d.rechargeRequests || []).filter((r) => r.userId !== body.id);
+          d.invites = (d.invites || []).filter((iv) => !(iv.usedById === body.id));
+        });
+        return json(res, 200, { ok: true });
       }
       if (action === 'setQuota') {
         const amount = Math.max(0, Math.round(Number(body.quota) || 0));
@@ -2146,7 +2181,7 @@ if (process.argv[1] && import.meta.url === new URL(`file:///${process.argv[1].re
     } else {
       console.log('  管理员密码沿用上次保存值（可用环境变量 ADMIN_PASSWORD 重置）');
     }
-    console.log('  提示: 管理员可创建用户 / 生成邀请码 / 卡密充值，用户注册后可自助管理秘钥');
+    console.log('  提示: 管理员可创建用户 / 生成邀请码 / 卡密充值，用户注册后可自助管理密钥');
     console.log('==============================================================');
   });
 }

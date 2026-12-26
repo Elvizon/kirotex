@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>MinMaxAI 操作手册</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif; font-size: 11.5px; color: #1f2430; line-height: 1.65; }
+  .cover { display: flex; flex-direction: column; justify-content: center; min-height: 94vh; padding: 20mm 0; page-break-after: always; }
+  .cover .brand { font-size: 34px; font-weight: 800; color: #2563eb; margin: 0 0 6px; }
+  .cover .brand span { color: #06b6d4; }
+  .cover h1 { font-size: 30px; margin: 10px 0 8px; }
+  .cover .sub { font-size: 14px; color: #5b6b85; margin: 0 0 30px; }
+  .cover .meta { font-size: 12px; color: #7b8ba6; line-height: 2; }
+  .cover .meta b { color: #3f4f6b; }
+  h1 { font-size: 22px; margin: 26px 0 10px; padding-bottom: 8px; border-bottom: 2px solid #2563eb; }
+  h2 { font-size: 16.5px; margin: 20px 0 8px; padding-left: 9px; border-left: 4px solid #2563eb; page-break-after: avoid; }
+  h3 { font-size: 13.5px; margin: 14px 0 6px; page-break-after: avoid; }
+  h4 { font-size: 12px; margin: 10px 0 4px; page-break-after: avoid; }
+  p { margin: 5px 0; }
+  ul, ol { margin: 6px 0 6px 22px; padding: 0; }
+  li { margin: 3px 0; }
+  .section { page-break-before: always; }
+  .section.first { page-break-before: avoid; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 10.8px; page-break-inside: auto; }
+  th, td { border: 1px solid #dbe3f0; padding: 5px 7px; text-align: left; vertical-align: top; }
+  th { background: #eef4ff; color: #22355f; font-weight: 700; }
+  tr:nth-child(even) td { background: #f8faff; }
+  code { font-family: Consolas, "Courier New", monospace; background: #eef2f9; border-radius: 3px; padding: 0 4px; font-size: 10.5px; color: #0f3d7a; }
+  pre { background: #f5f7fb; border: 1px solid #dbe3f0; border-radius: 6px; padding: 9px 11px; font-size: 10.5px; overflow-x: auto; line-height: 1.55; page-break-inside: avoid; }
+  pre code { background: none; padding: 0; }
+  .note { background: #fff8e6; border: 1px solid #f2dfae; border-left: 4px solid #d99b16; border-radius: 5px; padding: 8px 11px; margin: 8px 0; }
+  .tip { background: #ecf7f0; border: 1px solid #bfe5d0; border-left: 4px solid #16a34a; border-radius: 5px; padding: 8px 11px; margin: 8px 0; }
+  .warn { background: #fff0f0; border: 1px solid #f3c6c6; border-left: 4px solid #e5484d; border-radius: 5px; padding: 8px 11px; margin: 8px 0; }
+  .steps { counter-reset: step; list-style: none; margin-left: 0; }
+  .steps > li { counter-increment: step; position: relative; padding-left: 30px; margin: 6px 0; }
+  .steps > li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 20px; height: 20px; line-height: 20px; background: #2563eb; color: #fff; border-radius: 50%; text-align: center; font-size: 11px; }
+  .toc { line-height: 1.9; }
+  .toc a { color: #2563eb; text-decoration: none; }
+  .toc .lv2 { padding-left: 18px; }
+  .tag { display: inline-block; padding: 0 7px; border-radius: 999px; font-size: 10px; margin-right: 4px; }
+  .tag.admin { background: #eef4ff; color: #2563eb; }
+  .tag.user { background: #ecf7f0; color: #15803d; }
+  .tag.pub { background: #f4f4f5; color: #52525b; }
+  .kv { margin: 4px 0; }
+  .kv b { display: inline-block; min-width: 150px; color: #22355f; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <div class="brand">MinMax<span>AI</span></div>
+  <h1>MinMaxAI 操作手册</h1>
+  <p class="sub">统一 AI 模型聚合网关 · 使用与运维指南（面向管理员与普通用户）</p>
+  <div class="meta">
+    <div><b>文档版本：</b>v2.0 · 2026-12-26（以当前控制台实际界面为准）</div>
+    <div><b>适用系统：</b>MinMaxAI 自托管网关（Node.js，零依赖）</div>
+    <div><b>默认地址：</b>管理控制台 http://127.0.0.1:3000/console · 统一 API http://127.0.0.1:3000/v1</div>
+    <div><b>读者对象：</b>站点管理员、运营人员、普通用户</div>
+  </div>
+</div>
+
+<h1>目录</h1>
+<div class="toc">
+  <div><a href="#s1">一、系统能做什么（1 分钟读懂）</a></div>
+  <div><a href="#s2">二、核心名词解释</a></div>
+  <div><a href="#s3">三、安装与启动</a></div>
+  <div><a href="#s4">四、页面地图</a></div>
+  <div class="lv2"><a href="#s4-1">4.1 公开前台</a></div>
+  <div class="lv2"><a href="#s4-2">4.2 控制台页面一览</a></div>
+  <div><a href="#s5">五、管理员操作指南</a></div>
+  <div class="lv2"><a href="#s5-1">5.1 首次配置（5 分钟跑通）</a></div>
+  <div class="lv2"><a href="#s5-2">5.2 资源管理：添加上游供应商</a></div>
+  <div class="lv2"><a href="#s5-3">5.3 资源批量添加</a></div>
+  <div class="lv2"><a href="#s5-4">5.4 用户管理、注册审核与授权</a></div>
+  <div class="lv2"><a href="#s5-5">5.5 模型授权（模型广场五类筛选）</a></div>
+  <div class="lv2"><a href="#s5-6">5.6 密钥管理（含从模型广场选择模型）</a></div>
+  <div class="lv2"><a href="#s5-7">5.7 模型价格与定价系数</a></div>
+  <div class="lv2"><a href="#s5-8">5.8 充值、兑换码与对账</a></div>
+  <div class="lv2"><a href="#s5-9">5.9 路由策略</a></div>
+  <div class="lv2"><a href="#s5-10">5.10 日志、分析与设置</a></div>
+  <div><a href="#s6">六、普通用户操作指南</a></div>
+  <div class="lv2"><a href="#s6-1">6.1 注册与登录（免邀请码，需审核）</a></div>
+  <div class="lv2"><a href="#s6-2">6.2 模型价格页与「去使用」</a></div>
+  <div class="lv2"><a href="#s6-3">6.3 Playground：选择并对比模型</a></div>
+  <div class="lv2"><a href="#s6-4">6.4 创建密钥</a></div>
+  <div class="lv2"><a href="#s6-5">6.5 充值与兑换码</a></div>
+  <div><a href="#s7">七、客户端调用 API</a></div>
+  <div><a href="#s8">八、模型广场与价格体系</a></div>
+  <div><a href="#s9">九、计费规则与错误码</a></div>
+  <div><a href="#s10">十、常见问题（FAQ）</a></div>
+  <div><a href="#s11">十一、附录：环境变量、数据与安全</a></div>
+</div>
+
+<div class="section first" id="s1">
+<h1>一、系统能做什么（1 分钟读懂）</h1>
+<p>MinMaxAI 是一个自托管的 <b>OpenAI 兼容模型网关（中转站）</b>：管理员把各家的上游 API 账号配进来，再给本站用户发放虚拟密钥，用户就可以用统一的接口调用多家模型，系统统一完成鉴权、计费、限额和故障切换。</p>
+<ul>
+  <li><b>统一入口：</b>所有模型都走 <code>http://127.0.0.1:3000/v1</code>，客户端无需改协议。</li>
+  <li><b>多用户计费：</b>每个用户有独立额度，每个密钥可设资源范围、模型白名单、额度上限、RPM/TPM 和过期时间。</li>
+  <li><b>模型广场：</b>公开 <code>/pricing</code> 页面展示同步自省省AI的参考价，按「汇率 × 折扣」折算出本站人民币标准价，并支持供应商、可用令牌分组、计费类型、标签、端点类型筛选。</li>
+  <li><b>高可用：</b>同一个模型可配置多个渠道，自动轮询与故障转移；还支持命名路由策略（failover / weighted）。</li>
+  <li><b>免邀请码注册：</b>访客可直接注册，账号进入「待审核」，管理员确认后生效；填写邀请码注册可跳过审核。</li>
+  <li><b>零依赖：</b>只用 Node.js 内置模块，无 npm install、无数据库、无构建。</li>
+</ul>
+</div>
+
+<div class="section" id="s2">
+<h1>二、核心名词解释</h1>
+<table>
+  <tr><th style="width:120px">名词</th><th>说明</th></tr>
+  <tr><td>上游平台 / 供应商</td><td>真正提供模型能力的服务商，例如 DeepSeek、OpenAI、Anthropic、Google、省省AI 等。</td></tr>
+  <tr><td>渠道 / 资源</td><td>一个上游平台账号的配置：Base URL + 上游 API Key + 可用模型。用户侧叫「资源」，管理员侧叫「渠道」。</td></tr>
+  <tr><td>上游 API Key</td><td>在供应商网站申请的真实密钥（如 <code>sk-...</code>），只在「资源管理」里填写，不会下发给普通用户。</td></tr>
+  <tr><td>密钥（Token / 虚拟 Key）</td><td>本站发给用户的虚拟调用凭证（<code>sk-</code> 开头）。用户用它调用网关，费用记在所属用户账上。</td></tr>
+  <tr><td>Base URL</td><td>上游接口地址前缀，多数为「官网 API 地址 + /v1」。本站统一地址为 <code>http://127.0.0.1:3000/v1</code>。</td></tr>
+  <tr><td>额度（Quota）</td><td>站内虚拟货币。1 额度 = 100 tokens，展示口径 1 额度 = 0.01 元。用户额度池用尽返回 402。</td></tr>
+  <tr><td>倍率（Ratio）</td><td>模型的计费系数。标准倍率 = 汇率 × 折扣；客户专属倍率按用户叠加。管理员账号固定 ×1。</td></tr>
+  <tr><td>模型广场</td><td>公开价格目录 <code>/pricing</code>：同步参考站全部模型参考价，展示本站折算人民币价。模型广场「有价」不等于「已接入」。</td></tr>
+  <tr><td>接入全部模型</td><td>资源的一个开关：开启后保存时自动读取上游 <code>/v1/models</code>，失败则用模型广场清单兜底，不必逐项维护模型列表。</td></tr>
+  <tr><td>可用令牌分组</td><td>参考站模型广场的分类维度之一：表示该模型可由哪些上游令牌分组调用（只用于筛选与展示，不下发内部折扣）。</td></tr>
+  <tr><td>待审核账号</td><td>未填邀请码自助注册的账号状态：不能登录、不能创建密钥，管理员「通过审核」后才生效。</td></tr>
+  <tr><td>路由策略 policy</td><td>把「先试 A 模型，失败切 B」等规则命名保存，客户端用 <code>model: "policy/策略名"</code> 调用。</td></tr>
+</table>
+<div class="note"><b>先分清三个名字：</b>「资源管理」管上游平台账号；「用户管理」管本站账号；「密钥」是客户端调用凭证。上游 API Key 填在资源管理，客户端填的是本站密钥。</div>
+</div>
+
+<div class="section" id="s3">
+<h1>三、安装与启动</h1>
+<h2>3.1 环境要求</h2>
+<ul>
+  <li>Node.js ≥ 18（推荐 20/22/24），从 https://nodejs.org 下载安装。</li>
+  <li>不需要 npm install、Docker、数据库；拷贝文件夹即可运行。</li>
+</ul>
+<h2>3.2 启动</h2>
+<pre><code>node server.js</code></pre>
+<p>Windows 可双击 <code>start.bat</code>。首次启动终端会打印随机初始管理员密码，例如：</p>
+<pre><code>管理后台: http://127.0.0.1:3000/
+统一 API 地址: http://127.0.0.1:3000/v1
+管理员账号: admin
+初始管理员密码: xxxxxxxx（首次启动随机生成，请立即登录并修改）</code></pre>
+<ul>
+  <li>想指定初始/重置管理员密码：<code>$env:ADMIN_PASSWORD='你的密码'; node server.js</code>（PowerShell）。</li>
+  <li>启动后浏览器打开 <code>http://127.0.0.1:3000/console</code> 登录。</li>
+  <li>命令行窗口不要关闭，否则服务停止。</li>
+</ul>
+<h2>3.3 环境变量</h2>
+<table>
+  <tr><th>变量</th><th>默认</th><th>说明</th></tr>
+  <tr><td><code>PORT</code></td><td><code>3000</code></td><td>监听端口。</td></tr>
+  <tr><td><code>HOST</code></td><td><code>127.0.0.1</code></td><td>监听地址；要局域网访问改 <code>0.0.0.0</code>。</td></tr>
+  <tr><td><code>STORE</code></td><td><code>./data/store.json</code></td><td>数据文件路径；迁移数据=拷贝此文件。</td></tr>
+  <tr><td><code>ADMIN_PASSWORD</code></td><td>首次随机</td><td>设置/重置管理员密码（显式提供才生效）。</td></tr>
+</table>
+<h2>3.4 数据与备份</h2>
+<p>全部数据（用户、密钥、渠道、价格配置、日志）保存在 <code>data/store.json</code>。备份=复制该文件；迁移到新电脑=拷贝整个项目目录并带上该文件。API Key 以明文存放，请勿外传该文件。</p>
+</div>
+
+<div class="section" id="s4">
+<h1>四、页面地图</h1>
+<h2 id="s4-1">4.1 公开前台（免登录）</h2>
+<table>
+  <tr><th style="width:120px">页面</th><th style="width:110px">地址</th><th>内容</th></tr>
+  <tr><td>落地首页</td><td><code>/</code></td><td>产品介绍、终端演示、指标、特性、三步接入。</td></tr>
+  <tr><td>模型广场</td><td><code>/pricing</code></td><td>参考站全部模型参考价与本站人民币价；支持搜索、供应商 / 可用令牌分组 / 计费类型 / 标签 / 端点类型筛选、排序、阶梯价展开、复制模型名。登录后叠加客户专属倍率。</td></tr>
+  <tr><td>模型目录</td><td><code>/models</code></td><td>静态模型名录（名称/厂商/接口），不含价格。</td></tr>
+  <tr><td>服务状态</td><td><code>/status</code></td><td>公开运行状态与最近 24 小时统计。</td></tr>
+</table>
+<h2 id="s4-2">4.2 控制台页面一览</h2>
+<table>
+  <tr><th style="width:110px">页面</th><th style="width:80px">谁可见</th><th>功能</th></tr>
+  <tr><td>概览</td><td>所有人</td><td>我的额度/今日消耗/请求/Token；Analytics 常规/高级/安全分析、CSV 导出。</td></tr>
+  <tr><td>模型价格</td><td>所有人</td><td>模型广场定价系数（仅管理员可改）、客户专属倍率、模型基础倍率表；普通用户只读，并可点行内「去使用」跳 Playground。</td></tr>
+  <tr><td>密钥</td><td>所有人</td><td>创建/编辑/停用/删除密钥、一键快速创建；添加密钥时可从模型广场选择允许的模型。</td></tr>
+  <tr><td>Playground</td><td>所有人</td><td>选密钥、勾 2-4 个模型、同一 Prompt 并发对比。</td></tr>
+  <tr><td>兑换码</td><td>所有人</td><td>兑换卡密；管理员额外可生成/删除。</td></tr>
+  <tr><td>充值</td><td>所有人</td><td>提交充值申请、查看本人记录；管理员审核到账、直充、看流水。</td></tr>
+  <tr><td>使用明细</td><td>所有人</td><td>请求日志与详情；普通用户只看本人，管理员看全站。</td></tr>
+  <tr><td>资源管理</td><td>管理员</td><td>添加/编辑/停用/删除渠道、接入全部模型、连通性测试、刷新模型、余额同步、批量检测、CSV 导出。</td></tr>
+  <tr><td>用户管理</td><td>管理员</td><td>建号、额度、客户倍率、授权、重置密码、停用/删除、注册审核（通过/拒绝）。</td></tr>
+  <tr><td>邀请码</td><td>管理员</td><td>批量生成/删除一次性邀请码。</td></tr>
+  <tr><td>路由策略</td><td>管理员</td><td>failover / weighted 策略增删改。</td></tr>
+  <tr><td>使用文档</td><td>所有人</td><td>角色指南、Base URL、curl/Python/Node 示例、第三方接入指南。</td></tr>
+  <tr><td>设置</td><td>所有人</td><td>改自己的密码；管理员额外可改站点名、清空日志。</td></tr>
+</table>
+<div class="note"><b>角色差异：</b>普通用户看不到「资源管理 / 用户管理 / 邀请码 / 路由策略」四个管理员菜单；「充值」与「模型价格」对普通用户开放。</div>
+</div>
+
+<div class="section" id="s5">
+<h1>五、管理员操作指南</h1>
+
+<h2 id="s5-1">5.1 首次配置（5 分钟跑通）</h2>
+<ol class="steps">
+  <li>浏览器打开 <code>http://127.0.0.1:3000/console</code>，用 <code>admin</code> 和启动终端显示的初始密码登录。</li>
+  <li><b>改密码：</b>「设置 → 修改我的密码」。</li>
+  <li><b>加资源：</b>「资源管理 → ＋ 添加供应商资源」→ 选平台预设或「自定义 OpenAI 兼容接口」→ 填 Base URL 和上游 API Key → 保持勾选「接入该上游账号全部模型」→「测试连通性」→「保存渠道」。</li>
+  <li><b>开账号：</b>在「用户管理」直接建号；或让访客在登录页免费注册后，在用户列表点「通过审核」；也可以发邀请码让对方立即生效。新账号默认全部资源、全部模型可用。</li>
+  <li><b>建密钥：</b>「密钥 → 添加密钥」→ 起名 → 选择资源/模型 → 保存并复制 <code>sk-...</code>。</li>
+  <li><b>试调用：</b>Playground 选密钥与模型发消息，或按「使用文档」接入客户端。</li>
+</ol>
+
+<h2 id="s5-2">5.2 资源管理：添加上游供应商</h2>
+<p>一个「资源」= 一个上游账号（Base URL + API Key）。<b>一个账号只配置一次</b>，不需要按模型重复添加。</p>
+<ol class="steps">
+  <li>左侧进入「资源管理」（默认简洁模式）。</li>
+  <li>点击右上 **「＋ 添加供应商资源」**。</li>
+  <li>填写弹窗：
+    <ul>
+      <li><b>平台预设：</b>有对应供应商就选；没有就选「自定义 OpenAI 兼容接口」。</li>
+      <li><b>渠道名称：</b>便于识别，如“777-Claude-蒸馏”。</li>
+      <li><b>接口类型：</b>一般保持 <code>openai</code>；本地 Ollama 才选 ollama。</li>
+      <li><b>Base URL：</b>填接口地址，多数以 <code>/v1</code> 结尾。</li>
+      <li><b>API Key：</b>粘贴上游密钥。</li>
+      <li><b>接入该上游账号全部模型：</b>建议勾选（新资源默认勾选）。勾选后“模型列表”输入框会隐藏，保存时自动读取上游模型清单。</li>
+    </ul>
+  </li>
+  <li>点击「测试连通性」：成功会显示模型数量；若提示“上游返回的不是有效的模型列表”，检查 Base URL 是否写成网页地址（如 <code>/keys</code>、<code>/console/token</code>）或漏掉 <code>/v1</code>。</li>
+  <li>点击「保存渠道」，等待提示“已接入 N 个模型”。</li>
+</ol>
+<p>常用平台 Base URL 参考：</p>
+<table>
+  <tr><th>平台</th><th>Base URL</th></tr>
+  <tr><td>DeepSeek</td><td><code>https://api.deepseek.com/v1</code></td></tr>
+  <tr><td>腾讯云混元</td><td><code>https://api.hunyuan.cloud.tencent.com/v1</code></td></tr>
+  <tr><td>阿里云百炼</td><td><code>https://dashscope.aliyuncs.com/compatible-mode/v1</code></td></tr>
+  <tr><td>Moonshot Kimi</td><td><code>https://api.moonshot.cn/v1</code></td></tr>
+  <tr><td>硅基流动</td><td><code>https://api.siliconflow.cn/v1</code></td></tr>
+  <tr><td>智谱 BigModel</td><td><code>https://open.bigmodel.cn/api/paas/v4</code></td></tr>
+  <tr><td>OpenRouter</td><td><code>https://openrouter.ai/api/v1</code></td></tr>
+  <tr><td>省省AI</td><td><code>https://tokenshengsheng.com/v1</code></td></tr>
+  <tr><td>Ollama（本地）</td><td><code>http://localhost:11434/v1</code></td></tr>
+</table>
+<div class="warn"><b>常见错误地址：</b><code>https://7777777api.com/keys</code> 和 <code>https://tokenshengsheng.com/console/token</code> 是网页地址，不是 API 地址；应改为 <code>https://7777777api.com/v1</code> 与 <code>https://tokenshengsheng.com/v1</code>。</div>
+<p>资源卡的日常操作：<b>测试</b>（连通性）、<b>刷新模型</b>（重新拉取上游模型清单）、<b>同步余额</b>（尝试读取上游 billing 接口）、<b>编辑 / 停用 / 删除</b>。停用后不再接收新请求；删除会同步清理密钥里的资源限制。</p>
+<p>「高级工具」可打开完整管理界面：平台筛选、用量统计、模型列表、账户检测、批量检测、偏好设置、CSV 导出等。上游余额探测不可信时，以手动校准值为准。</p>
+
+<h2 id="s5-3">5.3 资源批量添加</h2>
+<div class="warn"><b>当前版本没有 CSV / Excel 一键导入。</b>页面上的「导出渠道 CSV」只用于导出查看，不能作为导入文件。批量添加=按上面 5.2 的流程逐行录入，建议先整理一张表格：资源名称 / 平台预设 / Base URL / API Key / 是否全部模型 / 备注。</div>
+<p>面向非技术同事的逐行批量添加详细指引，见项目内的《资源批量添加操作指南》。若资源很多，请让技术人员增加批量导入入口。</p>
+
+<h2 id="s5-4">5.4 用户管理、注册审核与授权</h2>
+<p>开通用户有三种方式：</p>
+<ul>
+  <li><b>方式 A：管理员建号。</b>「用户管理 → 创建用户」，填用户名/初始密码/初始额度/角色。新账号默认全部资源、全部模型可用。</li>
+  <li><b>方式 B：开放注册（默认）。</b>访客在登录页点「免费注册」填用户名和密码；账号进入「待审核」，管理员在用户列表点「通过审核」后即可登录。</li>
+  <li><b>方式 C：邀请码注册。</b>「邀请码 → 生成 N 张」，把码发给对方；填写有效邀请码注册立即生效、自动登录。</li>
+</ul>
+<p>用户列表操作：</p>
+<ul>
+  <li><b>通过审核 / 拒绝：</b>只对「待审核」账号显示；通过后立即生效，拒绝则删除该申请。</li>
+  <li><b>设额度：</b>直接修改账户余额。</li>
+  <li><b>授权：</b>设置该用户可用的资源和模型（见 5.5）。</li>
+  <li><b>设客户倍率：</b>给该客户设置附加倍率（×1 = 不加价）。</li>
+  <li><b>重置密码 / 停用 / 删除：</b>停用后该用户无法登录、名下密钥失效；删除会一并删除其密钥和邀请码记录。</li>
+</ul>
+<div class="note"><b>新账号默认全部授权：</b>allowedModels / allowedChannelIds 空白数组 = 全部资源、全部模型，后续新增资源也自动可见。只有当管理员勾选过指定项目后才会变成受限。</div>
+
+<h2 id="s5-5">5.5 模型授权（模型广场五类筛选）</h2>
+<p>「用户管理 → 授权」弹窗里，模型列表来自完整模型广场，并按五个维度分类：</p>
+<ul>
+  <li><b>供应商：</b>如 Anthropic、OpenAI、Google、DeepSeek……</li>
+  <li><b>可用令牌分组：</b>参考站 27 个令牌分组（只用于筛选，不暴露内部折扣）。</li>
+  <li><b>计费类型：</b>按量计费 / 按次计费 / 视频按秒计费。</li>
+  <li><b>标签：</b>对话、图像生成、视频生成、代码、嵌入与重排、阶梯定价、缓存计费等。</li>
+  <li><b>端点类型：</b>OpenAI / Anthropic / Gemini / Responses / OpenAI Video 等。</li>
+</ul>
+<p>支持搜索、全选当前筛选、清空。<b>不勾选任何资源/模型 = 全部可用（默认）；全部勾选也等同于“全部”</b>，以后新增的资源/模型会自动可见。可预授权尚未接入的模型，接入后自动生效。</p>
+
+<h2 id="s5-6">5.6 密钥管理（含从模型广场选择模型）</h2>
+<p>「密钥 → 添加密钥」，字段说明：</p>
+<table>
+  <tr><th style="width:100px">字段</th><th>含义与建议</th></tr>
+  <tr><td>名称 / 备注</td><td>标识用途，如「客户A-生产环境」。</td></tr>
+  <tr><td>可用资源</td><td>勾选本密钥可用的资源；不勾选 = 全部已授权资源。支持全选/清空与已选数量提示。</td></tr>
+  <tr><td>允许的模型</td><td>点「从模型广场选择」打开模型选择器：支持搜索与五类筛选、全选当前筛选、清空。<b>管理员默认可勾选全部模型；普通用户只能勾选管理员已授权的模型，未授权模型显示「未授权」且不可勾选。</b>不选择 = 全部已授权模型。</td></tr>
+  <tr><td>额度上限</td><td>本密钥周期内最多消耗的额度（空 = 不限）。客户限量建议必设。</td></tr>
+  <tr><td>重置周期</td><td>不重置 / 每日 / 每周 / 每月。</td></tr>
+  <tr><td>RPM / TPM</td><td>每分钟请求数 / Token 数上限，用于防打爆。</td></tr>
+  <tr><td>过期时间</td><td>到点自动失效（401）。</td></tr>
+</table>
+<ul>
+  <li><b>一键快速创建：</b>自动生成名称，默认允许全部模型、不限资源/额度/限速、永不过期。</li>
+  <li><b>Key 只完整显示一次：</b>创建成功弹窗关闭后，列表里仍可用复制按钮再次复制，但页面不会长期明文显示。泄露后请停用并重新创建。</li>
+  <li>编辑密钥可改名称、备注、额度、周期、限流、过期时间和模型白名单；可用资源只在创建时选择。</li>
+</ul>
+
+<h2 id="s5-7">5.7 模型价格与定价系数</h2>
+<ul>
+  <li><b>模型广场定价系数：</b>「模型价格 → 模型广场定价系数」设置全局汇率和折扣，标准倍率 = 汇率 × 折扣（默认 6.70 × 0.50 = 3.35）；点「同步参考站价格」抓取最新参考价。</li>
+  <li><b>客户专属倍率（附加）：</b>选择具体客户设置（默认 ×1），叠加在标准价上，同时影响模型广场展示价与实际扣费；管理员账号不参与。</li>
+  <li><b>基础倍率表：</b>按模型调整输入/输出倍率；同步自参考站的模型使用参考价折算的基础倍率。普通用户只读。</li>
+</ul>
+<div class="warn">汇率和折扣属于内部定价信息：只在管理员控制台展示；公开模型广场接口与普通用户控制台不下发这两个字段，也不下发参考站分组折扣。</div>
+
+<h2 id="s5-8">5.8 充值、兑换码与对账</h2>
+<ol class="steps">
+  <li><b>发卡密：</b>「兑换码 → 生成」，设每张额度和数量，把码发给用户。</li>
+  <li><b>用户兑换：</b>用户在「兑换码」页输入后到账，只增加兑换者自己的额度。</li>
+  <li><b>充值申请：</b>用户在「充值」页提交金额（元）与备注；按 1 元 = 100 额度折算，申请不立即到账。</li>
+  <li><b>审核：</b>管理员在「充值 → 充值申请审核」点「到账」或「拒绝」。</li>
+  <li><b>直充：</b>管理员可在「管理员充值」区给任意用户加额度（写流水）。</li>
+  <li><b>对账：</b>「充值」页流水与「使用明细」按用户/模型/资源查看消费。</li>
+</ol>
+<div class="note"><b>两种额度：</b>用户额度是账户总余额，不足返回 <code>402</code>；密钥额度是单密钥周期上限，用尽或触发 RPM/TPM 返回 <code>429</code>。</div>
+
+<h2 id="s5-9">5.9 路由策略</h2>
+<p>「路由策略 → 保存策略」：策略名（字母/数字/下划线/连字符）、类型（failover / weighted）、每行一个模型名（weighted 在模型名后写权重）。</p>
+<pre><code># 示例：prod-chain（failover）
+hunyuan-turbos-latest
+deepseek-chat</code></pre>
+<p>客户端调用时 <code>model</code> 填 <code>policy/prod-chain</code>；第一个模型失败自动切第二个。策略只对管理员可见，客户端无需再把策略名写进密钥模型白名单。</p>
+
+<h2 id="s5-10">5.10 日志、分析与设置</h2>
+<ul>
+  <li><b>使用明细：</b>按模型/状态筛选，点击任意行看概览/请求/响应详情（请求响应已做 PII 脱敏）。</li>
+  <li><b>概览 Analytics：</b>常规（按模型/资源/密钥聚合）、高级（分组堆叠、数据汇总 CSV）、安全（脱敏、受限密钥、失败请求）。</li>
+  <li><b>设置：</b>修改自己的密码；管理员可改站点名称、清空日志。</li>
+  <li><b>命令面板：</b>控制台内按 <b>Ctrl+K / Cmd+K</b> 搜索页面、渠道、密钥、策略、模型并跳转。</li>
+</ul>
+</div>
+
+<div class="section" id="s6">
+<h1>六、普通用户操作指南</h1>
+
+<h2 id="s6-1">6.1 注册与登录（免邀请码，需审核）</h2>
+<ol class="steps">
+  <li>打开 <code>http://127.0.0.1:3000/console</code>。</li>
+  <li>没有账号时点「免费注册（需管理员审核）」。</li>
+  <li>填写用户名（2-24 位字母/数字/下划线/连字符）、密码（至少 6 位）、确认密码。</li>
+  <li>邀请码可留空；留空则注册后进入「待审核」，管理员在用户列表通过后即可登录。填写有效邀请码则立即生效。</li>
+  <li>审核通过后，用用户名和密码登录。</li>
+</ol>
+
+<h2 id="s6-2">6.2 模型价格页与「去使用」</h2>
+<ul>
+  <li>左侧「模型价格」展示你当前可用模型及价格，<b>该页只读，不能在这里直接调用模型</b>。</li>
+  <li>每行最右侧点「去使用」，页面会自动跳到 Playground 并勾选该模型。</li>
+  <li>「查看前台模型广场」可浏览全部参考价，但模型广场列出的模型不一定都已接入；只有控制台里能看到的模型才是你实际可调用的。</li>
+</ul>
+
+<h2 id="s6-3">6.3 Playground：选择并对比模型</h2>
+<ol class="steps">
+  <li>左侧进入「Playground」。</li>
+  <li>「使用密钥」选择你创建的密钥（没有则先创建）。</li>
+  <li>「选择模型（2-4 个）」勾选要对比的模型。</li>
+  <li>输入同一段 Prompt，点「并排发送」；每个面板独立流式输出，可单独停止。</li>
+</ol>
+<div class="tip">Playground 的请求走真实计费并写入使用明细，请用测试内容。</div>
+
+<h2 id="s6-4">6.4 创建密钥</h2>
+<ol class="steps">
+  <li>「密钥 → 添加密钥」。</li>
+  <li>填名称；「选择可用资源」勾选需要的资源（不勾选 = 全部已授权资源）。</li>
+  <li>「允许的模型」点「从模型广场选择」：可搜索并按五类筛选；你只能勾选管理员已授权的模型，未授权的显示「未授权」。不选择 = 全部已授权模型。</li>
+  <li>按需设置额度上限、重置周期、RPM/TPM、过期时间。</li>
+  <li>保存后立刻复制弹窗里的 <code>sk-...</code>（只完整显示一次）。</li>
+</ol>
+
+<h2 id="s6-5">6.5 充值与兑换码</h2>
+<ul>
+  <li><b>兑换码：</b>在「兑换码」页输入管理员发的卡密，点击兑换到账。</li>
+  <li><b>充值申请：</b>在「充值」页填写金额（元）和备注（如转账单号）提交；等待管理员审核到账，1 元 = 100 额度。</li>
+  <li><b>查看记录：</b>「充值」页可见自己的申请状态；「使用明细」可见每次请求消耗。</li>
+</ul>
+</div>
+
+<div class="section" id="s7">
+<h1>七、客户端调用 API</h1>
+<p>统一地址：<code>http://127.0.0.1:3000/v1</code>，鉴权头：<code>Authorization: Bearer sk-你的密钥Key</code>。</p>
+<h3>curl</h3>
+<pre><code>curl http://127.0.0.1:3000/v1/chat/completions \
+  -H "Authorization: Bearer sk-你的密钥Key" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "deepseek-chat", "messages": [{"role": "user", "content": "你好"}]}'</code></pre>
+<h3>Python（openai 库）</h3>
+<pre><code>from openai import OpenAI
+client = OpenAI(base_url="http://127.0.0.1:3000/v1", api_key="sk-你的密钥Key")
+resp = client.chat.completions.create(model="deepseek-chat",
+    messages=[{"role": "user", "content": "你好"}])
+print(resp.choices[0].message.content)</code></pre>
+<h3>Node.js</h3>
+<pre><code>import OpenAI from 'openai';
+const client = new OpenAI({ baseURL: 'http://127.0.0.1:3000/v1', apiKey: 'sk-你的密钥Key' });
+const r = await client.chat.completions.create({ model: 'deepseek-chat', messages: [{ role: 'user', content: '你好' }] });
+console.log(r.choices[0].message.content);</code></pre>
+<p>流式输出加 <code>"stream": true</code>；模型列表接口 <code>GET /v1/models</code>。</p>
+<h3>常用客户端配置速查</h3>
+<table>
+  <tr><th>客户端</th><th>配置位置</th><th>填写内容</th></tr>
+  <tr><td>NextChat</td><td>设置 → 自定义接口</td><td>接口地址 = Base URL，API Key = 密钥</td></tr>
+  <tr><td>Chatbox</td><td>设置 → 添加自定义提供方</td><td>API 域名 = Base URL，密钥 = 密钥</td></tr>
+  <tr><td>Cherry Studio</td><td>设置 → 添加 OpenAI 兼容提供商</td><td>API 地址 + 密钥</td></tr>
+  <tr><td>Dify</td><td>模型供应商 → OpenAI-API-compatible</td><td>Endpoint + Key + 模型名</td></tr>
+  <tr><td>Codex CLI</td><td>环境变量</td><td><code>OPENAI_BASE_URL</code> + <code>OPENAI_API_KEY</code></td></tr>
+  <tr><td>任意 OpenAI SDK</td><td>初始化参数</td><td><code>base_url</code> + <code>api_key</code></td></tr>
+</table>
+</div>
+
+<div class="section" id="s8">
+<h1>八、模型广场与价格体系</h1>
+<ul>
+  <li>模型广场参考价来自省省AI公开接口 <code>/api/pricing</code>，可点击「同步参考站价格」或运行 <code>npm run market:prices</code> 刷新。</li>
+  <li>口径：每个模型取可用令牌分组中的最低倍率，参考 USD 价 ×（汇率 × 折扣）= 本站标准人民币价；默认汇率 6.70、折扣 0.50，标准倍率 ×3.35。</li>
+  <li>分类维度：<b>供应商、可用令牌分组、计费类型、标签、端点类型</b>。标签由系统按模型用途与价格能力生成（对话/图像生成/视频生成/代码/嵌入与重排/阶梯定价/缓存计费）。</li>
+  <li>「已接入」标记表示该模型在当前网关有可用资源；没有标记的模型需要管理员先在资源管理中接入。</li>
+  <li>客户专属倍率：登录的普通用户按自己倍率看到个人生效价，管理员按标准价（×1）查看。</li>
+</ul>
+</div>
+
+<div class="section" id="s9">
+<h1>九、计费规则与错误码</h1>
+<h3>计费公式</h3>
+<pre><code>费用(额度) = ceil((输入Token × 输入基础倍率 × 客户专属倍率
+           + 输出Token × 输出基础倍率 × 客户专属倍率) / 100)</code></pre>
+<ul>
+  <li><b>1 额度 = 100 tokens</b>；金额展示 1 额度 = 0.01 元。</li>
+  <li>每百万 Token 消耗 = 基础倍率 × 客户专属倍率 × 10,000 额度。</li>
+  <li>同步自参考站的按量模型：基础倍率 = 参考站 USD 价/百万 Token × 标准倍率 / 100。</li>
+  <li>管理员固定客户专属倍率 ×1；普通用户默认 ×1，可由管理员单独调整。</li>
+  <li>每次请求检查顺序：密钥有效(401) → 密钥周期额度(429) → RPM/TPM(429) → 用户额度(402) → 模型可用渠道 → 转发计费。</li>
+</ul>
+<h3>错误码速查</h3>
+<table>
+  <tr><th>HTTP</th><th>code</th><th>含义</th><th>处理建议</th></tr>
+  <tr><td>401</td><td><code>invalid_api_key</code> / <code>token_expired</code></td><td>密钥无效或过期</td><td>换密钥 / 续期</td></tr>
+  <tr><td>402</td><td><code>insufficient_quota</code></td><td>用户额度用尽</td><td>充值申请或兑换码</td></tr>
+  <tr><td>403</td><td><code>model_not_allowed</code></td><td>模型不在用户授权或密钥白名单内</td><td>管理员调整授权/白名单</td></tr>
+  <tr><td>429</td><td><code>token_quota_exceeded</code></td><td>密钥周期额度用尽</td><td>等重置或提额</td></tr>
+  <tr><td>429</td><td><code>rate_limit_exceeded</code></td><td>RPM/TPM 限流</td><td>降低频率或提限</td></tr>
+  <tr><td>404</td><td><code>model_not_found</code></td><td>模型未接入/策略不存在</td><td>检查渠道与拼写</td></tr>
+  <tr><td>502</td><td><code>api_error</code></td><td>所有可用渠道失败</td><td>查使用明细</td></tr>
+</table>
+</div>
+
+<div class="section" id="s10">
+<h1>十、常见问题（FAQ）</h1>
+<h3>1. 普通用户为什么只看到旧的几个模型？</h3>
+<p>先让用户按 <b>Ctrl+F5</b> 强制刷新。仍只看到旧模型时，依次检查：① 管理员是否已编辑对应资源并勾选「接入全部模型」保存；② 该用户「授权」里是否仍是旧的模型白名单；③ 资源 Base URL 与 Key 是否有效（点「测试」）。</p>
+<h3>2. 模型广场里有 128 个模型，为什么用户只能用一部分？</h3>
+<p>模型广场是公开价格目录，不等于已接入。用户控制台只显示「已接入且已授权」的模型。要放开更多模型，请在资源管理给资源开启「接入全部模型」，并在用户授权里清空/全选模型。</p>
+<h3>3. Base URL 填什么？</h3>
+<p>填上游 API 接口地址，多数以 <code>/v1</code> 结尾。不要填上游网站控制台地址（例如 <code>/keys</code>、<code>/console/token</code>）。填错时「测试连通性」会提示“不是有效的模型列表”。</p>
+<h3>4. 能批量导入资源吗？</h3>
+<p>当前版本没有 CSV/Excel 一键导入，只能按流程逐条添加；「导出渠道 CSV」仅供导出查看。参见项目内《资源批量添加操作指南》。</p>
+<h3>5. 注册后为什么登录不了？</h3>
+<p>未填邀请码注册的账号处于「待审核」，需要管理员在「用户管理」点「通过审核」；填写有效邀请码注册则立即生效。提示“邀请码无效”说明码已使用或不存在。</p>
+<h3>6. 密钥泄露了怎么办？</h3>
+<p>在「密钥」列表停用并重新创建；旧密钥立即失效。</p>
+<h3>7. 怎么添加密钥模型白名单？</h3>
+<p>「密钥 → 添加密钥 → 允许的模型 → 从模型广场选择」，搜索/筛选后勾选；不勾选 = 全部已授权模型。</p>
+<h3>8. 忘记管理员密码？</h3>
+<p>用环境变量启动一次重置：<code>ADMIN_PASSWORD='新密码' node server.js</code>（会重设 admin 密码，之后正常启动）。</p>
+</div>
+
+<div class="section" id="s11">
+<h1>十一、附录：环境变量、数据与安全</h1>
+<h3>环境变量</h3>
+<table>
+  <tr><th>变量</th><th>默认</th><th>说明</th></tr>
+  <tr><td><code>PORT</code></td><td><code>3000</code></td><td>监听端口</td></tr>
+  <tr><td><code>HOST</code></td><td><code>127.0.0.1</code></td><td>监听地址；局域网访问改 <code>0.0.0.0</code></td></tr>
+  <tr><td><code>STORE</code></td><td><code>./data/store.json</code></td><td>数据文件路径</td></tr>
+  <tr><td><code>ADMIN_PASSWORD</code></td><td>首次随机</td><td>设置/重置管理员密码</td></tr>
+</table>
+<h3>数据与备份</h3>
+<ul>
+  <li>数据全部保存在 <code>data/store.json</code>；备份 = 复制该文件；迁移 = 拷贝整个目录 + 该文件。</li>
+  <li>上游 API Key 以明文保存，请勿外传数据文件。</li>
+</ul>
+<h3>安全建议</h3>
+<ul>
+  <li>默认只监听 127.0.0.1；对外提供服务前务必修改管理员密码，并通过反向代理启用 HTTPS。</li>
+  <li>客户端密钥按最小权限发放：限制资源、模型白名单、额度上限与过期时间。</li>
+  <li>日志落盘前已对邮箱/手机号/卡号做 PII 脱敏。</li>
+</ul>
+<h3>维护命令</h3>
+<table>
+  <tr><th>命令</th><th>说明</th></tr>
+  <tr><td><code>node server.js</code></td><td>启动服务</td></tr>
+  <tr><td><code>npm run market:prices</code></td><td>重新抓取模型广场参考价快照</td></tr>
+  <tr><td><code>npm run catalog</code></td><td>刷新公开模型目录快照</td></tr>
+  <tr><td><code>npm test</code></td><td>运行冒烟测试</td></tr>
+</table>
+</div>
+
+</body>
+</html>
