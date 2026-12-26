@@ -273,6 +273,7 @@
           <p class="hint">计费口径：每百万 Token = 倍率 × 10,000 额度（1 额度 = 100 tokens；金额口径 1 额度 = 0.01 元）。
             标准价来自内置默认倍率或管理员设置的基础倍率；点击「调整基础倍率」可修改标准价，客户专属倍率请使用上方「客户专属倍率（附加）」。</p>
           <p class="hint" id="pricing-personal-note" style="display:none"></p>
+          <p class="hint" id="pricing-use-hint" style="display:none">这里只用于查看模型和价格。要使用某个模型，请点击表格里的「去使用」，会跳转到 Playground 并自动勾选该模型；只有管理员已接入且已授权给你的模型才会出现在这里。</p>
           <div class="ptabs" id="pricing-tabs"></div>
           <div id="pricing-table"></div>
         </div>
@@ -1734,6 +1735,7 @@ function renderPricing() {
     $('pricing-personal-note').style.display = '';
     $('pricing-personal-note').textContent = `模型广场标准倍率：× ${fmtMarketMultiplier(market.multiplier)}；你的客户专属倍率：× ${fmtMarketRatio(marketRatio)}（叠加在标准倍率上，对实际扣费同样生效）`;
   }
+  $('pricing-use-hint').style.display = isAdmin ? 'none' : '';
 
   const vendorList = isAdmin ? [] : [...new Set(models.map((m) => m.vendor || '未分类'))].sort((a, b) => a.localeCompare(b, 'zh-CN'));
   const tabs = isAdmin
@@ -1794,9 +1796,9 @@ function renderPricing() {
         <td class="mono">${nf(Math.round(r.ir * 10000))}</td>
         <td class="mono">${nf(Math.round(r.or * 10000))}</td>
         <td>${r.pricingSource === 'custom' ? '<span class="badge warn">自定义</span>' : r.pricingSource === 'reference' ? '<span class="badge info">参考价</span>' : '<span class="chip gray">默认</span>'}</td>
-        <td>${canEditPricing
-          ? `<button class="btn small" onclick="editPricing('${esc(r.model).replace(/'/g, "\\'")}')">${actionLabel}</button>`
-          : '<span style="color:var(--text-4);font-size:12px">仅管理员可调</span>'}</td>
+        <td style="white-space:nowrap">${canEditPricing
+          ? `<button class="btn small" onclick="editPricing('${esc(r.model).replace(/'/g, "\\'")}')">${actionLabel}</button> `
+          : ''}<button class="btn small" title="打开 Playground 并选中此模型" onclick="useModelInPlayground('${esc(r.model).replace(/'/g, "\\'")}')">去使用</button></td>
       </tr>`).join('') + '</tbody></table>'
     : `<div class="empty">${emptyText}</div>`;
 }
@@ -1811,6 +1813,22 @@ function editPricing(model) {
   $('pr-input').value = custom ? custom.inputRatio : (info ? info.inputRatio : def.input);
   $('pr-output').value = custom ? custom.outputRatio : (info ? info.outputRatio : def.output);
   openModal('modal-pricing');
+}
+function useModelInPlayground(model) {
+  const wanted = String(model || '');
+  goPage('playground');
+  const boxes = [...document.querySelectorAll('#pg-models .pg-chk')];
+  const target = boxes.find((i) => i.value === wanted);
+  if (!target) {
+    toast(`当前账号没有可用模型「${wanted}」，请刷新页面或联系管理员`, false);
+    return;
+  }
+  boxes.forEach((i) => { i.checked = false; });
+  target.checked = true;
+  target.dispatchEvent(new Event('change', { bubbles: true }));
+  if (!$('pg-token').value) toast('已选中模型，请先创建或选择秘钥后再发送 Prompt', false);
+  else toast(`已选中模型：${wanted}`);
+  $('pg-prompt').focus();
 }
 $('btn-save-pricing').onclick = async () => {
   const { status, data } = await api('/admin/api/pricing', {
