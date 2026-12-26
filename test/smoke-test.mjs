@@ -433,6 +433,8 @@ async function main() {
   check('添加密钥弹窗默认内嵌模型广场选择器',
     ['tkm-q', 'tkm-filter-vendor', 'tkm-filter-group', 'tkm-filter-billing', 'tkm-filter-tag', 'tkm-filter-endpoint', 'tkm-select-visible', 'tkm-clear']
       .every((id) => consoleText.includes(`id="${id}"`)) && !consoleText.includes('btn-pick-tk-models'));
+  check('添加密钥弹窗不显示令牌分组配置（由管理员在用户管理中配置）',
+    !consoleText.includes('id="tk-resource-section"') && !consoleText.includes('id="tk-channels"'));
 
   // 30c. 全新数据文件 + 未设密码 → 随机初始密码可登录（跨机部署场景）
   const freshTmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-gateway-fresh-'));
@@ -554,8 +556,8 @@ async function main() {
   r = await post(`${GW}/admin/api/tokens`, uadmin, { action: 'add', name: 'alice-密钥', channelIds: [], rpmLimit: 1 });
   check('用户创建密钥成功（含 RPM 限流）', r.status === 200 && r.data.token.rpmLimit === 1);
   const aliceKey = r.data.token.key;
-  r = await post(`${GW}/admin/api/tokens`, uadmin, { action: 'add', name: '未选择令牌分组', channelIds: [], models: null, enabled: false });
-  check('未选择令牌分组的新密钥默认不生效', r.status === 200 && r.data.token.enabled === false);
+  r = await post(`${GW}/admin/api/tokens`, uadmin, { action: 'add', name: '跟随用户授权', channelIds: [], models: null });
+  check('新密钥默认启用并跟随管理员配置的用户授权', r.status === 200 && r.data.token.enabled === true && r.data.token.channelIds.length === 0);
   const authAlice = { Authorization: 'Bearer ' + aliceKey };
   const ovA1 = await get(`${GW}/admin/api/overview`, uadmin);
   r = await post(`${GW}/v1/chat/completions`, authAlice, { model: 'mock-gpt-4o', messages: [{ role: 'user', content: 'hi' }] });

@@ -654,7 +654,7 @@
               <ol class="role-steps">
                 <li><b>登录：</b>管理员已建号就直接登录；否则在登录页点「免费注册」提交申请（等待管理员通过审核），或填写邀请码注册立即生效。</li>
                 <li><b>看自己的用量：</b>「概览」→ 常规 / 高级 / 安全 + 近 7 天 / 近 30 天 / 本月；普通用户只统计本人数据。</li>
-                <li><b>创建密钥：</b>「密钥管理」→「添加密钥」→ 填名称、勾选令牌分组（不选择则密钥默认停用）、在模型广场中勾选允许的模型并设置限额 →「保存」，弹窗里的 <code>sk-...</code> 立即保存。</li>
+                <li><b>创建密钥：</b>「密钥管理」→「添加密钥」→ 填名称、在模型广场中勾选允许的模型并设置限额 →「保存」，弹窗里的 <code>sk-...</code> 立即保存。令牌分组由管理员在「用户管理 → 授权」中配置，密钥自动继承用户授权。</li>
                 <li><b>开始调用：</b>「Playground」选密钥、勾 2–4 个模型试跑；外部客户端按本页下方 Base URL + 密钥接入。</li>
                 <li><b>充值：</b>在「充值」页提交充值申请（1 元 = 100 额度），管理员确认后到账；也可在「兑换码」页兑换管理员发放的卡密。</li>
                 <li><b>对账与安全：</b>「使用明细」看每次请求；「设置」改密码；「2FA」目前只有签名会话保护说明。</li>
@@ -759,17 +759,6 @@
   <div class="modal-body">
     <label>密钥名称</label><input id="tk-name" placeholder="例如：NextChat / 我的脚本" />
     <label>备注（可选）</label><input id="tk-note" placeholder="" />
-    <div id="tk-resource-section">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:14px">
-        <label id="tk-channels-label" style="margin:0">令牌分组</label>
-        <span style="display:flex;gap:6px;flex:none">
-          <button type="button" class="btn small" id="tk-resource-all">全选</button>
-          <button type="button" class="btn small" id="tk-resource-clear">清空</button>
-        </span>
-      </div>
-      <div id="tk-channels" style="max-height:140px;overflow:auto;border:1px solid var(--line);border-radius:9px;padding:6px 10px"></div>
-      <p class="hint" id="tk-resource-summary" style="margin:6px 0 0"></p>
-    </div>
     <label id="tk-models-label">允许的模型</label>
     <div class="ua-filter-row">
       <input id="tkm-q" type="search" placeholder="搜索模型名、供应商、标签…" autocomplete="off" />
@@ -813,8 +802,8 @@
 <div class="modal-mask hidden" id="modal-user-access"><div class="modal">
   <div class="modal-head"><h3 id="user-access-title">用户授权</h3><button class="modal-x" onclick="closeModal('modal-user-access')">✕</button></div>
   <div class="modal-body">
-    <p class="hint" style="margin:0 0 10px">勾选后仅允许所选；不勾选任何项 = 全部可用（默认）。全部勾选也视为“全部”，以后新增的资源/模型会自动可用。</p>
-    <label>允许的资源</label>
+    <p class="hint" style="margin:0 0 10px">管理员在此为用户配置令牌分组和允许的模型；勾选后仅允许所选，不勾选任何项 = 全部可用（默认）。全部勾选也视为“全部”，以后新增的资源/模型会自动可用。</p>
+    <label>令牌分组</label>
     <div id="ua-channels" style="max-height:150px;overflow:auto;border:1px solid var(--line);border-radius:9px;padding:6px 10px"></div>
     <label>允许的模型 <span class="muted" id="ua-model-count" style="font-weight:400"></span></label>
     <div class="ua-filter-row">
@@ -1913,18 +1902,6 @@ $('btn-save-pricing-user').onclick = async () => {
 /* ---------------- 密钥 ---------------- */
 const PERIOD_LABEL = { none: '不重置', daily: '每日', weekly: '每周', monthly: '每月' };
 
-function updateTokenResourceSummary() {
-  const inputs = [...document.querySelectorAll('#tk-channels input')];
-  const n = inputs.filter((i) => i.checked).length;
-  const el = $('tk-resource-summary');
-  if (!el) return;
-  if (!inputs.length) {
-    el.textContent = '暂无令牌分组，请先在资源管理添加。';
-  } else {
-    el.textContent = n ? `已选择 ${n} 个令牌分组，仅这些资源可用。` : '未选择令牌分组：密钥创建后默认不生效。';
-  }
-}
-
 const TK_FILTERS = { q: '', vendor: 'all', group: 'all', billing: 'all', tag: 'all', endpoint: 'all' };
 let TK_MODELS = [];
 let TK_SELECTED = new Set();
@@ -2047,7 +2024,6 @@ function initTkModelPicker() {
 function renderTokens() {
   const d = S.data;
   const isAdmin = isAdminAccount();
-  const prevCheckedResources = new Set([...document.querySelectorAll('#tk-channels input:checked')].map((i) => i.value));
   const stat = (id) => d.tokenStats.find((x) => x.id === id) || { requests: 0, tokensUsed: 0, quotaUsed: 0, limitUsed: 0, quotaLimit: null, resetPeriod: 'none', expiresAt: null, expired: false };
   const rows = d.tokens.map((t) => {
     const st = stat(t.id);
@@ -2061,7 +2037,7 @@ function renderTokens() {
     const resources = resourceList();
     const resourceNames = t.channelIds.length
       ? t.channelIds.map((id) => { const r = resources.find((x) => x.id === id); return `<span class="chip">${esc(r ? r.name : id)}</span>`; }).join('')
-      : '<span class="muted">未选择令牌分组</span>';
+      : '<span class="muted">按用户授权</span>';
     const channelCell = `<td>${resourceNames}</td>`;
     return `<tr>
       <td><b>${esc(t.name)}</b>${t.note ? '<br><span class="muted">' + esc(t.note) + '</span>' : ''}</td>
@@ -2083,13 +2059,7 @@ function renderTokens() {
     ? `<table><thead><tr><th>密钥</th><th>Key</th><th>令牌分组</th><th>允许模型</th><th>额度（已用/上限）</th><th>过期时间</th><th>请求数</th><th>状态</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table>`
     : '<div class="empty">还没有密钥，点击右上角「添加密钥」或「一键快速创建」创建一个吧</div>';
 
-  const resources = resourceList();
-  $('tk-channels').innerHTML = resources.map((r) =>
-    `<label class="tk-resource-option" title="${esc((r.models || []).slice(0, 8).join('、') + ((r.models || []).length > 8 ? ' 等' : ''))}"><input type="checkbox" value="${r.id}" ${prevCheckedResources.has(r.id) ? 'checked' : ''} /><span>${esc(r.name)}</span><span class="muted" style="margin-left:auto;font-size:11px;white-space:nowrap">${(r.models || []).length} 个模型</span></label>`).join('')
-    || `<span class="muted">${isAdmin ? '请先添加渠道' : '暂无已授权资源，请联系管理员'}</span>`;
-  $('tk-channels-label').textContent = '令牌分组';
   $('tk-models-label').textContent = '允许的模型';
-  updateTokenResourceSummary();
   const sel = $('guide-token'); const prev = sel.value;
   sel.innerHTML = d.tokens.map((t) => `<option value="${t.id}">${esc(t.name)}（${esc(t.key)}）</option>`).join('') || '<option value="">（还没有密钥）</option>';
   if (prev) sel.value = prev;
@@ -2106,10 +2076,6 @@ function openTokenModal(editId) {
   $('tk-name').value = ''; $('tk-note').value = ''; $('tk-limit').value = ''; $('tk-period').value = 'none'; $('tk-expires').value = '';
   $('tk-rpm').value = ''; $('tk-tpm').value = ''; $('tk-models').value = '';
   TK_SELECTED = new Set();
-  document.querySelectorAll('#tk-channels input').forEach((i) => (i.checked = false));
-  const showChannels = !editId;
-  $('tk-resource-section').style.display = showChannels ? '' : 'none';
-  updateTokenResourceSummary();
   if (editId) {
     const t = S.data.tokens.find((x) => x.id === editId);
     if (t) {
@@ -2133,15 +2099,6 @@ function openTokenModal(editId) {
 }
 
 $('btn-add-token').onclick = () => openTokenModal(null);
-$('tk-resource-all').onclick = () => {
-  document.querySelectorAll('#tk-channels input').forEach((i) => (i.checked = true));
-  updateTokenResourceSummary();
-};
-$('tk-resource-clear').onclick = () => {
-  document.querySelectorAll('#tk-channels input').forEach((i) => (i.checked = false));
-  updateTokenResourceSummary();
-};
-$('tk-channels').addEventListener('change', updateTokenResourceSummary);
 $('tkm-filter-reset').onclick = () => {
   Object.assign(TK_FILTERS, { q: '', vendor: 'all', group: 'all', billing: 'all', tag: 'all', endpoint: 'all' });
   $('tkm-q').value = '';
@@ -2197,7 +2154,6 @@ window.editToken = function (id) { openTokenModal(id); };
 $('btn-save-token').onclick = async () => {
   const name = $('tk-name').value.trim();
   if (!name) return toast('请填写密钥名称', false);
-  const channelIds = [...document.querySelectorAll('#tk-channels input:checked')].map((i) => i.value);
   const models = $('tk-models').value.split(/[\n,，]/).map((s) => s.trim()).filter(Boolean);
   const common = {
     name, note: $('tk-note').value.trim(),
@@ -2214,11 +2170,10 @@ $('btn-save-token').onclick = async () => {
     else toast(data.error || '更新失败', false);
     return;
   }
-  const { status, data } = await api('/admin/api/tokens', { action: 'add', ...common, channelIds, enabled: channelIds.length > 0 });
+  const { status, data } = await api('/admin/api/tokens', { action: 'add', ...common, channelIds: [] });
   if (status !== 200) return toast(data.error || '创建失败', false);
   closeModal('modal-token-add');
   $('new-token-key').textContent = data.token.key;
-  if (data.token && data.token.enabled === false) toast('密钥已创建：未选择令牌分组，默认停用', false);
   openModal('modal-token-created');
   await load();
 };
@@ -3603,7 +3558,7 @@ window.editUserAccess = function (id) {
   $('ua-model-q').value = '';
   uaSetFilterOptions();
   renderUaModels();
-  $('ua-note').textContent = '不勾选任何资源 = 允许全部资源；不勾选任何模型 = 允许全部模型。全部勾选同样视为“全部”，以后新增的资源/模型会自动可用。';
+  $('ua-note').textContent = '不勾选任何令牌分组 = 允许全部令牌分组；不勾选任何模型 = 允许全部模型。全部勾选同样视为“全部”，以后新增的资源/模型会自动可用。';
   openModal('modal-user-access');
 };
 
