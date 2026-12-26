@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8" />
@@ -56,7 +56,7 @@
   <div class="meta">
     <div><b>文档版本：</b>v2.0 · 2026-12-26（以当前控制台实际界面为准）</div>
     <div><b>适用系统：</b>MinMaxAI 自托管网关（Node.js，零依赖）</div>
-    <div><b>默认地址：</b>管理控制台 http://127.0.0.1:3000/console · 统一 API http://127.0.0.1:3000/v1</div>
+    <div><b>默认地址：</b>管理控制台 https://www.minmaxai.cn/console · 统一 API https://www.minmaxai.cn/v1</div>
     <div><b>读者对象：</b>站点管理员、运营人员、普通用户</div>
   </div>
 </div>
@@ -97,7 +97,7 @@
 <h1>一、系统能做什么（1 分钟读懂）</h1>
 <p>MinMaxAI 是一个自托管的 <b>OpenAI 兼容模型网关（中转站）</b>：管理员把各家的上游 API 账号配进来，再给本站用户发放虚拟密钥，用户就可以用统一的接口调用多家模型，系统统一完成鉴权、计费、限额和故障切换。</p>
 <ul>
-  <li><b>统一入口：</b>所有模型都走 <code>http://127.0.0.1:3000/v1</code>，客户端无需改协议。</li>
+  <li><b>统一入口：</b>所有模型都走 <code>https://www.minmaxai.cn/v1</code>，客户端无需改协议。</li>
   <li><b>多用户计费：</b>每个用户有独立额度，每个密钥可设资源范围、模型白名单、额度上限、RPM/TPM 和过期时间。</li>
   <li><b>模型广场：</b>公开 <code>/pricing</code> 页面展示同步自省省AI的参考价，按「汇率 × 折扣」折算出本站人民币标准价，并支持供应商、可用令牌分组、计费类型、标签、端点类型筛选。</li>
   <li><b>高可用：</b>同一个模型可配置多个渠道，自动轮询与故障转移；还支持命名路由策略（failover / weighted）。</li>
@@ -114,7 +114,7 @@
   <tr><td>渠道 / 资源</td><td>一个上游平台账号的配置：Base URL + 上游 API Key + 可用模型。用户侧叫「资源」，管理员侧叫「渠道」。</td></tr>
   <tr><td>上游 API Key</td><td>在供应商网站申请的真实密钥（如 <code>sk-...</code>），只在「资源管理」里填写，不会下发给普通用户。</td></tr>
   <tr><td>密钥（Token / 虚拟 Key）</td><td>本站发给用户的虚拟调用凭证（<code>sk-</code> 开头）。用户用它调用网关，费用记在所属用户账上。</td></tr>
-  <tr><td>Base URL</td><td>上游接口地址前缀，多数为「官网 API 地址 + /v1」。本站统一地址为 <code>http://127.0.0.1:3000/v1</code>。</td></tr>
+  <tr><td>Base URL</td><td>上游接口地址前缀，多数为「官网 API 地址 + /v1」。本站统一地址为 <code>https://www.minmaxai.cn/v1</code>。</td></tr>
   <tr><td>额度（Quota）</td><td>站内虚拟货币。1 额度 = 100 tokens，展示口径 1 额度 = 0.01 元。用户额度池用尽返回 402。</td></tr>
   <tr><td>倍率（Ratio）</td><td>模型的计费系数。标准倍率 = 汇率 × 折扣；客户专属倍率按用户叠加。管理员账号固定 ×1。</td></tr>
   <tr><td>模型广场</td><td>公开价格目录 <code>/pricing</code>：同步参考站全部模型参考价，展示本站折算人民币价。模型广场「有价」不等于「已接入」。</td></tr>
@@ -136,20 +136,21 @@
 <h2>3.2 启动</h2>
 <pre><code>node server.js</code></pre>
 <p>Windows 可双击 <code>start.bat</code>。首次启动终端会打印随机初始管理员密码，例如：</p>
-<pre><code>管理后台: http://127.0.0.1:3000/
-统一 API 地址: http://127.0.0.1:3000/v1
+<pre><code>管理后台: https://www.minmaxai.cn/
+统一 API 地址: https://www.minmaxai.cn/v1
 管理员账号: admin
 初始管理员密码: xxxxxxxx（首次启动随机生成，请立即登录并修改）</code></pre>
 <ul>
   <li>想指定初始/重置管理员密码：<code>$env:ADMIN_PASSWORD='你的密码'; node server.js</code>（PowerShell）。</li>
-  <li>启动后浏览器打开 <code>http://127.0.0.1:3000/console</code> 登录。</li>
+  <li>启动后浏览器打开 <code>https://www.minmaxai.cn/console</code> 登录。</li>
   <li>命令行窗口不要关闭，否则服务停止。</li>
 </ul>
+<div class="note">本手册统一使用公网域名 <code>www.minmaxai.cn</code> 作为访问地址示例；如果只是在本机直接运行 <code>node server.js</code>，终端会打印本机监听地址，功能完全相同。</div>
 <h2>3.3 环境变量</h2>
 <table>
   <tr><th>变量</th><th>默认</th><th>说明</th></tr>
   <tr><td><code>PORT</code></td><td><code>3000</code></td><td>监听端口。</td></tr>
-  <tr><td><code>HOST</code></td><td><code>127.0.0.1</code></td><td>监听地址；要局域网访问改 <code>0.0.0.0</code>。</td></tr>
+  <tr><td><code>HOST</code></td><td><code>0.0.0.0</code></td><td>监听地址（公网部署时监听所有网卡，再经反向代理绑定 <code>www.minmaxai.cn</code>）。</td></tr>
   <tr><td><code>STORE</code></td><td><code>./data/store.json</code></td><td>数据文件路径；迁移数据=拷贝此文件。</td></tr>
   <tr><td><code>ADMIN_PASSWORD</code></td><td>首次随机</td><td>设置/重置管理员密码（显式提供才生效）。</td></tr>
 </table>
@@ -192,7 +193,7 @@
 
 <h2 id="s5-1">5.1 首次配置（5 分钟跑通）</h2>
 <ol class="steps">
-  <li>浏览器打开 <code>http://127.0.0.1:3000/console</code>，用 <code>admin</code> 和启动终端显示的初始密码登录。</li>
+  <li>浏览器打开 <code>https://www.minmaxai.cn/console</code>，用 <code>admin</code> 和启动终端显示的初始密码登录。</li>
   <li><b>改密码：</b>「设置 → 修改我的密码」。</li>
   <li><b>加资源：</b>「资源管理 → ＋ 添加供应商资源」→ 选平台预设或「自定义 OpenAI 兼容接口」→ 填 Base URL 和上游 API Key → 保持勾选「接入该上游账号全部模型」→「测试连通性」→「保存渠道」。</li>
   <li><b>开账号：</b>在「用户管理」直接建号；或让访客在登录页免费注册后，在用户列表点「通过审核」；也可以发邀请码让对方立即生效。新账号默认全部资源、全部模型可用。</li>
@@ -325,7 +326,7 @@ deepseek-chat</code></pre>
 
 <h2 id="s6-1">6.1 注册与登录（免邀请码，需审核）</h2>
 <ol class="steps">
-  <li>打开 <code>http://127.0.0.1:3000/console</code>。</li>
+  <li>打开 <code>https://www.minmaxai.cn/console</code>。</li>
   <li>没有账号时点「免费注册（需管理员审核）」。</li>
   <li>填写用户名（2-24 位字母/数字/下划线/连字符）、密码（至少 6 位）、确认密码。</li>
   <li>邀请码可留空；留空则注册后进入「待审核」，管理员在用户列表通过后即可登录。填写有效邀请码则立即生效。</li>
@@ -367,21 +368,21 @@ deepseek-chat</code></pre>
 
 <div class="section" id="s7">
 <h1>七、客户端调用 API</h1>
-<p>统一地址：<code>http://127.0.0.1:3000/v1</code>，鉴权头：<code>Authorization: Bearer sk-你的密钥Key</code>。</p>
+<p>统一地址：<code>https://www.minmaxai.cn/v1</code>，鉴权头：<code>Authorization: Bearer sk-你的密钥Key</code>。</p>
 <h3>curl</h3>
-<pre><code>curl http://127.0.0.1:3000/v1/chat/completions \
+<pre><code>curl https://www.minmaxai.cn/v1/chat/completions \
   -H "Authorization: Bearer sk-你的密钥Key" \
   -H "Content-Type: application/json" \
   -d '{"model": "deepseek-chat", "messages": [{"role": "user", "content": "你好"}]}'</code></pre>
 <h3>Python（openai 库）</h3>
 <pre><code>from openai import OpenAI
-client = OpenAI(base_url="http://127.0.0.1:3000/v1", api_key="sk-你的密钥Key")
+client = OpenAI(base_url="https://www.minmaxai.cn/v1", api_key="sk-你的密钥Key")
 resp = client.chat.completions.create(model="deepseek-chat",
     messages=[{"role": "user", "content": "你好"}])
 print(resp.choices[0].message.content)</code></pre>
 <h3>Node.js</h3>
 <pre><code>import OpenAI from 'openai';
-const client = new OpenAI({ baseURL: 'http://127.0.0.1:3000/v1', apiKey: 'sk-你的密钥Key' });
+const client = new OpenAI({ baseURL: 'https://www.minmaxai.cn/v1', apiKey: 'sk-你的密钥Key' });
 const r = await client.chat.completions.create({ model: 'deepseek-chat', messages: [{ role: 'user', content: '你好' }] });
 console.log(r.choices[0].message.content);</code></pre>
 <p>流式输出加 <code>"stream": true</code>；模型列表接口 <code>GET /v1/models</code>。</p>
@@ -459,7 +460,7 @@ console.log(r.choices[0].message.content);</code></pre>
 <table>
   <tr><th>变量</th><th>默认</th><th>说明</th></tr>
   <tr><td><code>PORT</code></td><td><code>3000</code></td><td>监听端口</td></tr>
-  <tr><td><code>HOST</code></td><td><code>127.0.0.1</code></td><td>监听地址；局域网访问改 <code>0.0.0.0</code></td></tr>
+  <tr><td><code>HOST</code></td><td><code>0.0.0.0</code></td><td>监听地址（公网部署时监听所有网卡，再经反向代理绑定 <code>www.minmaxai.cn</code>）</td></tr>
   <tr><td><code>STORE</code></td><td><code>./data/store.json</code></td><td>数据文件路径</td></tr>
   <tr><td><code>ADMIN_PASSWORD</code></td><td>首次随机</td><td>设置/重置管理员密码</td></tr>
 </table>
@@ -470,7 +471,7 @@ console.log(r.choices[0].message.content);</code></pre>
 </ul>
 <h3>安全建议</h3>
 <ul>
-  <li>默认只监听 127.0.0.1；对外提供服务前务必修改管理员密码，并通过反向代理启用 HTTPS。</li>
+  <li>对外提供服务请部署在反向代理之后并绑定域名 <code>www.minmaxai.cn</code>，务必修改管理员密码并启用 HTTPS。</li>
   <li>客户端密钥按最小权限发放：限制资源、模型白名单、额度上限与过期时间。</li>
   <li>日志落盘前已对邮箱/手机号/卡号做 PII 脱敏。</li>
 </ul>
