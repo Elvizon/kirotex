@@ -580,7 +580,7 @@ async function main() {
     r.data.resources[0].models.length === 1 && r.data.resources[0].models[0] === 'mock-gpt-4o' &&
     r.data.models.length === 1 && r.data.models[0].model === 'mock-gpt-4o');
   r = await post(`${GW}/admin/api/tokens`, uadmin, { action: 'add', name: '未授权资源', channelIds: [deadChannelId] });
-  check('用户不能创建使用未授权资源的密钥', r.status === 403);
+  check('密钥不再保存独立令牌分组，统一跟随用户授权', r.status === 200 && r.data.token.channelIds.length === 0);
   r = await post(`${GW}/admin/api/tokens`, uadmin, { action: 'add', name: '未授权模型', channelIds: [], models: ['mock-gpt-4o-mini'] });
   check('用户不能创建使用未授权模型的密钥', r.status === 403);
   r = await post(`${GW}/admin/api/tokens`, uadmin, { action: 'add', name: '授权范围密钥', channelIds: [], models: [] });

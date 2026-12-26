@@ -181,6 +181,8 @@ export function createGateway(options = {}) {
     if (t.tpmLimit === undefined) t.tpmLimit = null; // 每分钟 Token 数上限
     if (t.models === undefined) t.models = null; // 模型白名单（null=全部模型可用）
     if (!t.userId) t.userId = 'u_admin';
+    // 经确认：令牌分组统一由用户授权（allowedChannelIds）控制，历史密钥的独立分组限制全部清除
+    t.channelIds = [];
   });
   if (typeof data.counters.quotaUsed !== 'number') data.counters.quotaUsed = 0;
   // 渠道所属平台预设 id（用于控制台「资源管理」的平台筛选；历史数据默认为未分组）
@@ -1549,9 +1551,8 @@ export function createGateway(options = {}) {
           const t = new Date(body.expiresAt).getTime();
           if (Number.isFinite(t)) expiresAt = new Date(t).toISOString();
         }
-        const channelIds = Array.isArray(body.channelIds)
-          ? [...new Set(body.channelIds.map((id) => String(id)).filter(Boolean))]
-          : [];
+        // 令牌分组统一跟随用户授权，密钥不再保存独立分组限制
+        const channelIds = [];
         const models = Array.isArray(body.models)
           ? [...new Set(body.models.map((m) => String(m).trim()).filter(Boolean))]
           : null;
