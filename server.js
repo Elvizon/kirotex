@@ -383,6 +383,16 @@ export function createGateway(options = {}) {
       const badModel = models.find((m) => !m.startsWith('policy/') && !allowedModels.includes(m));
       if (badModel) return `模型「${badModel}」未授权给当前账户`;
     }
+    if (Array.isArray(models) && models.length && !allowedModels.length && allowedChannelIds.length) {
+      const allowedSet = new Set(allowedChannelIds);
+      const groupModels = new Set();
+      for (const c of data.channels) {
+        if (!c.enabled || !allowedSet.has(c.id)) continue;
+        for (const m of c.models || []) groupModels.add(m);
+      }
+      const badModel = models.find((m) => !m.startsWith('policy/') && !groupModels.has(m));
+      if (badModel) return `模型「${badModel}」不在当前账号已授权的令牌分组中`;
+    }
     return null;
   }
   function visiblePoliciesFor(owner) {

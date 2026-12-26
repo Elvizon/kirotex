@@ -269,8 +269,8 @@
           </div>
         </div>
         <div class="panel">
-          <div class="panel-head"><h3>模型价格（倍率计费）</h3><a class="btn small" href="/pricing" target="_blank" rel="noopener">查看前台模型广场 ↗</a></div>
-          <p class="hint">计费口径：每百万 Token = 倍率 × 10,000 额度（1 额度 = 100 tokens；金额口径 1 额度 = 0.01 元）。
+          <div class="panel-head"><h3 id="pricing-title">模型价格（倍率计费）</h3><a class="btn small" href="/pricing" target="_blank" rel="noopener">查看前台模型广场 ↗</a></div>
+          <p class="hint" id="pricing-intro">计费口径：每百万 Token = 倍率 × 10,000 额度（1 额度 = 100 tokens；金额口径 1 额度 = 0.01 元）。
             标准价来自内置默认倍率或管理员设置的基础倍率；点击「调整基础倍率」可修改标准价，客户专属倍率请使用上方「客户专属倍率（附加）」。</p>
           <p class="hint" id="pricing-personal-note" style="display:none"></p>
           <p class="hint" id="pricing-use-hint" style="display:none">这里只用于查看模型和价格。要使用某个模型，请点击表格里的「去使用」，会跳转到 Playground 并自动勾选该模型；只有管理员已接入且已授权给你的模型才会出现在这里。</p>
@@ -289,6 +289,12 @@
             </div>
           </div>
           <p class="hint">密钥是客户端访问中转站的凭证（sk- 开头）。额度属于站点账户，所有密钥共享同一额度池。点击「一键快速创建」会自动生成名称，默认允许全部模型、不限渠道/额度/限速、永不过期。</p>
+          <div class="key-box" style="margin:12px 0 6px">
+            <span style="font-size:12.5px;color:var(--text-3);font-weight:600;white-space:nowrap">Base URL</span>
+            <code id="token-base-url" class="mono">https://www.minmaxai.cn/v1</code>
+            <button class="btn small" id="btn-copy-base-url">复制</button>
+          </div>
+          <p class="hint" style="margin:0 0 8px">兼容 OpenAI 协议：客户端填写上面的 Base URL，请求接口如 <code>/chat/completions</code>。</p>
           <div id="token-table"></div>
         </div>
       </section>
@@ -1702,6 +1708,11 @@ function fmtMarketMultiplier(value) {
   const n = Number(value);
   return Number.isFinite(n) ? String(Math.round(n * 10000) / 10000) : '-';
 }
+function fmtCnyPerMillion(ratio) {
+  const n = Number(ratio) * 100; // 1 倍率 = 100 元 / 百万 Token（1 额度 = 0.01 元）
+  if (!Number.isFinite(n)) return '-';
+  return '¥' + n.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+}
 
 function renderPricing() {
   const d = S.data;
@@ -1710,6 +1721,10 @@ function renderPricing() {
   const models = modelList();
   const users = (d.users || []).filter((u) => u.role !== 'admin');
   const market = d.market || {};
+  $('pricing-title').textContent = isAdmin ? '模型价格（倍率计费）' : '模型价格（人民币）';
+  $('pricing-intro').textContent = isAdmin
+    ? '计费口径：每百万 Token = 倍率 × 10,000 额度（1 额度 = 100 tokens；金额口径 1 额度 = 0.01 元）。标准价来自内置默认倍率或管理员设置的基础倍率；点击「调整基础倍率」可修改标准价，客户专属倍率请使用上方「客户专属倍率（附加）」。'
+    : '以下价格已按当前模型广场定价及你的客户专属倍率折算为人民币（元 / 百万 Token）。实际扣费按请求 Token 逐次计算并向上取整（1 额度 = 0.01 元）。';
   if (isAdmin) {
     $('pricing-market-panel').style.display = '';
     $('market-exchange-rate').value = market.exchangeRate == null ? '6.7' : market.exchangeRate;
@@ -1742,7 +1757,7 @@ function renderPricing() {
     marketRatio = marketRatioOf(d.me);
     $('pricing-customer-panel').style.display = 'none';
     $('pricing-personal-note').style.display = '';
-    $('pricing-personal-note').textContent = `模型广场标准倍率：× ${fmtMarketMultiplier(market.multiplier)}；你的客户专属倍率：× ${fmtMarketRatio(marketRatio)}（叠加在标准倍率上，对实际扣费同样生效）`;
+    $('pricing-personal-note').textContent = `模型广场标准倍率：× ${fmtMarketMultiplier(market.multiplier)}；你的客户专属倍率：× ${fmtMarketRatio(marketRatio)}；下表为叠加后的生效价（人民币 / 百万 Token）`;
   }
   $('pricing-use-hint').style.display = isAdmin ? 'none' : '';
 
@@ -1795,21 +1810,36 @@ function renderPricing() {
   const emptyText = isAdmin
     ? (selectedUser ? '当前客户在该筛选下没有可用模型，请检查客户授权或资源状态' : '当前筛选下没有模型，请先在「资源管理」添加渠道')
     : '当前暂无可用模型，请联系管理员配置';
-  $('pricing-table').innerHTML = rows.length
-    ? `<table><thead><tr><th>模型</th><th>${ownerLabel}</th><th>输入倍率${ratioSuffix}</th><th>输出倍率${ratioSuffix}</th><th>输入（额度/百万Token）</th><th>输出（额度/百万Token）</th><th>定价</th><th>操作</th></tr></thead><tbody>` +
-      rows.map((r) => `<tr>
-        <td class="mono"><b>${esc(r.model)}</b></td>
-        <td>${esc(isAdmin ? r.channel : r.vendor)}</td>
-        <td class="mono">× ${Number(r.ir.toFixed(6))}</td>
-        <td class="mono">× ${Number(r.or.toFixed(6))}</td>
-        <td class="mono">${nf(Math.round(r.ir * 10000))}</td>
-        <td class="mono">${nf(Math.round(r.or * 10000))}</td>
-        <td>${r.pricingSource === 'custom' ? '<span class="badge warn">自定义</span>' : r.pricingSource === 'reference' ? '<span class="badge info">参考价</span>' : '<span class="chip gray">默认</span>'}</td>
-        <td style="white-space:nowrap">${canEditPricing
-          ? `<button class="btn small" onclick="editPricing('${esc(r.model).replace(/'/g, "\\'")}')">${actionLabel}</button> `
-          : ''}<button class="btn small" title="打开 Playground 并选中此模型" onclick="useModelInPlayground('${esc(r.model).replace(/'/g, "\\'")}')">去使用</button></td>
-      </tr>`).join('') + '</tbody></table>'
-    : `<div class="empty">${emptyText}</div>`;
+  const pricingBadge = (r) => r.pricingSource === 'custom' ? '<span class="badge warn">自定义</span>' : r.pricingSource === 'reference' ? '<span class="badge info">参考价</span>' : '<span class="chip gray">默认</span>';
+  if (isAdmin) {
+    $('pricing-table').innerHTML = rows.length
+      ? `<table><thead><tr><th>模型</th><th>${ownerLabel}</th><th>输入倍率${ratioSuffix}</th><th>输出倍率${ratioSuffix}</th><th>输入（额度/百万Token）</th><th>输出（额度/百万Token）</th><th>定价</th><th>操作</th></tr></thead><tbody>` +
+        rows.map((r) => `<tr>
+          <td class="mono"><b>${esc(r.model)}</b></td>
+          <td>${esc(isAdmin ? r.channel : r.vendor)}</td>
+          <td class="mono">× ${Number(r.ir.toFixed(6))}</td>
+          <td class="mono">× ${Number(r.or.toFixed(6))}</td>
+          <td class="mono">${nf(Math.round(r.ir * 10000))}</td>
+          <td class="mono">${nf(Math.round(r.or * 10000))}</td>
+          <td>${pricingBadge(r)}</td>
+          <td style="white-space:nowrap">${canEditPricing
+            ? `<button class="btn small" onclick="editPricing('${esc(r.model).replace(/'/g, "\\'")}')">${actionLabel}</button> `
+            : ''}<button class="btn small" title="打开 Playground 并选中此模型" onclick="useModelInPlayground('${esc(r.model).replace(/'/g, "\\'")}')">去使用</button></td>
+        </tr>`).join('') + '</tbody></table>'
+      : `<div class="empty">${emptyText}</div>`;
+  } else {
+    $('pricing-table').innerHTML = rows.length
+      ? `<table><thead><tr><th>模型</th><th>厂商</th><th title="已叠加模型广场标准倍率与你的客户专属倍率">输入价（元/百万Token）</th><th title="已叠加模型广场标准倍率与你的客户专属倍率">输出价（元/百万Token）</th><th>定价来源</th><th>操作</th></tr></thead><tbody>` +
+        rows.map((r) => `<tr>
+          <td class="mono"><b>${esc(r.model)}</b></td>
+          <td>${esc(r.vendor)}</td>
+          <td class="mono">${fmtCnyPerMillion(r.ir)}</td>
+          <td class="mono">${fmtCnyPerMillion(r.or)}</td>
+          <td>${pricingBadge(r)}</td>
+          <td style="white-space:nowrap"><button class="btn small" title="打开 Playground 并选中此模型" onclick="useModelInPlayground('${esc(r.model).replace(/'/g, "\\'")}')">去使用</button></td>
+        </tr>`).join('') + '</tbody></table>'
+      : `<div class="empty">${emptyText}</div>`;
+  }
 }
 
 function editPricing(model) {
@@ -1909,8 +1939,14 @@ let TK_SELECTED = new Set();
 function tkModelOptions(user) {
   const all = uaModelOptions(user);
   const allowed = Array.isArray(user && user.allowedModels) ? user.allowedModels : [];
+  const allowedChannels = Array.isArray(user && user.allowedChannelIds) ? user.allowedChannelIds : [];
   const admin = !user || user.role === 'admin';
-  return all.map((o) => ({ ...o, authorized: admin || allowed.length === 0 || allowed.includes(o.name) }));
+  const effective = new Set(((S.data && S.data.models) || []).map((m) => m.model));
+  return all.map((o) => ({
+    ...o,
+    authorized: admin || ((allowed.length === 0 || allowed.includes(o.name)) &&
+      (allowedChannels.length === 0 || effective.has(o.name))),
+  }));
 }
 
 function tkSetFilterOptions() {
@@ -2024,6 +2060,8 @@ function initTkModelPicker() {
 function renderTokens() {
   const d = S.data;
   const isAdmin = isAdminAccount();
+  const baseUrlEl = $('token-base-url');
+  if (baseUrlEl) baseUrlEl.textContent = location.origin + '/v1';
   const stat = (id) => d.tokenStats.find((x) => x.id === id) || { requests: 0, tokensUsed: 0, quotaUsed: 0, limitUsed: 0, quotaLimit: null, resetPeriod: 'none', expiresAt: null, expired: false };
   const rows = d.tokens.map((t) => {
     const st = stat(t.id);
@@ -2178,6 +2216,7 @@ $('btn-save-token').onclick = async () => {
   await load();
 };
 $('btn-copy-newkey').onclick = async () => { if (await copyText($('new-token-key').textContent)) toast('已复制'); };
+$('btn-copy-base-url').onclick = async () => { if (await copyText($('token-base-url').textContent)) toast('Base URL 已复制'); };
 
 window.toggleToken = async function (id) { await api('/admin/api/tokens', { action: 'toggle', id }); await load(); };
 window.delToken = async function (id) {

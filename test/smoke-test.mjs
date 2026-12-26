@@ -426,6 +426,10 @@ async function main() {
   check('控制台含 Playground 页面', consoleText.includes('page-playground') && consoleText.includes('多模型并排对比'));
   check('控制台含接入指南与 Cmd+K', consoleText.includes('第三方接入指南') && consoleText.includes('id="cmdk"') && consoleText.includes('骨架屏'));
   check('控制台含一键快速创建密钥按钮', consoleText.includes('id="btn-quick-token"') && consoleText.includes('一键快速创建'));
+  check('访问密钥页包含 Base URL 字段与复制按钮',
+    consoleText.includes('id="token-base-url"') && consoleText.includes('id="btn-copy-base-url"'));
+  check('用户模型价格页按人民币生效价展示',
+    consoleText.includes('id="pricing-title"') && consoleText.includes('模型价格（人民币）') && consoleText.includes('fmtCnyPerMillion'));
   check('用户授权界面包含模型广场筛选条件',
     ['ua-model-q', 'ua-filter-vendor', 'ua-filter-group', 'ua-filter-billing', 'ua-filter-tag', 'ua-filter-endpoint']
       .every((id) => consoleText.includes(`id="${id}"`)));
@@ -572,6 +576,20 @@ async function main() {
   const ovA2 = await get(`${GW}/admin/api/overview`, uadmin);
   check('扣费来自用户自己的额度池', ovA2.data.quota === ovA1.data.quota - 1);
   check('普通用户可查看自己的资源用量', ovA2.data.logs.length >= 1 && ovA2.data.logs.every((l) => typeof l.channelName === 'string'));
+
+  // 33a. 管理员只授权令牌分组、不限模型时，模型目录与密钥白名单都受分组约束
+  r = await post(`${GW}/admin/api/users`, admin, {
+    action: 'setAccess', id: ovA2.data.me.id,
+    allowedChannelIds: [deadChannelId], allowedModels: [],
+  });
+  check('管理员可只按令牌分组限制用户', r.status === 200 && r.data.allowedChannelIds.length === 1 && r.data.allowedModels.length === 0);
+  r = await get(`${GW}/admin/api/overview`, uadmin);
+  check('仅授权令牌分组时用户模型列表只含该分组模型',
+    r.data.models.some((m) => m.model === 'mock-gpt-4o-mini') && !r.data.models.some((m) => m.model === 'mock-gpt-4o'));
+  r = await post(`${GW}/admin/api/tokens`, uadmin, { action: 'add', name: '跨分组模型', channelIds: [], models: ['mock-gpt-4o'] });
+  check('仅授权令牌分组时不能为分组外模型创建密钥', r.status === 403);
+  r = await post(`${GW}/admin/api/tokens`, uadmin, { action: 'add', name: '分组内模型', channelIds: [], models: ['mock-gpt-4o-mini'] });
+  check('仅授权令牌分组时可为分组内模型创建密钥', r.status === 200);
 
   // 33b. 管理员设置用户级资源/模型授权，并在路由、密钥创建和模型列表中生效
   r = await post(`${GW}/admin/api/users`, admin, {
