@@ -391,7 +391,7 @@ export function createGateway(options = {}) {
         for (const m of c.models || []) groupModels.add(m);
       }
       const badModel = models.find((m) => !m.startsWith('policy/') && !groupModels.has(m));
-      if (badModel) return `模型「${badModel}」不在当前账号已授权的令牌分组中`;
+      if (badModel) return `模型「${badModel}」不在当前账号已授权的可用资源中`;
     }
     return null;
   }

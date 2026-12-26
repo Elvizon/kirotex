@@ -437,8 +437,10 @@ async function main() {
   check('添加密钥弹窗默认内嵌模型广场选择器',
     ['tkm-q', 'tkm-filter-vendor', 'tkm-filter-group', 'tkm-filter-billing', 'tkm-filter-tag', 'tkm-filter-endpoint', 'tkm-select-visible', 'tkm-clear']
       .every((id) => consoleText.includes(`id="${id}"`)) && !consoleText.includes('btn-pick-tk-models'));
-  check('添加密钥弹窗不显示令牌分组配置（由管理员在用户管理中配置）',
+  check('添加密钥弹窗不显示可用资源配置（由管理员在用户管理中配置）',
     !consoleText.includes('id="tk-resource-section"') && !consoleText.includes('id="tk-channels"'));
+  check('用户管理授权界面使用“可用资源”命名',
+    consoleText.includes('<label>可用资源</label>') && !consoleText.includes('<label>令牌分组</label>'));
 
   // 30c. 全新数据文件 + 未设密码 → 随机初始密码可登录（跨机部署场景）
   const freshTmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-gateway-fresh-'));
